@@ -11,7 +11,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner } from '../core/netplay.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const MATCH_ROUNDS = 9;
@@ -1082,7 +1082,7 @@ export function mountBlackWhite(root, params, ctx) {
       const act = actEl.dataset.act;
       if (act === 'back' || act === 'lobby') {
         sfx.tap();
-        if (online) { leaveOnline(ctx); return; }
+        if (online) { backToRoom(ctx, room); return; }
         ctx.go('#/lobby');
         return;
       }

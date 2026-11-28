@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import { addMatch } from './store.js';
-import { publishState, sendAction, endGame as netEndGame, recordLeaderboard } from './net.js';
+import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, patchMeta } from './net.js';
 
 export function roomOf(ctx) {
   return (ctx && ctx.room) || null;
@@ -18,6 +18,13 @@ export function renderConnecting(root, label = '실시간 대전 연결 중', su
     <b>${label}</b>
     <p>${sub}</p>
   </div></div>`;
+}
+
+/** 게임 화면에서 대기실로 돌아간다(방은 유지) */
+export function backToRoom(ctx, room) {
+  const code = room && room.code;
+  if (room) patchMeta({ status: 'lobby' }).catch(() => {});
+  ctx.go(code ? `#/room/${code}` : '#/online');
 }
 
 /** 게스트: 상대 접속 끊김/이탈 안내 배너 (실시간 표시는 net.js 고정 배너가 담당) */

@@ -11,7 +11,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner } from '../core/netplay.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const TILE_OPTIONS = [
@@ -968,7 +968,7 @@ export function mountMathPuzzle(root, params, ctx) {
     const a = actEl.dataset.act;
     if (a === 'back' || a === 'lobby') {
       sfx.tap();
-      if (online) { leaveOnline(ctx); return; }
+      if (online) { backToRoom(ctx, room); return; }
       ctx.go('#/lobby');
       return;
     }
