@@ -526,18 +526,15 @@ export async function recordLeaderboard({ pid, name, win, loss, draw }) {
 
 export async function fetchLeaderboard(limit = 20) {
   const { db, dbApi } = await firebase();
-  const q = dbApi.query(
-    dbApi.ref(db, 'mind_arena/leaderboard'),
-    dbApi.orderByChild('wins'),
-    dbApi.limitToLast(limit),
-  );
-  const snap = await dbApi.get(q);
+  const snap = await dbApi.get(dbApi.ref(db, 'mind_arena/leaderboard'));
   const rows = [];
   snap.forEach((child) => {
     const v = child.val() || {};
     rows.push({ pid: child.key, ...v });
   });
-  return rows.sort((a, b) => (b.wins - a.wins) || (b.games - a.games) || (a.updatedAt - b.updatedAt));
+  return rows
+    .sort((a, b) => (b.wins - a.wins) || ((b.games || 0) - (a.games || 0)) || ((a.updatedAt || 0) - (b.updatedAt || 0)))
+    .slice(0, limit);
 }
 
 /* ---------- 초대 링크 ---------- */
