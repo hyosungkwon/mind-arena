@@ -5,6 +5,20 @@
 
 ---
 
+## 0. 작업 시작 전 필수 독서 (2026-11-28 추가)
+
+파일을 열기 전에 **이 순서로** 읽는다.
+
+1. `README.md` — 지금 플레이 가능한 게임·기능·실행 방법
+2. **`ROADMAP.md`** — 마스터 기획서. 전체 방향(포인트 경제·랭킹·시즌·순차 오픈·역할 분담·저작권·전체 게임 리스트)과 **다음에 할 일**
+3. `AGENTS.md` (이 문서) — 작업 규칙
+
+- **다음 기능 작업은 `ROADMAP.md` §8(단계별 로드맵)에서 고른다.** 브레인스토밍으로 방향을 새로 만들지 않는다.
+- `ROADMAP.md` §3.4의 **미확정 값(시작 포인트·판돈·시즌 길이 등)은 임의로 정하지 않는다.** 제안만 하고 사용자 확인을 받는다.
+- 그래픽·비주얼·사운드 고도화는 PC Gemini 담당이다(§5 역할 분담). 로직·DB 스키마를 그래픽 작업 명목으로 바꾸지 않는다.
+
+---
+
 ## 1. 작업 시작 전 (필수)
 
 ```bash
@@ -26,9 +40,9 @@ git pull --rebase
   - 버그 수정 · 문구 · 스타일: 패치 (`1.0.0` → `1.0.1`)
   - 새 기능 · 새 게임 화면: 마이너 (`1.0.x` → `1.1.0`)
   - 구조 개편: 메이저
-- `sw.js`의 `VERSION`을 `mind-arena-v<APP_VERSION>`으로 맞춘다. (`mind-arena-v1.0.1`)
+- `sw.js`의 `VERSION`을 `mind-arena-v<APP_VERSION>`으로 맞춘다. (`mind-arena-v1.4.0`)
 - README의 버전 표기가 있다면 함께 갱신한다.
-- **배포물이 아닌 문서(`AGENTS.md`, `GEMINI.md`)만 수정한 경우에는 버전을 올리지 않아도 된다.**
+- **배포물이 아닌 문서(`ROADMAP.md`, `AGENTS.md`, `GEMINI.md`)만 수정한 경우에는 버전을 올리지 않아도 된다.**
 
 ### ② 검증
 - 브라우저에서 열어 **콘솔 에러 0건**을 확인한다.
@@ -36,6 +50,8 @@ git pull --rebase
   - 흑과 백: 타일 선택 → 결과 → 다음 라운드 → 결과 화면
   - 인디언 포커: 베팅(체크/베팅/콜/레이스/다이) → 쇼다운 → 다음 라운드
   - 전적 화면에 기록이 쌓이는지 확인
+- **온라인 변경 시**: `?tab=1`로 두 번째 탭을 열어 2인 대전을 실제로 1판 진행한다(§3.5).
+- 390×844 뷰포트에서 가로 넘침이 없는지 확인한다(`scrollWidth == clientWidth`).
 - 새 JS 파일을 추가했다면 `sw.js`의 `CORE` 배열에 반드시 추가한다.
 
 ### ③ 커밋 · 푸시
@@ -46,7 +62,7 @@ git commit -m "feat(v1.0.1): ..."
 git push origin main
 ```
 
-- 커밋 메시지 형식: `feat(vX.Y.Z): ...` / `fix(vX.Y.Z): ...` / `polish(vX.Y.Z): ...` / `chore: ...`
+- 커밋 메시지 형식: `feat(vX.Y.Z): ...` / `fix(vX.Y.Z): ...` / `polish(vX.Y.Z): ...` / `docs: ...` / `chore: ...`
 - 완료 보고에 **버전 · 검증 결과 · 커밋 해시**를 명시한다.
 
 ---
@@ -56,34 +72,50 @@ git push origin main
 | 경로 | 역할 |
 |---|---|
 | `index.html` | 앱 셸(상단바 · `#screen` · 하단 탭 · `#layer` · 토스트) |
-| `js/main.js` | 부트스트랩, 해시 라우터(`#/lobby`, `#/stats`, `#/game/:id?mode=`), 설정 모달 |
-| `js/data.js` | 게임 카탈로그 · 규칙서 HTML · `APP_VERSION` · `PERSONAS` |
+| `js/main.js` | 부트스트랩, 해시 라우터(`#/lobby`, `#/stats`, `#/online`, `#/game/:id?mode=`), 설정 모달 |
+| `js/data.js` | 게임 카탈로그(14종) · 규칙서 HTML · `APP_VERSION` · `PERSONAS` · 인원 필터 |
 | `js/core/store.js` | localStorage 상태(전적·이름·설정). 키: `mind_arena_v1` |
 | `js/core/stats.js` | history 기반 파생 집계(승률·연승·모드/게임별) |
 | `js/core/ui.js` | 토스트 · 모달 · 확인 시트 · **커튼** · 공용 아이콘 |
 | `js/core/sfx.js` | WebAudio 효과음(외부 파일 없음) |
 | `js/core/belief.js` | 흑과 백 추리 엔진(타일 집합 확률분포) |
-| `js/views/*` | 화면 단위 렌더러 (`renderXxx(root, params, ctx) → { destroy }`) |
-| `js/games/*` | 게임 모듈 (`mountXxx(root, params, ctx) → { destroy }`) |
+| `js/core/turn-timer.js` | 매 턴 제한시간 카운트다운(커튼·모달 중 정지) |
+| `js/core/net.js` | Firebase 연결 · 6자리 방 코드 · 세션 · 하트비트 · 마스킹 스냅샷 · 액션 · 온라인 랭킹 |
+| `js/core/netplay.js` | 온라인 대전 공용(호스트/게스트 기록·연결 상태·결과 처리) |
+| `js/views/*` | 화면 단위 렌더러 (`renderXxx(root, params, ctx) → { destroy }`) — `lobby`, `stats`, `online` |
+| `js/games/*` | 게임 모듈 (`mountXxx(root, params, ctx) → { destroy }`) — `blackwhite`, `indianpoker`, `twosidepoker`, `gyeolhap`, `samepicture`, `mathpuzzle` |
 
 ### 규칙
 - **빌드 없음**: `import` 경로는 항상 상대 경로 + `.js` 확장자까지 쓴다. 번들러·npm 의존성 금지.
-- **화면 모듈은 `destroy()`를 반환**해야 한다. 라우터가 이동 시 호출하며, 타이머·이벤트 리스너를 정리한다.
+- **화면 모듈은 `destroy()`를 반환**해야 한다. 라우터가 이동 시 호출하며, 타이머·이벤트 리스너·네트워크 구독을 정리한다.
 - **이벤트는 root에 위임**한다. `paint()`에서 `innerHTML`을 갈아끼워도 리스너가 살아 있어야 한다.
 - **상태는 localStorage**: 저장 스키마를 바꾸면 `store.js`의 `normalize()`에서 기존 저장본 마이그레이션을 처리한다.
 - **전적 기록**은 `addMatch({ gameId, mode, winner, scoreA, scoreB, names, meta })` 하나로만 남긴다.
   - `winner`: `'A' | 'B' | 'draw'` (A = 사용자 또는 P1)
-  - `mode`: `'ai' | 'local'`
+  - **`mode`: `'ai' | 'local' | 'online'`** (v1.4.0에서 `online` 추가 — 과거 데이터 호환 유지)
 - **한 기기 돌려쓰기**에서는 반드시 `showCurtain({ name, tag, text })`로 화면을 넘긴다. 상대 패·카드가 새면 안 된다.
-- **새 게임 추가**: `data.js`의 `GAMES`에 항목 추가(+ `rules` HTML) → `js/games/<id>.js` 작성 → `main.js` 라우터에 `mount` 등록 → `sw.js`의 `CORE`에 파일 추가.
+- **온라인은 호스트 권한 구조**: 호스트(A)가 게임 상태를 갖고, 게스트(B)에게는 **자기 화면용 마스킹 스냅샷만** `stateB`로 게시한다. 상대 타일 숫자·상대 카드·남은 덱은 **DB에도 기록하지 않는다**. 게스트 액션은 `acts`로 호스트에 전달한다.
+- **새 게임 추가**: `data.js`의 `GAMES`에 항목 추가(+ `rules` HTML) → `js/games/<id>.js` 작성 → `main.js` 라우터에 `mount` 등록 → `sw.js`의 `CORE`에 파일 추가 → **`ROADMAP.md` §7 표 상태 갱신**.
   - 현재는 `playable: true`인 게임만 카드에 버튼이 붙는다. 준비 중 게임은 `playable: false`, `phase: 2~4`.
+
+### 3.5 온라인 기술 상세 (v1.4.0)
+
+- **Firebase 프로젝트**: `korea-land-4e0c2` — 기존 부동산/RPG 서비스와 **같은 프로젝트의 하위 경로**만 사용한다.
+- **경로**: `mind_arena/rooms/{CODE}`(meta·beats·stateB·acts), `mind_arena/leaderboard/{pid}`.
+- **절대 금지**: `users/`, `rankings/`, `companies/`, `board/`, `chat/`, `rpg/`, `rpg_rankings/` 등 **`mind_arena/` 밖의 데이터는 읽기만**. 보안 규칙도 `mind_arena` 경로만 건드린다. 백업은 `dev/firebase-rules.backup.json`.
+- **인증**: Firebase **익명 로그인**만 사용(이메일·비밀번호 없음). 신원은 `localStorage`의 `mind_arena_net_v1`(`pid`, `nickname`).
+- **방 코드**: 6자리, 혼동 문자 제외(`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`). 초대 링크는 `?room=CODE`.
+- **하트비트**: 5초 주기, 45초 유예. 백그라운드 탭은 타이머가 조여져 끊김 배너가 뜰 수 있다(실사용 두 기기에서는 없음).
+- **한 기기 2인 테스트**: 주소 뒤에 **`?tab=1`** 을 붙여 새 탭을 열면 그 탭만 별도 `playerId`·닉네임을 써서 같은 브라우저의 다른 탭과 대전할 수 있다. (같은 브라우저의 두 번째 창이 그냥 들어오면 `same_browser`로 거부된다.)
+- **랭킹**: `recordLeaderboard({ pid, name, win, loss, draw })` 트랜잭션. 필드 `name, wins, losses, draws, games, streak, best, updatedAt`. `.indexOn`을 추가하지 않기 위해 **클라이언트 정렬**을 유지한다(규칙 변경 최소화).
+- **알려진 한계**: 호스트가 나가면 판 종료(호스트 이전 없음), 호스트 클라이언트가 권한자(서버 검증 없음). 포인트 정산을 붙이기 전 `ROADMAP.md` §3.5의 검증 방안을 먼저 검토한다.
 
 ---
 
 ## 4. 코딩 컨벤션
 
 - **바닐라 ES2020+**, 세미콜론 사용, 2-space 들여쓰기, 문자열은 작은따옴표.
-- CSS는 `css/`에 용도별로 나누고, 새 화면이면 파일을 추가한 뒤 `index.html`에 `<link>`를 넣는다.
+- CSS는 `css/`에 용도별로 나누고, 새 화면이면 파일을 추가한 뒤 `index.html`에 `<link>`를 넣는다. (`base.css`, `lobby.css`, `game.css`, `stats.css`, `online.css`)
 - 색·간격은 `css/base.css`의 CSS 변수(`--gold`, `--panel`, `--line` …)만 사용한다. 임의 색상 하드코딩 금지.
 - 한국어 UI 문구는 **짧고 또렷하게**, 존댓말. 숫자·라벨은 대문자 트래킹(`letter-spacing`)을 활용한다.
 - 접근성: 클릭 요소는 `<button>`, 아이콘 전용 버튼에는 `aria-label`을 단다.
@@ -97,3 +129,6 @@ git push origin main
 - 사용자 확인 없이 **전적 초기화·이름 변경을 실행**하지 말 것 (UI에서 사용자가 눌러야 한다).
 - `sw.js`의 network-first 전략을 cache-first로 바꾸지 말 것 (배포 직후 구버전이 남는다).
 - 외부 CDN에 런타임 의존성을 추가하지 말 것 (폰트 링크 정도만 허용, 실패해도 레이아웃이 유지되어야 한다).
+- **`mind_arena/` 밖의 Firebase 데이터·보안 규칙을 수정하지 말 것.**
+- **방송 프로그램명·로고·고유 게임명·BGM·출연진 이미지를 새로 넣지 말 것.** (자세한 기준과 오리지널 명칭 매핑: `ROADMAP.md` §6)
+- 포인트를 **현금 환전·양도 가능한 재화**처럼 설계하지 말 것.
