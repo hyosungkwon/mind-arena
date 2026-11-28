@@ -472,9 +472,17 @@ export async function backToLobby() {
 }
 
 export async function closeRoom() {
-  if (!session) return;
-  await patchMeta({ status: 'closed' });
+  const s = session;
+  if (!s) return;
+  const code = s.code;
   await closeSession({ silent: true });
+  try {
+    const { db, dbApi } = await firebase();
+    await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${code}/meta`), {
+      status: 'closed',
+      updatedAt: serverNow(),
+    });
+  } catch { /* noop */ }
 }
 
 /* ---------- 상태 · 액션 ---------- */

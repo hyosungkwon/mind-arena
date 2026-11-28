@@ -7,6 +7,7 @@
 import { addMatch } from './store.js';
 import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession } from './net.js';
 import { settleOnlinePoints, loadWallet, formatPoints } from './wallet.js';
+import { loadCurrentSeason, loadMySeason, recordSeasonMatch } from './season.js';
 import { toast } from './ui.js';
 
 export function roomOf(ctx) {
@@ -82,25 +83,28 @@ export function recordOnlineMatchOnce(state, { gameId, winner, scoreA, scoreB, n
     names: myNames,
     meta: { online: true, seat: 'B', stake, roomCode: code || '', ...(extra || {}) },
   });
-  if (stake > 0) {
-    window.setTimeout(() => {
+  window.setTimeout(() => {
+    loadMySeason().catch(() => {});
+    if (stake > 0) {
       loadWallet().then((w) => {
         if (winner === 'draw') toast(`무승부 · 판돈 ${formatPoints(stake)} 반환`, 2400);
         else if (winner === 'B') toast(`+${formatPoints(stake)} 획득! (잔액 ${formatPoints(w.balance)})`, 2600);
         else toast(`-${formatPoints(stake)} 정산 (잔액 ${formatPoints(w.balance)})`, 2600);
       }).catch(() => {});
-    }, 600);
-  }
+    }
+  }, 650);
 }
 
 export function resetOnlineRecord(state) {
   if (state && recorded.has(state)) recorded.delete(state);
 }
 
-/** 호스트: 경기 종료 → 포인트 정산 + 방 상태 + 로컬 전적 + 온라인 랭킹(양쪽) */
+/** 호스트: 경기 종료 → 포인트 정산 + 시즌 집계 + 방 상태 + 로컬 전적 + 온라인 랭킹(양쪽) */
 export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, names, extra }) {
   const m = (room && room.meta) || {};
   const stake = Math.max(0, Math.round(Number(m.stake) || 0));
+  const season = await loadCurrentSeason().catch(() => ({ id: 'S1' }));
+  const seasonId = (season && season.id) || 'S1';
 
   const settled = await settleOnlinePoints({
     room,
@@ -110,9 +114,11 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
     scoreB,
     names,
     stake,
+    seasonId,
   });
 
   const result = {
+    seasonId,
     gameId,
     winner,
     scoreA,
@@ -132,7 +138,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
     scoreA,
     scoreB,
     names,
-    meta: { online: true, stake: settled.stake, delta: settled.delta.A, roomCode: room ? room.code : '', ...(extra || {}) },
+    meta: { online: true, seasonId, stake: settled.stake, delta: settled.delta.A, roomCode: room ? room.code : '', ...(extra || {}) },
   });
 
   if (stake > 0) {
@@ -159,26 +165,50 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
 
   try {
     if (hostPid) {
-      await recordLeaderboard({
-        pid: hostPid,
-        name: names.A,
-        win: hostWin,
-        loss: guestWin,
-        draw,
-        points: settled.balA,
-        delta: settled.delta.A,
-      });
+      await Promise.all([
+        recordLeaderboard({
+          pid: hostPid,
+          name: names.A,
+          win: hostWin,
+          loss: guestWin,
+          draw,
+          points: settled.balA,
+          delta: settled.delta.A,
+        }),
+        recordSeasonMatch({
+          seasonId,
+          pid: hostPid,
+          name: names.A,
+          win: hostWin,
+          loss: guestWin,
+          draw,
+          stake: settled.stake,
+          capped: settled.capped,
+        }),
+      ]);
     }
     if (guestPid) {
-      await recordLeaderboard({
-        pid: guestPid,
-        name: names.B,
-        win: guestWin,
-        loss: hostWin,
-        draw,
-        points: settled.balB,
-        delta: settled.delta.B,
-      });
+      await Promise.all([
+        recordLeaderboard({
+          pid: guestPid,
+          name: names.B,
+          win: guestWin,
+          loss: hostWin,
+          draw,
+          points: settled.balB,
+          delta: settled.delta.B,
+        }),
+        recordSeasonMatch({
+          seasonId,
+          pid: guestPid,
+          name: names.B,
+          win: guestWin,
+          loss: hostWin,
+          draw,
+          stake: settled.stake,
+          capped: settled.capped,
+        }),
+      ]);
     }
   } catch (e) { console.warn('[netplay] rank', e); }
 }

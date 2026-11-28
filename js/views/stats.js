@@ -9,6 +9,7 @@ import { esc, toast, confirmSheet } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { renderRankList } from './online.js';
 import { nickname } from '../core/net.js';
+import { cachedSeason, loadCurrentSeason, daysLeftLabel } from '../core/season.js';
 
 const CIRC = 2 * Math.PI * 46;
 
@@ -79,16 +80,38 @@ export function renderStats(root, params) {
     else paint();
   });
 
+  let rankMode = 'season';
+
   function paintRanking() {
+    const season = cachedSeason();
     body.innerHTML = `
       <div class="rank-intro">
-        <b>온라인 포인트 랭킹</b>
-        <span>보유 포인트 → 승률 → 경기 수 순으로 집계됩니다. 판돈 대결에서 승리해 상위권에 도전하세요.</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <b>${esc(season.name)} · ${esc(daysLeftLabel(season))}</b>
+          <div class="rank-toggle">
+            <button type="button" data-rmode="season" class="${rankMode === 'season' ? 'is-active' : ''}">시즌</button>
+            <button type="button" data-rmode="all" class="${rankMode === 'all' ? 'is-active' : ''}">전체 지갑</button>
+          </div>
+        </div>
+        <span>${rankMode === 'season'
+          ? '이번 시즌 누적 획득 포인트 → 승률 → 경기 수 순으로 집계됩니다. 시즌이 바뀌면 시즌 포인트만 초기화되고 지갑은 이월됩니다.'
+          : '보유 지갑 포인트 → 승률 → 경기 수 순으로 집계됩니다.'}</span>
         <span class="my-nick">내 닉네임 — <b>${esc(nickname() || '아직 없음')}</b></span>
       </div>
       <div id="stats-rank" class="rank-box"><div class="rank-empty">랭킹을 불러오는 중…</div></div>
       <div style="height:12px"></div>`;
-    renderRankList(body.querySelector('#stats-rank'), 30);
+    body.querySelectorAll('[data-rmode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.tap();
+        rankMode = b.dataset.rmode === 'all' ? 'all' : 'season';
+        paintRanking();
+      });
+    });
+    loadCurrentSeason().then((s) => {
+      renderRankList(body.querySelector('#stats-rank'), 30, rankMode, s.id);
+    }).catch(() => {
+      renderRankList(body.querySelector('#stats-rank'), 30, rankMode, season.id);
+    });
   }
 
   function paint() {

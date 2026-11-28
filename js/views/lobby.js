@@ -8,6 +8,7 @@ import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame } fro
 import { openModal, esc, toast, icons } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { cachedWallet, loadWallet, formatPoints } from '../core/wallet.js';
+import { cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason, daysLeftLabel, tierOf } from '../core/season.js';
 
 export function openRules(gameId, opts = {}) {
   const g = getGame(gameId);
@@ -176,13 +177,15 @@ export function renderLobby(root, params, ctx) {
 
   const total = sum.overall.total;
   const rate = sum.overall.winRate;
-  const streak = sum.overall.streak;
   const wallet0 = cachedWallet();
+  const season0 = cachedSeason();
+  const mySeason0 = cachedMySeason(season0.id);
+  const tier0 = tierOf(mySeason0.peak || mySeason0.points);
   let destroyed = false;
 
   root.innerHTML = `
     <section class="hero">
-      <span class="hero-kicker"><i class="dot"></i>SEASON 1 · PHASE 4</span>
+      <span class="hero-kicker" id="lb-season"><i class="dot"></i>${esc(season0.name)} · ${esc(daysLeftLabel(season0))}</span>
       <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
       <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI와, 혹은 온라인 방에서 포인트를 걸고 겨뤄보세요.</p>
 
@@ -191,9 +194,9 @@ export function renderLobby(root, params, ctx) {
           <span class="k">총 경기</span>
           <span class="v">${total}</span>
         </a>
-        <a href="#/stats">
-          <span class="k">승률</span>
-          <span class="v gold">${total ? rate + '%' : '—'}</span>
+        <a href="#/stats?tab=online">
+          <span class="k" id="lb-tier-k">${tier0.ico} ${esc(tier0.name)}</span>
+          <span class="v gold" id="lb-sp">${formatPoints(mySeason0.points)}</span>
         </a>
         <a href="#/online">
           <span class="k">내 지갑</span>
@@ -288,6 +291,18 @@ export function renderLobby(root, params, ctx) {
     if (destroyed) return;
     const el = root.querySelector('#lb-wallet');
     if (el) el.textContent = formatPoints(w.balance);
+  }).catch(() => {});
+  loadCurrentSeason().then(async (season) => {
+    if (destroyed) return;
+    const kEl = root.querySelector('#lb-season');
+    if (kEl) kEl.innerHTML = `<i class="dot"></i>${esc(season.name)} · ${esc(daysLeftLabel(season))}`;
+    const my = await loadMySeason(undefined, season);
+    if (destroyed) return;
+    const tier = tierOf(my.peak || my.points);
+    const tkEl = root.querySelector('#lb-tier-k');
+    const spEl = root.querySelector('#lb-sp');
+    if (tkEl) tkEl.textContent = `${tier.ico} ${tier.name}`;
+    if (spEl) spEl.textContent = formatPoints(my.points);
   }).catch(() => {});
   return {
     destroy() {

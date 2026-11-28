@@ -13,6 +13,10 @@ import {
   STAKES, START_POINTS, MIN_STAKE, REFILL_AMOUNT,
   cachedWallet, loadWallet, refillDailyWallet, verifyStakeBalances, canRefill, formatPoints,
 } from '../core/wallet.js';
+import {
+  cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason,
+  fetchSeasonLeaderboard, daysLeftLabel, tierOf, nextTierOf,
+} from '../core/season.js';
 import { MATCH_DEFAULTS, matchPrefs, loadState } from '../core/store.js';
 import { GAMES, getGame, APP_VERSION } from '../data.js';
 import { esc, toast, icons, openModal } from '../core/ui.js';
@@ -87,34 +91,44 @@ export function renderOnline(root, params, ctx) {
   const preGameInfo = preGame ? getGame(preGame) : null;
   let name = nickname() || loadState().players.me || '';
   let wallet = cachedWallet();
+  let season = cachedSeason();
+  let mySeason = cachedMySeason(season.id);
+  let rankMode = 'season'; // 'season' | 'all'
   let destroyed = false;
 
-  function walletHTML(w) {
+  function walletHTML(w, s, ms) {
     const refillable = canRefill(w);
     const low = (w.balance || 0) < MIN_STAKE;
+    const tier = tierOf(ms.peak || ms.points);
+    const nxt = nextTierOf(ms.peak || ms.points);
     return `<div class="wallet-card" id="on-wallet">
       <div class="wc-top">
-        <span class="wc-k">내 포인트 지갑</span>
-        <span class="wc-peak">최고 ${formatPoints(w.peak || START_POINTS)}</span>
+        <span class="wc-k">내 포인트 지갑 · ${esc(s.name)} ${esc(daysLeftLabel(s))}</span>
+        <span class="wc-peak">지갑 최고 ${formatPoints(w.peak || START_POINTS)}</span>
       </div>
       <div class="wc-main">
         <b class="wc-bal">${formatPoints(w.balance)}</b>
         ${refillable
           ? `<button class="btn btn-gold btn-sm" data-act="refill" type="button">무료 리필 +${REFILL_AMOUNT}P</button>`
-          : `<span class="wc-tag">${low ? '오늘 리필 완료' : '게임 전용 포인트'}</span>`}
+          : `<span class="wc-tier ${tier.cls}">${tier.ico} ${esc(tier.name)}</span>`}
       </div>
-      <p class="wc-note">시작 1,000P · 일반 50P / 하이롤러 200P 판돈 대결. 잔액이 50P 미만이면 하루 1회 100P를 무료 리필할 수 있습니다. (현금 환전 불가)</p>
+      <div class="wc-season-row">
+        <span>시즌 포인트 <b>${formatPoints(ms.points)}</b></span>
+        <span>피크 <b>${formatPoints(ms.peak)}</b></span>
+        <span>${nxt ? `다음 ${nxt.ico} ${esc(nxt.name)} (${formatPoints(nxt.min)})` : '최고 티어 달성'}</span>
+      </div>
+      <p class="wc-note">시즌 종료 시 시즌 포인트만 초기화되고 지갑 포인트는 이월됩니다. 잔액 50P 미만이면 하루 1회 100P 무료 리필. (비현금 게임 전용)</p>
     </div>`;
   }
 
   root.innerHTML = `
     <section class="online-hero">
-      <span class="eyebrow">ONLINE · REALTIME</span>
+      <span class="eyebrow">ONLINE · ${esc(season.name)} (${esc(daysLeftLabel(season))})</span>
       <h1 class="oh-title">온라인 방</h1>
       <p class="oh-sub">6자리 코드나 초대 링크로 친구와 <b>실시간 대전</b>.<br>로그인 없이 닉네임만 있으면 바로 시작합니다.</p>
     </section>
 
-    ${walletHTML(wallet)}
+    ${walletHTML(wallet, season, mySeason)}
 
     <div class="on-card">
       <div class="on-field">
@@ -141,25 +155,51 @@ export function renderOnline(root, params, ctx) {
       <button class="btn btn-gold btn-sm" data-act="join" type="button">이 방으로 입장</button>
     </div>` : ''}
 
-    <div class="section-head"><h2>포인트 랭킹</h2><span class="sub">보유 포인트 · 승률</span></div>
+    <div class="section-head">
+      <h2 id="on-rank-title">${esc(season.name)} 랭킹</h2>
+      <div class="rank-toggle">
+        <button type="button" data-rmode="season" class="is-active">시즌</button>
+        <button type="button" data-rmode="all">전체 지갑</button>
+      </div>
+    </div>
     <div id="on-rank" class="rank-box"><div class="rank-empty">불러오는 중…</div></div>
 
     <div class="lobby-note">
       온라인 대전은 Firebase 실시간 데이터베이스로 동기화됩니다. 방 코드를 아는 사람만 들어올 수 있고,
-      대전 결과와 포인트 정산은 닉네임 기준으로 랭킹에 남습니다.
-      <span class="ver">MIND ARENA v${APP_VERSION} · 익명 로그인 · 비현금 게임 포인트</span>
+      대전 결과와 포인트 정산은 시즌 랭킹과 전체 포인트 랭킹에 함께 반영됩니다.
+      <span class="ver">MIND ARENA v${APP_VERSION} · ${esc(season.name)} · 비현금 게임 포인트</span>
     </div>
   `;
 
   function paintWallet() {
     if (destroyed) return;
     const host = root.querySelector('#on-wallet');
-    if (host) host.outerHTML = walletHTML(wallet);
+    if (host) host.outerHTML = walletHTML(wallet, season, mySeason);
+  }
+
+  function paintRank() {
+    if (destroyed) return;
+    const titleEl = root.querySelector('#on-rank-title');
+    if (titleEl) titleEl.textContent = rankMode === 'season' ? `${season.name} 랭킹` : '전체 포인트 랭킹';
+    root.querySelectorAll('[data-rmode]').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.rmode === rankMode);
+    });
+    renderRankList(root.querySelector('#on-rank'), 8, rankMode, season.id);
   }
 
   loadWallet(playerId(), name).then((w) => {
     wallet = w;
     paintWallet();
+  }).catch(() => {});
+  loadCurrentSeason().then(async (s) => {
+    if (destroyed) return;
+    season = s;
+    const ey = root.querySelector('.online-hero .eyebrow');
+    if (ey) ey.textContent = `ONLINE · ${season.name} (${daysLeftLabel(season)})`;
+    mySeason = await loadMySeason(playerId(), season);
+    if (destroyed) return;
+    paintWallet();
+    if (rankMode === 'season') paintRank();
   }).catch(() => {});
 
   const nickEl = root.querySelector('#on-nick');
@@ -228,6 +268,13 @@ export function renderOnline(root, params, ctx) {
   }
 
   function onClick(e) {
+    const rmBtn = e.target.closest('[data-rmode]');
+    if (rmBtn) {
+      sfx.tap();
+      rankMode = rmBtn.dataset.rmode === 'all' ? 'all' : 'season';
+      paintRank();
+      return;
+    }
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     if (btn.dataset.act === 'create') doCreate();
@@ -240,7 +287,7 @@ export function renderOnline(root, params, ctx) {
   root.addEventListener('click', onClick);
   codeEl.addEventListener('input', onCodeInput);
 
-  renderRankList(root.querySelector('#on-rank'), 8);
+  paintRank();
 
   return {
     destroy() {
@@ -252,14 +299,18 @@ export function renderOnline(root, params, ctx) {
 }
 
 /* ======================================================================
-   온라인 랭킹 목록 (허브 · 전적 탭 공용)
+   온라인 랭킹 목록 (허브 · 전적 탭 공용 — 시즌 / 전체 지갑)
    ====================================================================== */
-export async function renderRankList(host, limit = 20) {
+export async function renderRankList(host, limit = 20, mode = 'season', seasonId = null) {
   if (!host) return;
   try {
-    const rows = await fetchLeaderboard(limit);
+    const rows = mode === 'season'
+      ? await fetchSeasonLeaderboard(seasonId, limit)
+      : await fetchLeaderboard(limit);
     if (!rows.length) {
-      host.innerHTML = `<div class="rank-empty">아직 온라인 대전 기록이 없습니다.<br>첫 대전의 승자가 1위가 됩니다.</div>`;
+      host.innerHTML = `<div class="rank-empty">${mode === 'season'
+        ? '아직 이번 시즌 대전 기록이 없습니다.<br>첫 승자가 시즌 1위가 됩니다.'
+        : '아직 온라인 대전 기록이 없습니다.<br>첫 대전의 승자가 1위가 됩니다.'}</div>`;
       return;
     }
     const me = playerId();
@@ -267,10 +318,11 @@ export async function renderRankList(host, limit = 20) {
       ${rows.map((r, i) => {
         const winRate = r.games ? Math.round((r.wins / r.games) * 100) : 0;
         const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
-        const pts = r.points != null ? r.points : START_POINTS;
+        const pts = r.points != null ? r.points : (mode === 'season' ? 0 : START_POINTS);
+        const tierIco = mode === 'season' ? `${tierOf(r.peak || pts).ico} ` : '';
         return `<div class="rank-row ${r.pid === me ? 'is-me' : ''}">
           <span class="rk-n">${medal}</span>
-          <span class="rk-name">${esc(r.name || '플레이어')}${r.pid === me ? '<i class="rk-me">나</i>' : ''}</span>
+          <span class="rk-name">${tierIco}${esc(r.name || '플레이어')}${r.pid === me ? '<i class="rk-me">나</i>' : ''}</span>
           <span class="rk-pts">${formatPoints(pts)}</span>
           <span class="rk-rec">${r.wins || 0}승 ${r.losses || 0}패 · ${winRate}%</span>
           <span class="rk-streak">${r.streak ? `🔥${r.streak}` : ''}</span>

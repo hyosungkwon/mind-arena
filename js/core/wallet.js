@@ -190,7 +190,7 @@ async function applyDeltaTx(pid, delta) {
  * 2인 온라인 매치 포인트 정산 + 원장 기록 (호스트가 호출)
  * · 같은 pid 쌍 일일 DAILY_PAIR_CAP(5판) 초과 시 친선 0P로 자동 전환
  */
-export async function settleOnlinePoints({ room, gameId, winner, scoreA, scoreB, names, stake = 0 }) {
+export async function settleOnlinePoints({ room, gameId, winner, scoreA, scoreB, names, stake = 0, seasonId = 'S1' }) {
   const m = (room && room.meta) || {};
   const hostPid = m.hostPid || '';
   const guestPid = m.guestPid || '';
@@ -233,6 +233,7 @@ export async function settleOnlinePoints({ room, gameId, winner, scoreA, scoreB,
     // 정산 원장(append-only) 기록
     if (hostPid && guestPid) {
       await dbApi.push(dbApi.ref(db, 'mind_arena/matches'), {
+        seasonId: seasonId || 'S1',
         gameId,
         roomCode: (room && room.code) || '',
         stake: effectiveStake,
