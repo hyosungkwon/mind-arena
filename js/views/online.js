@@ -270,7 +270,14 @@ export function renderRoom(root, params, ctx) {
       paint();
     });
 
-    session.onPresence(() => { if (!destroyed && !navigating) paint(); });
+    let lastPresence = null;
+    session.onPresence((opp) => {
+      if (destroyed || navigating) return;
+      const sig = `${opp.online}|${opp.left}|${opp.name}`;
+      if (sig === lastPresence) return;
+      lastPresence = sig;
+      paint();
+    });
 
     session.onClosed(() => {
       if (destroyed || navigating) return;
@@ -292,9 +299,8 @@ export function renderRoom(root, params, ctx) {
       }
       const g = getGame(pickedGame);
       const schema = SETTING_SCHEMA[pickedGame] || [];
-      const oppName = isHost
-        ? (m.guestName || '게스트')
-        : (m.hostName || '호스트');
+      const leftName = m.hostName || '호스트';
+      const rightName = m.guestName || '게스트';
       const oppHere = guestOnline();
       const guestReady = !!m.guestReady;
 
@@ -323,12 +329,12 @@ export function renderRoom(root, params, ctx) {
         <div class="room-players">
           <div class="rp ${isHost ? 'is-me' : ''} ${isHost ? 'is-here' : (oppHere ? 'is-here' : 'is-away')}">
             <span class="rp-dot"></span>
-            <span class="rp-name">${esc(m.hostName || '호스트')}${isHost ? '<i>나</i>' : ''}</span>
+            <span class="rp-name">${esc(leftName)}${isHost ? '<i>나</i>' : ''}</span>
             <span class="rp-tag">호스트</span>
           </div>
           <div class="rp right ${!isHost ? 'is-me' : ''} ${!isHost ? 'is-here' : (oppHere ? 'is-here' : 'is-away')}">
             <span class="rp-dot"></span>
-            <span class="rp-name">${esc(oppName)}${!isHost ? '<i>나</i>' : ''}</span>
+            <span class="rp-name">${esc(rightName)}${!isHost ? '<i>나</i>' : ''}</span>
             <span class="rp-tag">${isHost ? (oppHere ? (guestReady ? '준비 완료' : '입장함') : '기다리는 중') : '게스트'}</span>
           </div>
         </div>
