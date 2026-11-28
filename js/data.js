@@ -137,7 +137,7 @@ const RULES_GH = `
 <div class="kv"><span>타일</span><span>모양 3 × 색 3 × 배경 3 = 27장</span></div>
 <div class="kv"><span>보드</span><span>9장</span></div>
 <div class="kv"><span>기록</span><span>1인 제한시간 60 · 90 · 120초</span></div>
-<div class="kv"><span>2인</span><span>2 · 3 · 4판 · 턴 15 · 20 · 30초</span></div>
+<div class="kv"><span>2인</span><span>2 · 3 · 4판 · 턴 무제한 · 20 · 30 · 45초</span></div>
 
 <h4>합! (+1)</h4>
 <ul>

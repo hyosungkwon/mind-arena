@@ -781,6 +781,7 @@
 .btn-call { color: var(--green); border-color: rgba(63, 224, 161, .34); background: rgba(63, 224, 161, .09); }
 .btn-call:hover { background: rgba(63, 224, 161, .16); }
 .btn-raise { color: #17130a; background: linear-gradient(160deg, var(--gold-hi), var(--gold) 58%, #b9913c); border-color: rgba(255, 236, 180, .5); }
+.btn-raise:hover { background: linear-gradient(160deg, #ffeeb6, var(--gold) 58%, #c39a41); color: #17130a; }
 
 /* 액션 피드 */
 .feed {
