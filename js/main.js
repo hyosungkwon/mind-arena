@@ -4,7 +4,8 @@
 
 import { $, esc, openModal, toast, icons } from './core/ui.js';
 import { loadState, setPlayers, setPref } from './core/store.js';
-import { setSound, soundOn, sfx } from './core/sfx.js';
+import { setSound, soundOn, setBgm, bgmOn, sfx } from './core/sfx.js';
+import { initFx } from './core/fx.js';
 import { APP_VERSION } from './data.js';
 import { renderLobby } from './views/lobby.js';
 import { renderStats } from './views/stats.js';
@@ -49,6 +50,9 @@ function render() {
   const isGame = route === 'game';
   document.body.classList.toggle('is-game', isGame);
   updateTabs(route);
+  screen.classList.remove('screen-enter');
+  void screen.offsetWidth;
+  screen.classList.add('screen-enter');
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 
   try {
@@ -127,13 +131,58 @@ function paintSoundBtn() {
   btn.setAttribute('aria-label', on ? '효과음 끄기' : '효과음 켜기');
 }
 
+function openTermsModal() {
+  const api = openModal({
+    kicker: 'POLICY & NOTICE',
+    title: '이용안내 · 비현금 포인트 고지',
+    body: `<div class="rulebook">
+      <h4>비현금 게임 전용 포인트</h4>
+      <p>MIND ARENA의 모든 포인트(P)와 칩은 <b>게임 진행과 랭킹 재미를 위한 비현금 가상 재화</b>입니다. 어떠한 형태로도 현금 환전·외부 거래·타인 양도를 지원하지 않습니다.</p>
+      <h4>데이터 및 개인정보</h4>
+      <ul>
+        <li>별도 이메일·비밀번호 회원가입 없이 Firebase 익명 인증과 기기 내 저장소(<code>localStorage</code>)만 사용합니다.</li>
+        <li>닉네임, 포인트 잔액, 시즌 랭킹, 온라인 매치 원장은 실시간 대전을 위해 Firebase Realtime Database에 저장됩니다.</li>
+        <li>브라우저 데이터를 삭제하면 로컬 전적과 익명 신원 연결이 초기화될 수 있습니다.</li>
+      </ul>
+      <h4>PWA 홈 화면 설치</h4>
+      <p>모바일 브라우저 메뉴에서 &lsquo;홈 화면에 추가&rsquo;를 선택하면 앱처럼 전체 화면으로 빠르게 실행할 수 있습니다.</p>
+    </div>`,
+    foot: `<button class="btn btn-gold btn-block" data-act="close" type="button">확인</button>`,
+  });
+  api.foot.querySelector('[data-act="close"]').addEventListener('click', () => api.close());
+}
+
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+  window.__MA_CAN_INSTALL = true;
+  window.dispatchEvent(new CustomEvent('ma:install-ready'));
+});
+
+export async function promptInstallApp() {
+  if (!deferredInstall) {
+    toast('브라우저 메뉴에서 "홈 화면에 추가"를 눌러 설치하세요', 2600);
+    return false;
+  }
+  deferredInstall.prompt();
+  const res = await deferredInstall.userChoice.catch(() => ({ outcome: 'dismissed' }));
+  deferredInstall = null;
+  window.__MA_CAN_INSTALL = false;
+  if (res && res.outcome === 'accepted') {
+    toast('홈 화면에 MIND ARENA가 설치됩니다!', 2200);
+    return true;
+  }
+  return false;
+}
+
 function openSettings() {
   const state = loadState();
   const api = openModal({
     kicker: 'SETTINGS',
     title: '플레이어 설정',
     body: `
-      <div style="display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;flex-direction:column;gap:12px">
         <div class="field">
           <label for="st-me">AI 대전에서 부를 이름</label>
           <input class="input" id="st-me" maxlength="10" value="${esc(state.players.me)}" placeholder="나">
@@ -151,7 +200,14 @@ function openSettings() {
         <div class="setup-note">
           이름은 이 기기에만 저장됩니다. 전적·연승 기록도 함께 남습니다.
         </div>
-        <button class="btn btn-ghost btn-block" id="st-sound" type="button">효과음: ${soundOn() ? '켜짐' : '꺼짐'}</button>
+        <div class="name-row">
+          <button class="btn btn-ghost" id="st-sound" type="button">효과음: ${soundOn() ? '켜짐' : '꺼짐'}</button>
+          <button class="btn btn-ghost" id="st-bgm" type="button">스튜디오 BGM: ${bgmOn() ? '켜짐' : '꺼짐'}</button>
+        </div>
+        <div class="name-row">
+          <button class="btn btn-ghost btn-sm" id="st-install" type="button">📲 앱 설치</button>
+          <button class="btn btn-ghost btn-sm" id="st-terms" type="button">이용안내 · 고지</button>
+        </div>
       </div>`,
     foot: `<button class="btn btn-ghost" data-act="close" type="button">닫기</button>
            <button class="btn btn-gold" data-act="save" type="button">저장</button>`,
@@ -166,6 +222,22 @@ function openSettings() {
     paintSoundBtn();
     if (next) sfx.tap();
   });
+  api.body.querySelector('#st-bgm').addEventListener('click', (e) => {
+    const next = !bgmOn();
+    setBgm(next);
+    setPref('bgm', next);
+    e.currentTarget.textContent = `스튜디오 BGM: ${next ? '켜짐' : '꺼짐'}`;
+    toast(next ? '스튜디오 BGM 켜짐' : '스튜디오 BGM 꺼짐', 1400);
+  });
+  api.body.querySelector('#st-install').addEventListener('click', () => {
+    sfx.tap();
+    promptInstallApp();
+  });
+  api.body.querySelector('#st-terms').addEventListener('click', () => {
+    sfx.tap();
+    api.close();
+    openTermsModal();
+  });
   api.foot.querySelector('[data-act="save"]').addEventListener('click', () => {
     const me = (api.body.querySelector('#st-me').value || '').trim() || '나';
     const p1 = (api.body.querySelector('#st-p1').value || '').trim() || '플레이어 1';
@@ -179,8 +251,14 @@ function openSettings() {
 
 /* ---------- 부트 ---------- */
 function boot() {
+  initFx();
   const state = loadState();
   setSound(state.prefs.sound !== false);
+  if (state.prefs.bgm === true) {
+    // 브라우저 자동재생 정책상 첫 사용자 제스처에서 부드럽게 시작
+    const unlockBgm = () => { setBgm(true); };
+    window.addEventListener('pointerdown', unlockBgm, { once: true });
+  }
   paintSoundBtn();
   $('#btn-settings').innerHTML = icons.gear;
 

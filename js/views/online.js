@@ -22,6 +22,7 @@ import { MATCH_DEFAULTS, matchPrefs, loadState } from '../core/store.js';
 import { GAMES, getGame, APP_VERSION } from '../data.js';
 import { esc, toast, icons, openModal } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
+import { openShareCardModal } from '../core/share.js';
 
 const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority'];
 
@@ -130,7 +131,7 @@ export function renderOnline(root, params, ctx) {
       <div class="wc-season-row">
         <span>시즌 포인트 <b>${formatPoints(ms.points)}</b></span>
         <span>피크 <b>${formatPoints(ms.peak)}</b></span>
-        <span>${nxt ? `다음 ${nxt.ico} ${esc(nxt.name)} (${formatPoints(nxt.min)})` : '최고 티어 달성'}</span>
+        <button class="wc-share-btn" data-act="share-card" type="button">🎴 카드 공유</button>
       </div>
       <p class="wc-note">시즌 종료 시 시즌 포인트만 초기화되고 지갑 포인트는 이월됩니다. 잔액 50P 미만이면 하루 1회 100P 무료 리필. (비현금 게임 전용)</p>
     </div>`;
@@ -295,6 +296,7 @@ export function renderOnline(root, params, ctx) {
     if (btn.dataset.act === 'create') doCreate();
     if (btn.dataset.act === 'join') doJoin();
     if (btn.dataset.act === 'refill') doRefill();
+    if (btn.dataset.act === 'share-card') { sfx.tap(); openShareCardModal(); }
   }
   function onCodeInput() {
     codeEl.value = normalizeCode(codeEl.value);

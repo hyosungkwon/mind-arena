@@ -6,6 +6,8 @@
 let ctx = null;
 let master = null;
 let enabled = true;
+let bgmEnabled = false;
+let bgmNodes = null;
 
 function ac() {
   try {
@@ -37,6 +39,79 @@ export function setSound(on) {
 
 export function soundOn() {
   return enabled;
+}
+
+export function bgmOn() {
+  return bgmEnabled;
+}
+
+function stopBgmNodes() {
+  if (!bgmNodes) return;
+  try {
+    const a = ctx;
+    if (a && bgmNodes.gain) {
+      bgmNodes.gain.gain.setTargetAtTime(0.0001, a.currentTime, 0.12);
+    }
+    const old = bgmNodes;
+    bgmNodes = null;
+    window.setTimeout(() => {
+      try { old.o1.stop(); old.o2.stop(); old.lfo.stop(); } catch { /* noop */ }
+    }, 350);
+  } catch {
+    bgmNodes = null;
+  }
+}
+
+function startBgmNodes() {
+  if (!bgmEnabled || bgmNodes) return;
+  const a = ac();
+  if (!a || !master) return;
+  try {
+    const gain = a.createGain();
+    gain.gain.setValueAtTime(0.0001, a.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.032, a.currentTime + 0.9);
+
+    const lp = a.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 340;
+
+    // 다크 스튜디오 앰비언트 드론(A2 + E3 5도 화음 + 느린 LFO 호흡)
+    const o1 = a.createOscillator();
+    o1.type = 'triangle';
+    o1.frequency.value = 110;
+    const o2 = a.createOscillator();
+    o2.type = 'sine';
+    o2.frequency.value = 164.81;
+
+    const lfo = a.createOscillator();
+    const lfoGain = a.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.14;
+    lfoGain.gain.value = 110;
+    lfo.connect(lfoGain).connect(lp.frequency);
+
+    o1.connect(lp);
+    o2.connect(lp);
+    lp.connect(gain).connect(master);
+
+    o1.start();
+    o2.start();
+    lfo.start();
+    bgmNodes = { o1, o2, lfo, gain, lp };
+  } catch { /* noop */ }
+}
+
+export function setBgm(on) {
+  bgmEnabled = !!on;
+  if (bgmEnabled) startBgmNodes();
+  else stopBgmNodes();
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopBgmNodes();
+    else if (bgmEnabled) startBgmNodes();
+  });
 }
 
 function tone({
@@ -161,6 +236,7 @@ export const sfx = {
   },
   /* 최종 승리 방송 팡파르 */
   win() {
+    try { window.dispatchEvent(new CustomEvent('ma:fx', { detail: 'win' })); } catch { /* noop */ }
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((f, i) => {
       tone({ freq: f, dur: 0.34, type: 'triangle', vol: 0.095, delay: i * 0.08, lp: 3800 });
@@ -170,6 +246,7 @@ export const sfx = {
   },
   /* 최종 패배 묵직한 하강 코드 */
   lose() {
+    try { window.dispatchEvent(new CustomEvent('ma:fx', { detail: 'lose' })); } catch { /* noop */ }
     [392, 349.23, 293.66, 261.63].forEach((f, i) => {
       tone({ freq: f, dur: 0.3, type: 'sine', vol: 0.09, delay: i * 0.095 });
       tone({ freq: f * 0.5, dur: 0.32, type: 'triangle', vol: 0.045, delay: i * 0.095, lp: 800 });

@@ -247,7 +247,7 @@ export function renderLobby(root, params, ctx) {
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>Phase 6</b> — 흑과 백 · 인디언 포커 · 양면 포커 · 결! 합! · 같은 그림 찾기 · 산수 퍼즐 · 십이장기 · 베팅 가위바위보 · 모노레일 · 콰트로(2~4인) · <b>마이너리티 게임(5~7인)</b>까지 <b>11종</b>과 <b>포인트 경제·시즌제·최대 6인 온라인 방</b>을 지원합니다.
+      <b>Phase 7 · 공개 준비</b> — 11종 두뇌·심리전 게임, <b>포인트 경제·시즌제·최대 6인 온라인 방</b>, 스튜디오 <b>BGM·승리 연출·전적 공유 카드</b>를 지원합니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 비현금 게임 전용 포인트</span>
     </div>
   `;

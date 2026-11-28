@@ -10,6 +10,7 @@ import { sfx } from '../core/sfx.js';
 import { renderRankList } from './online.js';
 import { nickname } from '../core/net.js';
 import { cachedSeason, loadCurrentSeason, daysLeftLabel } from '../core/season.js';
+import { openShareCardModal } from '../core/share.js';
 
 const CIRC = 2 * Math.PI * 46;
 
@@ -145,6 +146,8 @@ export function renderStats(root, params) {
         </div>
       </div>
 
+      <button class="btn btn-gold btn-block share-cta" id="stats-share-card" type="button">🎴 내 아레나 전적 카드 공유</button>
+
       <div class="section-head"><h2>모드별</h2><span class="sub">vs AI · 돌려쓰기 · 온라인</span></div>
       <div class="split-list">
         ${splitRow('🤖', 'AI 대전', sum.ai, `승률 ${sum.ai.total ? sum.ai.winRate + '%' : '—'} · 연승 ${sum.ai.streak}`)}
@@ -225,6 +228,11 @@ export function renderStats(root, params) {
       </div>
       <div style="height:12px"></div>
     `;
+
+    body.querySelector('#stats-share-card').addEventListener('click', () => {
+      sfx.tap();
+      openShareCardModal();
+    });
 
     body.querySelector('#nm-save').addEventListener('click', () => {
       const me = (body.querySelector('#nm-me').value || '').trim() || '나';

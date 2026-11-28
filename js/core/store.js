@@ -14,6 +14,7 @@ export const DEFAULT_STATE = {
   history: [],
   prefs: {
     sound: true,
+    bgm: false,
     lastGame: 'blackwhite',
     lastPersona: 'cautious',
     match: {},
