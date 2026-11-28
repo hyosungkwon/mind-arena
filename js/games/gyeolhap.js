@@ -12,7 +12,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom } from '../core/netplay.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const COLORS = ['#4d8dff', '#ff9a3d', '#3fe0a1'];
@@ -95,7 +95,7 @@ export function mountGyeolHap(root, params, ctx) {
     seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
     soloSec: Number(prefs.soloSec) || 90,
-    turnSec: Number(prefs.turnSec) || 30,
+    turnSec: prefs.turnSec != null && Number.isFinite(Number(prefs.turnSec)) ? Number(prefs.turnSec) : 30,
     boardsTotal: Number(prefs.boards) || 3,
     names: { A: '', B: '' },
     board: [],
@@ -222,13 +222,6 @@ export function mountGyeolHap(root, params, ctx) {
     else timer.resume();
   }
   window.addEventListener('ma:modal', onModalEvent);
-
-  function onVisibility() {
-    if (dead) return;
-    if (document.hidden) timer.pause();
-    else timer.resume();
-  }
-  document.addEventListener('visibilitychange', onVisibility);
 
   /* ======================================================================
      진행
@@ -598,6 +591,7 @@ export function mountGyeolHap(root, params, ctx) {
      ====================================================================== */
   function guestSnapshot() {
     return {
+      gameId: 'gyeolhap',
       screen: S.screen,
       mode: 'online',
       board: S.board.map((t) => (t ? { uid: t.uid, shape: t.shape, color: t.color, bg: t.bg } : null)),
@@ -622,10 +616,13 @@ export function mountGyeolHap(root, params, ctx) {
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
+    if (snap.gameId && snap.gameId !== 'gyeolhap') return;
     const wasResult = S.screen === 'result';
-    const keep = { selected: S.selected };
+    const prevSig = `${S.turn}|${S.boardIndex}|${S.board.map((t) => (t ? t.uid : '_')).join(',')}`;
+    const nextSig = `${snap.turn}|${snap.boardIndex}|${(snap.board || []).map((t) => (t ? t.uid : '_')).join(',')}`;
+    const keep = prevSig === nextSig ? S.selected.slice() : [];
     Object.assign(S, snap);
-    S.selected = keep.selected || [];
+    S.selected = keep;
     S.mode = 'online';
     S.online = true;
     S.seat = 'B';
@@ -843,7 +840,8 @@ export function mountGyeolHap(root, params, ctx) {
       const tEl = e.target.closest('[data-timer]');
       if (tEl) {
         sfx.tap();
-        S.turnSec = Number(tEl.dataset.timer) || 20;
+        const v = Number(tEl.dataset.timer);
+        S.turnSec = Number.isFinite(v) ? v : 30;
         api.body.innerHTML = sheetBodyHTML();
         if (S.screen === 'setup') paint();
         return;
@@ -861,7 +859,7 @@ export function mountGyeolHap(root, params, ctx) {
       sfx.tap();
       const p = matchPrefs('gyeolhap');
       S.soloSec = Number(p.soloSec) || 90;
-      S.turnSec = Number(p.turnSec) || 20;
+      S.turnSec = p.turnSec != null && Number.isFinite(Number(p.turnSec)) ? Number(p.turnSec) : 30;
       S.boardsTotal = Number(p.boards) || 3;
       newGame();
     });
@@ -975,9 +973,9 @@ export function mountGyeolHap(root, params, ctx) {
       ${controlsHTML()}
       ${legendHTML()}
       ${feedHTML()}
-      <div class="rs-actions" style="margin-top:4px">
+      ${online ? '' : `<div class="rs-actions" style="margin-top:4px">
         <button class="btn btn-ghost btn-sm" data-act="restart" type="button">${icons.refresh} 처음부터</button>
-      </div>
+      </div>`}
     `);
   }
 
@@ -1066,7 +1064,7 @@ export function mountGyeolHap(root, params, ctx) {
     if (a === 'start') { sfx.tap(); if (online) return; newGame(); return; }
     if (a === 'options') {
       sfx.tap();
-      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
       openSetupSheet();
       return;
     }
@@ -1078,7 +1076,7 @@ export function mountGyeolHap(root, params, ctx) {
     }
     if (a === 'setup') {
       sfx.tap();
-      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
       S.screen = 'setup';
       paint();
       openSetupSheet();
@@ -1120,22 +1118,24 @@ export function mountGyeolHap(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
+  const netUnsubs = [];
 
   if (online) {
     const rm = (room && room.meta) || {};
     S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    netUnsubs.push(watchRoomReturn(room, ctx, () => dead));
     if (isHost) {
-      room.onAction((a) => {
+      netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
-        if (a.t === 'set') submitSet('B', (a.d && a.d.idx) || []);
-        else if (a.t === 'gyeol') declareGyeol('B');
-        else if (a.t === 'pass') passTurn('B', '패스');
-        else if (a.t === 'rematch') newGame();
-      });
+        if (a.t === 'set' && S.turn === 'B') submitSet('B', (a.d && a.d.idx) || []);
+        else if (a.t === 'gyeol' && S.turn === 'B') declareGyeol('B');
+        else if (a.t === 'pass' && S.turn === 'B') passTurn('B', (a.d && a.d.reason) || '패스');
+        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+      }));
       newGame();
     } else {
       S.screen = 'wait';
-      room.onSnapshot(applySnapshot);
+      netUnsubs.push(room.onSnapshot(applySnapshot));
       paint();
     }
   } else {
@@ -1146,10 +1146,10 @@ export function mountGyeolHap(root, params, ctx) {
   return {
     destroy() {
       dead = true;
+      netUnsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
       clearTimers();
       timer.destroy();
       window.removeEventListener('ma:modal', onModalEvent);
-      document.removeEventListener('visibilitychange', onVisibility);
       closeSetupSheet();
       root.removeEventListener('click', onClick);
     },

@@ -11,7 +11,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom } from '../core/netplay.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const SYMBOLS = ['🐱', '🐶', '🦊', '🐼', '🐸', '🦉', '🐙', '🦄', '🍓', '🍋', '🌸', '⭐'];
@@ -169,13 +169,6 @@ export function mountSamePicture(root, params, ctx) {
   }
   window.addEventListener('ma:modal', onModalEvent);
 
-  function onVisibility() {
-    if (dead) return;
-    if (document.hidden) timer.pause();
-    else timer.resume();
-  }
-  document.addEventListener('visibilitychange', onVisibility);
-
   /* ======================================================================
      진행
      ====================================================================== */
@@ -298,15 +291,30 @@ export function mountSamePicture(root, params, ctx) {
   }
 
   function flip(idx) {
-    if (online && !isHost) {
-      sendAction({ t: 'flip', d: { idx } });
-      return;
-    }
     const t = S.tiles[idx];
-    if (!t || t.matched || t.flipped) return;
+    if (!t || t.matched || t.flipped) return false;
     t.flipped = true;
     S.flipped.push(idx);
     sfx.flip();
+    return true;
+  }
+
+  function tryFlip(idx, actor) {
+    if (dead || S.screen !== 'play' || S.lock || S.busy || S.thinking) return;
+    if (S.flipped.length >= 2) return;
+    if (!isSolo() && S.mode !== 'local' && S.turn !== actor) return;
+    const t = S.tiles[idx];
+    if (!t || t.matched || t.flipped) return;
+    if (online && !isHost) {
+      if (actor !== seat) return;
+      sfx.flip();
+      sendAction({ t: 'flip', d: { idx } });
+      return;
+    }
+    if (!flip(idx)) return;
+    observeAi(idx);
+    paint();
+    if (S.flipped.length === 2) resolvePair();
   }
 
   function observeAi(idx) {
@@ -509,6 +517,7 @@ export function mountSamePicture(root, params, ctx) {
      ====================================================================== */
   function guestSnapshot() {
     return {
+      gameId: 'samepicture',
       screen: S.screen,
       mode: 'online',
       tiles: S.tiles.map((t) => ({
@@ -534,6 +543,7 @@ export function mountSamePicture(root, params, ctx) {
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
+    if (snap.gameId && snap.gameId !== 'samepicture') return;
     const wasResult = S.screen === 'result';
     Object.assign(S, snap);
     S.mode = 'online';
@@ -842,9 +852,9 @@ export function mountSamePicture(root, params, ctx) {
       ${statusHTML()}
       ${gridHTML()}
       ${feedHTML()}
-      <div class="rs-actions" style="margin-top:4px">
+      ${online ? '' : `<div class="rs-actions" style="margin-top:4px">
         <button class="btn btn-ghost btn-sm" data-act="restart" type="button">${icons.refresh} 처음부터</button>
-      </div>
+      </div>`}
     `);
   }
 
@@ -903,10 +913,7 @@ export function mountSamePicture(root, params, ctx) {
     if (tileEl) {
       if (!canFlip()) return;
       const idx = Number(tileEl.dataset.tile);
-      flip(idx);
-      observeAi(idx);
-      paint();
-      if (S.flipped.length === 2) resolvePair();
+      tryFlip(idx, S.mode === 'local' ? S.turn : seat);
       return;
     }
 
@@ -923,7 +930,7 @@ export function mountSamePicture(root, params, ctx) {
     if (a === 'start') { sfx.tap(); if (online) return; newGame(); return; }
     if (a === 'options') {
       sfx.tap();
-      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
       openSetupSheet();
       return;
     }
@@ -935,7 +942,7 @@ export function mountSamePicture(root, params, ctx) {
     }
     if (a === 'setup') {
       sfx.tap();
-      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
       S.screen = 'setup';
       paint();
       openSetupSheet();
@@ -961,21 +968,23 @@ export function mountSamePicture(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
+  const netUnsubs = [];
 
   if (online) {
     const rm = (room && room.meta) || {};
     S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    netUnsubs.push(watchRoomReturn(room, ctx, () => dead));
     if (isHost) {
-      room.onAction((a) => {
+      netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
-        if (a.t === 'flip') flip(Number(a.d && a.d.idx));
-        else if (a.t === 'pass') passTurn('B', '턴 넘김');
-        else if (a.t === 'rematch') newGame();
-      });
+        if (a.t === 'flip') tryFlip(Number(a.d && a.d.idx), 'B');
+        else if (a.t === 'pass') passTurn('B', (a.d && a.d.reason) || '턴 넘김');
+        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+      }));
       newGame();
     } else {
       S.screen = 'wait';
-      room.onSnapshot(applySnapshot);
+      netUnsubs.push(room.onSnapshot(applySnapshot));
       paint();
     }
   } else {
@@ -986,10 +995,10 @@ export function mountSamePicture(root, params, ctx) {
   return {
     destroy() {
       dead = true;
+      netUnsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
       clearTimers();
       timer.destroy();
       window.removeEventListener('ma:modal', onModalEvent);
-      document.removeEventListener('visibilitychange', onVisibility);
       closeSetupSheet();
       root.removeEventListener('click', onClick);
     },

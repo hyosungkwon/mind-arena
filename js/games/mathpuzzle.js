@@ -11,7 +11,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom } from '../core/netplay.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const TILE_OPTIONS = [
@@ -227,13 +227,6 @@ export function mountMathPuzzle(root, params, ctx) {
     else timer.resume();
   }
   window.addEventListener('ma:modal', onModalEvent);
-
-  function onVisibility() {
-    if (dead) return;
-    if (document.hidden) timer.pause();
-    else timer.resume();
-  }
-  document.addEventListener('visibilitychange', onVisibility);
 
   /* ======================================================================
      진행
@@ -500,6 +493,7 @@ export function mountMathPuzzle(root, params, ctx) {
      ====================================================================== */
   function guestSnapshot() {
     return {
+      gameId: 'mathpuzzle',
       screen: S.screen,
       mode: 'online',
       round: S.round,
@@ -526,6 +520,7 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
+    if (snap.gameId && snap.gameId !== 'mathpuzzle') return;
     const wasResult = S.screen === 'result';
     const prevSig = S.pieces.map((p) => p.id).join(',');
     const keepSel = S.selected.slice();
@@ -893,9 +888,9 @@ export function mountMathPuzzle(root, params, ctx) {
       </div>
       ${controlsHTML()}
       ${feedHTML()}
-      <div class="rs-actions" style="margin-top:4px">
+      ${online ? '' : `<div class="rs-actions" style="margin-top:4px">
         <button class="btn btn-ghost btn-sm" data-act="restart" type="button">${icons.refresh} 처음부터</button>
-      </div>
+      </div>`}
     `);
   }
 
@@ -976,7 +971,7 @@ export function mountMathPuzzle(root, params, ctx) {
     if (a === 'start') { sfx.tap(); if (online) return; newGame(); return; }
     if (a === 'options') {
       sfx.tap();
-      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
       openSetupSheet();
       return;
     }
@@ -994,7 +989,7 @@ export function mountMathPuzzle(root, params, ctx) {
     }
     if (a === 'setup') {
       sfx.tap();
-      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
       S.screen = 'setup';
       paint();
       openSetupSheet();
@@ -1028,29 +1023,31 @@ export function mountMathPuzzle(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
+  const netUnsubs = [];
 
   if (online) {
     const rm = (room && room.meta) || {};
     S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    netUnsubs.push(watchRoomReturn(room, ctx, () => dead));
     if (isHost) {
-      room.onAction((a) => {
+      netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
-        if (a.t === 'combine') {
+        if (a.t === 'combine' && S.turn === 'B') {
           const idx = (a.d && a.d.sel) || [];
           if (idx.length === 2) {
             S.selected = [Number(idx[0]), Number(idx[1])];
             combine(a.d && a.d.op);
           }
-        } else if (a.t === 'undo') undo();
-        else if (a.t === 'reset') resetPieces();
-        else if (a.t === 'fail') failRound((a.d && a.d.reason) || '시간 초과');
-        else if (a.t === 'next') nextRound();
-        else if (a.t === 'rematch') newGame();
-      });
+        } else if (a.t === 'undo' && S.turn === 'B') undo();
+        else if (a.t === 'reset' && S.turn === 'B') resetPieces();
+        else if (a.t === 'fail' && S.turn === 'B') failRound((a.d && a.d.reason) || '시간 초과');
+        else if (a.t === 'next' && S.phase === 'round-end') nextRound();
+        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+      }));
       newGame();
     } else {
       S.screen = 'wait';
-      room.onSnapshot(applySnapshot);
+      netUnsubs.push(room.onSnapshot(applySnapshot));
       paint();
     }
   } else {
@@ -1061,10 +1058,10 @@ export function mountMathPuzzle(root, params, ctx) {
   return {
     destroy() {
       dead = true;
+      netUnsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
       clearTimers();
       timer.destroy();
       window.removeEventListener('ma:modal', onModalEvent);
-      document.removeEventListener('visibilitychange', onVisibility);
       closeSetupSheet();
       root.removeEventListener('click', onClick);
     },

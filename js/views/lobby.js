@@ -216,7 +216,7 @@ export function renderLobby(root, params, ctx) {
     `;
   }
 
-  root.addEventListener('click', (e) => {
+  function onClick(e) {
     const t = e.target.closest('[data-go], [data-rule], [data-soon], [data-filter]');
     if (!t) return;
     if (t.dataset.filter) {
@@ -241,8 +241,13 @@ export function renderLobby(root, params, ctx) {
       sfx.tap();
       toast(`${g ? g.name : ''} — Phase ${g ? g.phase : ''}에서 열립니다`, 1800);
     }
-  });
+  }
+  root.addEventListener('click', onClick);
 
   paint();
-  return { destroy() {} };
+  return {
+    destroy() {
+      root.removeEventListener('click', onClick);
+    },
+  };
 }

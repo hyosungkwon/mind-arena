@@ -10,7 +10,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom } from '../core/netplay.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const MAX_ROUNDS = 10;
@@ -231,6 +231,12 @@ export function mountIndianPoker(root, params, ctx) {
 
   async function dealRound() {
     if (S.stack.A < 1 || S.stack.B < 1) { endGame(); return; }
+
+    if (S.drawPile.length < 2) {
+      S.drawPile = shuffle(fullDeck());
+      S.pool = fullDeck();
+      feed('카드 20장을 모두 사용해 새 덱을 섞었습니다', 'hl');
+    }
 
     S.cards = { A: S.drawPile.pop(), B: S.drawPile.pop() };
     S.committed = { A: 1, B: 1 };
@@ -545,6 +551,7 @@ export function mountIndianPoker(root, params, ctx) {
   function guestSnapshot() {
     const hideMine = !S.reveal && S.phase !== 'round-end' && S.screen === 'play';
     return {
+      gameId: 'indianpoker',
       screen: S.screen,
       mode: 'online',
       viewer: 'B',
@@ -576,6 +583,7 @@ export function mountIndianPoker(root, params, ctx) {
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
+    if (snap.gameId && snap.gameId !== 'indianpoker') return;
     const wasResult = S.screen === 'result';
     const local = { betAmount: S.betAmount, confirmArmed: S.confirmArmed };
     Object.assign(S, snap, local);
@@ -976,9 +984,9 @@ export function mountIndianPoker(root, params, ctx) {
         ${hintHTML()}
         ${feedHTML()}
 
-        <div class="rs-actions" style="margin-top:4px">
+        ${online ? '' : `<div class="rs-actions" style="margin-top:4px">
           <button class="btn btn-ghost btn-sm" data-act="restart" type="button">${icons.refresh} 처음부터</button>
-        </div>
+        </div>`}
       </div>
     `);
   }
@@ -1044,7 +1052,7 @@ export function mountIndianPoker(root, params, ctx) {
       }
       if (a === 'options') {
         sfx.tap();
-        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
         openSetupSheet();
         return;
       }
@@ -1063,7 +1071,7 @@ export function mountIndianPoker(root, params, ctx) {
       }
       if (a === 'setup') {
         sfx.tap();
-        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
         S.screen = 'setup';
         paint();
         openSetupSheet();
@@ -1105,24 +1113,26 @@ export function mountIndianPoker(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
+  const netUnsubs = [];
 
   if (online) {
     const rm = (room && room.meta) || {};
     S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    netUnsubs.push(watchRoomReturn(room, ctx, () => dead));
     if (isHost) {
-      room.onAction((a) => {
+      netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
         if (a.t === 'act') act('B', a.d && a.d.a, Number((a.d && a.d.amt) || 1));
-        else if (a.t === 'next') {
+        else if (a.t === 'next' && S.roundResult) {
           if (shouldEnd()) endGame();
           else nextRound();
-        } else if (a.t === 'rematch') newGame();
-      });
+        } else if (a.t === 'rematch' && S.screen === 'result') newGame();
+      }));
       newGame();
     } else {
       S.screen = 'wait';
       S.viewer = 'B';
-      room.onSnapshot(applySnapshot);
+      netUnsubs.push(room.onSnapshot(applySnapshot));
       paint();
     }
   } else {
@@ -1133,6 +1143,7 @@ export function mountIndianPoker(root, params, ctx) {
   return {
     destroy() {
       dead = true;
+      netUnsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
       clearTimers();
       timer.destroy();
       window.removeEventListener('ma:modal', onModalEvent);

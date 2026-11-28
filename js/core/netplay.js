@@ -5,7 +5,8 @@
    ========================================================================== */
 
 import { addMatch } from './store.js';
-import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, patchMeta } from './net.js';
+import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby } from './net.js';
+import { toast } from './ui.js';
 
 export function roomOf(ctx) {
   return (ctx && ctx.room) || null;
@@ -20,11 +21,30 @@ export function renderConnecting(root, label = '실시간 대전 연결 중', su
   </div></div>`;
 }
 
-/** 게임 화면에서 대기실로 돌아간다(방은 유지) */
+/** 게임 화면에서 대기실로 돌아간다(방은 유지, 이전 게임 스냅샷 정리) */
 export function backToRoom(ctx, room) {
   const code = room && room.code;
-  if (room) patchMeta({ status: 'lobby' }).catch(() => {});
+  if (room) backToLobby().catch(() => {});
   ctx.go(code ? `#/room/${code}` : '#/online');
+}
+
+/** 상대가 대기실로 돌아갔을 때 이 기기도 대기실로 함께 이동한다 */
+export function watchRoomReturn(room, ctx, isDead) {
+  if (!room || typeof room.onMetaChange !== 'function') return () => {};
+  let seenActive = !!(room.meta && (room.meta.status === 'playing' || room.meta.status === 'ended'));
+  let moved = false;
+  return room.onMetaChange((m) => {
+    if (moved || (isDead && isDead())) return;
+    if (m.status === 'playing' || m.status === 'ended') {
+      seenActive = true;
+      return;
+    }
+    if (seenActive && m.status === 'lobby') {
+      moved = true;
+      toast('대기실로 돌아갑니다', 1800);
+      ctx.go(room.code ? `#/room/${room.code}` : '#/online');
+    }
+  });
 }
 
 /** 게스트: 상대 접속 끊김/이탈 안내 배너 (실시간 표시는 net.js 고정 배너가 담당) */
@@ -44,18 +64,20 @@ export function pushSnapshot(snap) {
 
 const recorded = new WeakSet();
 
-/** 게스트: 결과 스냅샷을 처음 받았을 때 이 기기에 전적을 남긴다 */
+/** 게스트: 결과 스냅샷을 처음 받았을 때 이 기기에 전적을 남긴다 (내 좌석 B → 로컬 기준 A로 정규화) */
 export function recordOnlineMatchOnce(state, { gameId, winner, scoreA, scoreB, names, code, extra }) {
   if (!state || recorded.has(state)) return;
   recorded.add(state);
+  const myWinner = winner === 'draw' ? 'draw' : winner === 'B' ? 'A' : 'B';
+  const myNames = names ? { A: names.B || '게스트', B: names.A || '호스트' } : { A: '나', B: '상대' };
   addMatch({
     gameId,
     mode: 'online',
-    winner,
-    scoreA,
-    scoreB,
-    names,
-    meta: { online: true, roomCode: code || '', ...(extra || {}) },
+    winner: myWinner,
+    scoreA: scoreB,
+    scoreB: scoreA,
+    names: myNames,
+    meta: { online: true, seat: 'B', roomCode: code || '', ...(extra || {}) },
   });
 }
 

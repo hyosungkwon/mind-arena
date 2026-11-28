@@ -11,7 +11,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom } from '../core/netplay.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const MATCH_ROUNDS = 9;
@@ -281,7 +281,7 @@ export function mountBlackWhite(root, params, ctx) {
         paint();
       } else {
         paint();
-        if (f === 'B') aiFollow();
+        if (S.mode === 'ai' && f === 'B') aiFollow();
       }
     } else {
       resolveRound();
@@ -528,7 +528,9 @@ export function mountBlackWhite(root, params, ctx) {
 
   function guestSnapshot() {
     const reveal = S.revealOpp || S.screen === 'result' || S.phase === 'match-end';
+    const lr = S.lastResult;
     return {
+      gameId: 'blackwhite',
       screen: S.screen,
       mode: 'online',
       viewer: 'B',
@@ -550,21 +552,27 @@ export function mountBlackWhite(root, params, ctx) {
         leaderTile: reveal || h.leader === 'B' ? h.leaderTile : maskTile(h.leaderTile),
         winner: h.winner,
       })),
-      lastResult: S.lastResult,
+      lastResult: lr ? {
+        winner: lr.winner,
+        leader: lr.leader,
+        lt: reveal || lr.leader === 'B' ? lr.lt : maskTile(lr.lt),
+        ft: reveal || lr.leader === 'A' ? lr.ft : maskTile(lr.ft),
+      } : null,
       names: { ...S.names },
       thinking: false,
       busy: false,
       settle: S.settle,
       forcedEnd: S.forcedEnd,
       finalWinner: S.finalWinner,
-      revealOpp: false,
+      revealOpp: S.revealOpp,
       timerSec: S.timerSec,
-      inferProbs: TILES.map((t) => S.beliefB.hasProbability(t)),
+      inferProbs: TILES.map((t) => S.beliefA.hasProbability(t)),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
+    if (snap.gameId && snap.gameId !== 'blackwhite') return;
     const wasResult = S.screen === 'result';
     Object.assign(S, snap);
     S.viewer = 'B';
@@ -812,16 +820,17 @@ export function mountBlackWhite(root, params, ctx) {
     </div></div>`;
   }
 
-  function trackHTML() {
+  function trackHTML(v = 'A') {
     const live = S.phase === 'leader-pick' || S.phase === 'follower-pick';
     const total = Math.max(MATCH_ROUNDS, S.history.length + (live ? 1 : 0));
+    const me = online ? seat : (S.mode === 'local' ? 'A' : v);
     const dots = [];
     for (let i = 0; i < total; i += 1) {
       const h = S.history[i];
       let cls = 'rt-dot';
       const label = String(i + 1);
       if (h) {
-        cls += h.winner === 'A' ? ' is-win' : h.winner === 'B' ? ' is-loss' : ' is-draw';
+        cls += h.winner === 'D' ? ' is-draw' : h.winner === me ? ' is-win' : ' is-loss';
       } else if (i === S.history.length && live) {
         cls += ' is-now';
       }
@@ -950,7 +959,7 @@ export function mountBlackWhite(root, params, ctx) {
         </div>
       </div>
 
-      ${trackHTML()}
+      ${trackHTML(v)}
 
       <div class="arena">
         <div class="arena-label">
@@ -1010,6 +1019,7 @@ export function mountBlackWhite(root, params, ctx) {
   function renderResult() {
     const w = S.finalWinner;
     const local = S.mode === 'local';
+    const me = online ? seat : 'A';
     const myWin = online ? w === seat : w === 'A';
     const title = w === 'draw' ? '무승부' : local ? `${nameOf(w)} 승리` : myWin ? '승리' : '패배';
     const cls = w === 'draw' ? 'draw' : (!local && !myWin) ? 'lose' : 'win';
@@ -1018,19 +1028,19 @@ export function mountBlackWhite(root, params, ctx) {
       : local
         ? `${nameOf(w)}님이 ${S.score[w]} : ${S.score[other(w)]}로 이겼습니다.`
         : myWin
-          ? `${S.score.A} : ${S.score.B} — 남은 패를 읽어내며 1점 차 승부를 가져왔습니다.`
+          ? `${S.score.A} : ${S.score.B} — 남은 패를 읽어내며 승부를 가져왔습니다.`
           : `${S.score.A} : ${S.score.B} — 상대가 한 수 위였습니다. 관측 기록을 복기해 보세요.`;
 
     const rows = S.history.map((h) => {
-      const res = h.winner === 'D' ? 'd' : h.winner === 'A' ? 'w' : 'l';
-      const resTxt = h.winner === 'D' ? '무' : h.winner === 'A' ? '승' : '패';
+      const res = h.winner === 'D' ? 'd' : h.winner === me ? 'w' : 'l';
+      const resTxt = h.winner === 'D' ? '무' : h.winner === me ? '승' : '패';
       return `<div class="rc-row">
         <span class="rc-n">R${h.round}</span>
         <span class="rc-tiles">
           <span class="mini-t ${colorOf(h.aTile)}">${h.aTile}</span>
           <span style="opacity:.55;font-size:11px">vs</span>
           <span class="mini-t ${colorOf(h.bTile)}">${h.bTile}</span>
-          <span style="font-size:11px;color:var(--ink-mute);margin-left:2px">${h.leader === 'A' ? 'A선' : 'B선'}</span>
+          <span style="font-size:11px;color:var(--ink-mute);margin-left:2px">${esc(nameOf(h.leader))} 선</span>
         </span>
         <span class="rc-res ${res}">${resTxt}</span>
       </div>`;
@@ -1099,7 +1109,7 @@ export function mountBlackWhite(root, params, ctx) {
       }
       if (act === 'options') {
         sfx.tap();
-        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
         openSetupSheet();
         return;
       }
@@ -1123,7 +1133,7 @@ export function mountBlackWhite(root, params, ctx) {
       }
       if (act === 'setup') {
         sfx.tap();
-        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
         S.screen = 'setup';
         paint();
         openSetupSheet();
@@ -1138,23 +1148,25 @@ export function mountBlackWhite(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
+  const netUnsubs = [];
 
   if (online) {
     const rm = (room && room.meta) || {};
     S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    netUnsubs.push(watchRoomReturn(room, ctx, () => dead));
     if (isHost) {
-      room.onAction((a) => {
+      netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
         if (a.t === 'pick') onTilePick('B', Number(a.d && a.d.tile));
-        else if (a.t === 'next') doNext();
-        else if (a.t === 'rematch') beginMatch();
-        else if (a.t === 'finish') endMatch();
-      });
+        else if (a.t === 'next' && (S.phase === 'round-end' || S.phase === 'match-end')) doNext();
+        else if (a.t === 'rematch' && S.screen === 'result') beginMatch();
+        else if (a.t === 'finish' && S.forcedEnd && S.phase === 'round-end') endMatch();
+      }));
       beginMatch();
     } else {
       S.screen = 'wait';
       S.viewer = 'B';
-      room.onSnapshot(applySnapshot);
+      netUnsubs.push(room.onSnapshot(applySnapshot));
       paint();
     }
   } else {
@@ -1165,6 +1177,7 @@ export function mountBlackWhite(root, params, ctx) {
   return {
     destroy() {
       dead = true;
+      netUnsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
       clearTimers();
       timer.destroy();
       window.removeEventListener('ma:modal', onModalEvent);

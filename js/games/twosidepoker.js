@@ -11,7 +11,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom } from '../core/netplay.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const MAX_ROUNDS = 10;
@@ -611,6 +611,7 @@ export function mountTwoSidePoker(root, params, ctx) {
     const a = S.cards.A;
     const b = S.cards.B;
     return {
+      gameId: 'twosidepoker',
       screen: S.screen,
       mode: 'online',
       viewer: 'B',
@@ -637,14 +638,16 @@ export function mountTwoSidePoker(root, params, ctx) {
       names: { ...S.names },
       startChips: S.startChips,
       timerSec: S.timerSec,
-      deck: S.deck.slice(),
-      used: S.used.slice(),
+      deck: [],
+      used: [],
+      guestOdds: !revealed && S.screen === 'play' ? oddsFor('B') : null,
       firstTurn: S.firstTurn,
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
+    if (snap.gameId && snap.gameId !== 'twosidepoker') return;
     const wasResult = S.screen === 'result';
     const local = { betAmount: S.betAmount, declare: S.declare, confirmArmed: S.confirmArmed };
     Object.assign(S, snap, local);
@@ -979,7 +982,9 @@ export function mountTwoSidePoker(root, params, ctx) {
   function hintHTML() {
     if (S.phase !== 'act' || S.roundResult) return '';
     const v = S.viewer;
-    const o = oddsFor(v);
+    const o = (online && !isHost)
+      ? (S.guestOdds || { front: 0.5, back: 0.5, both: 0.25, oppBoth: 0.25, n: 0 })
+      : oddsFor(v);
     if (!o.n) return '';
     const pct = (x) => Math.round(x * 100);
     return `<details class="log-box" data-hint>
@@ -1051,9 +1056,9 @@ export function mountTwoSidePoker(root, params, ctx) {
         ${hintHTML()}
         ${feedHTML()}
 
-        <div class="rs-actions" style="margin-top:4px">
+        ${online ? '' : `<div class="rs-actions" style="margin-top:4px">
           <button class="btn btn-ghost btn-sm" data-act="restart" type="button">${icons.refresh} 처음부터</button>
-        </div>
+        </div>`}
       </div>
     `);
   }
@@ -1114,7 +1119,7 @@ export function mountTwoSidePoker(root, params, ctx) {
       if (a === 'start') { sfx.tap(); if (online) return; newGame(); return; }
       if (a === 'options') {
         sfx.tap();
-        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
         openSetupSheet();
         return;
       }
@@ -1132,7 +1137,7 @@ export function mountTwoSidePoker(root, params, ctx) {
       }
       if (a === 'setup') {
         sfx.tap();
-        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        if (online) { toast('경기 설정은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
         S.screen = 'setup';
         paint();
         openSetupSheet();
@@ -1180,22 +1185,24 @@ export function mountTwoSidePoker(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
+  const netUnsubs = [];
 
   if (online) {
     const rm = (room && room.meta) || {};
     S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    netUnsubs.push(watchRoomReturn(room, ctx, () => dead));
     if (isHost) {
-      room.onAction((a) => {
+      netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
         if (a.t === 'act') act('B', a.d && a.d.a, Number((a.d && a.d.amt) || 1), a.d && a.d.side);
-        else if (a.t === 'next') nextRound();
-        else if (a.t === 'rematch') newGame();
-      });
+        else if (a.t === 'next' && S.roundResult) nextRound();
+        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+      }));
       newGame();
     } else {
       S.screen = 'wait';
       S.viewer = 'B';
-      room.onSnapshot(applySnapshot);
+      netUnsubs.push(room.onSnapshot(applySnapshot));
       paint();
     }
   } else {
@@ -1206,6 +1213,7 @@ export function mountTwoSidePoker(root, params, ctx) {
   return {
     destroy() {
       dead = true;
+      netUnsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
       clearTimers();
       timer.destroy();
       window.removeEventListener('ma:modal', onModalEvent);

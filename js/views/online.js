@@ -163,20 +163,26 @@ export function renderOnline(root, params, ctx) {
     }
   }
 
-  root.addEventListener('click', (e) => {
+  function onClick(e) {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     if (btn.dataset.act === 'create') doCreate();
     if (btn.dataset.act === 'join') doJoin();
-  });
-
-  codeEl.addEventListener('input', () => {
+  }
+  function onCodeInput() {
     codeEl.value = normalizeCode(codeEl.value);
-  });
+  }
+  root.addEventListener('click', onClick);
+  codeEl.addEventListener('input', onCodeInput);
 
   renderRankList(root.querySelector('#on-rank'), 8);
 
-  return { destroy() {} };
+  return {
+    destroy() {
+      root.removeEventListener('click', onClick);
+      codeEl.removeEventListener('input', onCodeInput);
+    },
+  };
 }
 
 /* ======================================================================
@@ -224,6 +230,7 @@ export function renderRoom(root, params, ctx) {
   let settings = {};
   let copied = false;
   let ready = false;
+  const cleanups = [];
 
   root.innerHTML = `<div class="online-hero"><span class="eyebrow">ONLINE</span><h1 class="oh-title">방 연결 중…</h1>
     <p class="oh-sub">잠시만 기다려 주세요.</p></div>`;
@@ -250,10 +257,14 @@ export function renderRoom(root, params, ctx) {
     const isHost = session.seat === 'A';
     const meta0 = session.meta || {};
     pickedGame = meta0.gameId || pickedGame || 'blackwhite';
-    settings = mergeSettings(pickedGame, settingsOf(meta0));
+    settings = meta0.settings ? mergeSettings(pickedGame, settingsOf(meta0)) : storedSettings(pickedGame);
     ready = isHost ? false : !!meta0.guestReady;
 
-    session.onMetaChange(() => {
+    if (isHost && (!meta0.gameId || !meta0.settings)) {
+      patchMeta({ gameId: pickedGame, settings: JSON.stringify(settings) }).catch(() => {});
+    }
+
+    cleanups.push(session.onMetaChange(() => {
       if (destroyed || navigating) return;
       const m = session.meta || {};
       if (m.status === 'playing' && m.gameId) {
@@ -267,24 +278,29 @@ export function renderRoom(root, params, ctx) {
         closeSession({ silent: true }).finally(() => ctx.go('#/online'));
         return;
       }
+      if (!isHost) {
+        if (m.gameId) pickedGame = m.gameId;
+        settings = mergeSettings(pickedGame, settingsOf(m));
+        ready = !!m.guestReady;
+      }
       paint();
-    });
+    }));
 
     let lastPresence = null;
-    session.onPresence((opp) => {
+    cleanups.push(session.onPresence((opp) => {
       if (destroyed || navigating) return;
       const sig = `${opp.online}|${opp.left}|${opp.name}`;
       if (sig === lastPresence) return;
       lastPresence = sig;
       paint();
-    });
+    }));
 
-    session.onClosed(() => {
+    cleanups.push(session.onClosed(() => {
       if (destroyed || navigating) return;
       navigating = true;
       toast('방이 종료되었습니다', 2200);
       ctx.go('#/online');
-    });
+    }));
 
     function guestOnline() {
       return !!session.opponent.online;
@@ -293,11 +309,11 @@ export function renderRoom(root, params, ctx) {
     function paint() {
       if (destroyed) return;
       const m = session.meta || {};
-      pickedGame = m.gameId || pickedGame;
-      if (!m.gameId) {
-        // 아직 고르지 않았으면 이 기기의 기본값
+      if (!isHost) {
+        if (m.gameId) pickedGame = m.gameId;
+        settings = mergeSettings(pickedGame, settingsOf(m));
+        ready = !!m.guestReady;
       }
-      const g = getGame(pickedGame);
       const schema = SETTING_SCHEMA[pickedGame] || [];
       const leftName = m.hostName || '호스트';
       const rightName = m.guestName || '게스트';
@@ -383,25 +399,25 @@ export function renderRoom(root, params, ctx) {
           <button class="btn btn-ghost btn-sm" data-act="leave" type="button">방 나가기</button>
         </div>
       `;
-
-      root.querySelectorAll('[data-set]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (!isHost) return;
-          const k = btn.dataset.set;
-          const raw = btn.dataset.val;
-          let v = raw;
-          if (raw === 'true') v = true;
-          else if (raw === 'false') v = false;
-          else if (raw !== '' && !Number.isNaN(Number(raw))) v = Number(raw);
-          settings = { ...settings, [k]: v };
-          sfx.tap();
-          patchMeta({ settings: JSON.stringify(settings) }).catch(() => {});
-          paint();
-        });
-      });
     }
 
-    root.addEventListener('click', async (e) => {
+    async function onRoomClick(e) {
+      const setBtn = e.target.closest('[data-set]');
+      if (setBtn) {
+        if (!isHost) return;
+        const k = setBtn.dataset.set;
+        const raw = setBtn.dataset.val;
+        let v = raw;
+        if (raw === 'true') v = true;
+        else if (raw === 'false') v = false;
+        else if (raw !== '' && !Number.isNaN(Number(raw))) v = Number(raw);
+        settings = { ...settings, [k]: v };
+        sfx.tap();
+        patchMeta({ settings: JSON.stringify(settings) }).catch(() => {});
+        paint();
+        return;
+      }
+
       const btn = e.target.closest('[data-act], [data-game]');
       if (!btn) return;
 
@@ -461,7 +477,10 @@ export function renderRoom(root, params, ctx) {
         sfx.tap();
         await leaveRoom(ctx);
       }
-    });
+    }
+
+    root.addEventListener('click', onRoomClick);
+    cleanups.push(() => root.removeEventListener('click', onRoomClick));
 
     paint();
   }
@@ -479,6 +498,7 @@ export function renderRoom(root, params, ctx) {
   return {
     destroy() {
       destroyed = true;
+      cleanups.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
     },
   };
 }
