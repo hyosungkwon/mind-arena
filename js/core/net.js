@@ -155,6 +155,17 @@ function emit(list, ...args) {
   });
 }
 
+/* 저장된 스냅샷 값 → 객체 ({d,t} 또는 문자열) */
+function parseState(raw) {
+  try {
+    const body = (raw && typeof raw === 'object' && raw.d != null) ? raw.d : raw;
+    const data = typeof body === 'string' ? JSON.parse(body) : body;
+    return data && typeof data === 'object' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * 방에 세션을 연다.
  * @param {{code:string, seat:'A'|'B', startHeartbeat?:boolean}} opts
@@ -185,8 +196,17 @@ export async function openSession({ code, seat }) {
   s.onMetaChange = (fn) => { s._l.meta.push(fn); };
   s.onSnapshot = (fn) => {
     s._l.state.push(fn);
-    // 게스트가 화면을 새로 열었을 때 최신 상태를 즉시 요청 (초기 이벤트 누락 방지)
-    if (!s.isHost) sendAction({ t: 'sync' }).catch(() => {});
+    if (s.isHost) return;
+    // 게스트: 구독 초기 이벤트가 누락되는 경우를 대비해 즉시 1회 조회 + 재동기화 요청
+    const deliver = (raw) => {
+      const data = parseState(raw);
+      if (data) { try { fn(data, s); } catch (e) { console.warn('[net] snapshot', e); } }
+    };
+    firebase()
+      .then(({ db: dbi, dbApi }) => dbApi.get(dbApi.ref(dbi, `${base}/stateB`)))
+      .then((snap) => { if (snap && snap.exists()) deliver(snap.val()); })
+      .catch(() => {});
+    sendAction({ t: 'sync' }).catch(() => {});
   };
   s.onAction = (fn) => { s._l.action.push(fn); };
   s.onPresence = (fn) => { s._l.presence.push(fn); };
@@ -247,11 +267,7 @@ export async function openSession({ code, seat }) {
   s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/stateB`), (snap) => {
     const raw = snap.val();
     if (!raw) return;
-    let data = null;
-    try {
-      const body = (raw && typeof raw === 'object' && raw.d != null) ? raw.d : raw;
-      data = typeof body === 'string' ? JSON.parse(body) : body;
-    } catch { data = null; }
+    const data = parseState(raw);
     if (data) emit(s._l.state, data, s);
   }));
 
