@@ -10,6 +10,10 @@ import { renderLobby } from './views/lobby.js';
 import { renderStats } from './views/stats.js';
 import { mountBlackWhite } from './games/blackwhite.js';
 import { mountIndianPoker } from './games/indianpoker.js';
+import { mountTwoSidePoker } from './games/twosidepoker.js';
+import { mountGyeolHap } from './games/gyeolhap.js';
+import { mountSamePicture } from './games/samepicture.js';
+import { mountMathPuzzle } from './games/mathpuzzle.js';
 
 const screen = $('#screen');
 let current = null;
@@ -47,6 +51,10 @@ function render() {
       const id = segs[1];
       if (id === 'blackwhite') current = mountBlackWhite(screen, params, { go });
       else if (id === 'indianpoker') current = mountIndianPoker(screen, params, { go });
+      else if (id === 'twosidepoker') current = mountTwoSidePoker(screen, params, { go });
+      else if (id === 'gyeolhap') current = mountGyeolHap(screen, params, { go });
+      else if (id === 'samepicture') current = mountSamePicture(screen, params, { go });
+      else if (id === 'mathpuzzle') current = mountMathPuzzle(screen, params, { go });
       else { go('#/lobby'); return; }
     } else {
       current = renderLobby(screen, params, { go });

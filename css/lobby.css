@@ -435,3 +435,75 @@
   letter-spacing: .04em;
   opacity: .9;
 }
+
+/* ==========================================================================
+   Phase 2 게임 아트 (v1.3.0)
+   ========================================================================== */
+.art-two { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.art-two-card {
+  width: 54px;
+  height: 80px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: linear-gradient(165deg, #232633, #12141c);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 14px 26px -14px rgba(0, 0, 0, .9);
+}
+.art-two-card span { flex: 1; display: grid; place-items: center; font-family: var(--font-display); font-size: 22px; }
+.art-two-card .a-front { color: var(--cyan); border-bottom: 1px dashed rgba(255, 255, 255, .2); background: rgba(99, 230, 255, .07); }
+.art-two-card .a-back { color: var(--gold); background: rgba(217, 182, 95, .07); }
+.art-two-card:nth-child(2) { transform: translateY(-7px); }
+
+.art-gh { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; }
+.art-gh-t {
+  width: 44px;
+  height: 54px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 14px 24px -16px rgba(0, 0, 0, .9);
+}
+.art-gh-t svg { width: 25px; height: 25px; fill: currentColor; }
+
+.art-mm { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, 46px); gap: 8px; align-content: center; justify-content: center; }
+.art-mm-t {
+  height: 46px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: linear-gradient(165deg, #232633, #12141c);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: rgba(255, 255, 255, .38);
+}
+.art-mm-t.up {
+  background: linear-gradient(165deg, #2c3144, #1a1d28);
+  border-color: rgba(217, 182, 95, .42);
+  font-size: 23px;
+  color: var(--ink);
+}
+
+.art-mp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.art-mp span,
+.art-mp b {
+  width: 36px;
+  height: 46px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: linear-gradient(165deg, #232633, #12141c);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--ink);
+}
+.art-mp i { font-style: normal; font-size: 15px; color: var(--ink-mute); font-weight: 800; }
+.art-mp b {
+  color: #171308;
+  background: linear-gradient(160deg, var(--gold-hi), var(--gold));
+  border-color: rgba(255, 236, 180, .5);
+}

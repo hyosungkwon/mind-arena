@@ -42,6 +42,48 @@ function artFor(g) {
       <div class="art-vs">HIDDEN NUMBERS</div>
     </div>`;
   }
+  if (g.id === 'twosidepoker') {
+    return `<div class="gc-art">
+      <div class="art-glow"></div>
+      <div class="art-two">
+        <div class="art-two-card"><span class="a-front">?</span><span class="a-back">5</span></div>
+        <div class="art-two-card"><span class="a-front">7</span><span class="a-back">?</span></div>
+      </div>
+      <div class="art-vs">FRONT · BACK</div>
+    </div>`;
+  }
+  if (g.id === 'gyeolhap') {
+    return `<div class="gc-art">
+      <div class="art-glow"></div>
+      <div class="art-gh">
+        <span class="art-gh-t" style="background:#0b0d13;color:#4d8dff"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14.5"/></svg></span>
+        <span class="art-gh-t" style="background:#3b4357;color:#ff9a3d"><svg viewBox="0 0 48 48"><path d="M24 7.5 L41 39.5 L7 39.5 Z"/></svg></span>
+        <span class="art-gh-t" style="background:#ccd5e6;color:#3fe0a1"><svg viewBox="0 0 48 48"><rect x="9.5" y="9.5" width="29" height="29" rx="4.5"/></svg></span>
+      </div>
+      <div class="art-vs">GYEOL! HAP!</div>
+    </div>`;
+  }
+  if (g.id === 'samepicture') {
+    return `<div class="gc-art">
+      <div class="art-glow"></div>
+      <div class="art-mm">
+        <span class="art-mm-t">?</span>
+        <span class="art-mm-t up">🦊</span>
+        <span class="art-mm-t up">🦊</span>
+        <span class="art-mm-t">?</span>
+      </div>
+      <div class="art-vs">MEMORY DUEL</div>
+    </div>`;
+  }
+  if (g.id === 'mathpuzzle') {
+    return `<div class="gc-art">
+      <div class="art-glow"></div>
+      <div class="art-mp">
+        <span>7</span><i>+</i><span>9</span><i>=</i><b>16</b>
+      </div>
+      <div class="art-vs">MAKE THE TARGET</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>
@@ -100,7 +142,7 @@ export function renderLobby(root, params, ctx) {
 
   root.innerHTML = `
     <section class="hero">
-      <span class="hero-kicker"><i class="dot"></i>SEASON 1 · PHASE 1</span>
+      <span class="hero-kicker"><i class="dot"></i>SEASON 1 · PHASE 2</span>
       <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
       <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI와, 혹은 한 기기로 친구와 겨뤄보세요.</p>
 
@@ -132,7 +174,7 @@ export function renderLobby(root, params, ctx) {
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>Phase 1</b> — 흑과 백, 인디언 포커가 지금 플레이할 수 있습니다. 준비 중인 게임은 차례로 열립니다.
+      <b>Phase 2</b> — 흑과 백, 인디언 포커, 양면 포커, 결! 합!, 같은 그림 찾기, 산수 퍼즐까지 6종을 플레이할 수 있습니다. Phase 3~4 게임은 차례로 열립니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 전적은 이 기기에 저장됩니다</span>
     </div>
   `;
