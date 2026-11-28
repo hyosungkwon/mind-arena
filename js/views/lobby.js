@@ -8,14 +8,15 @@ import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame } fro
 import { openModal, esc, toast, icons } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 
-export function openRules(gameId) {
+export function openRules(gameId, opts = {}) {
   const g = getGame(gameId);
   if (!g) return;
+  const offerPlay = !!opts.offerPlay && g.playable;
   const api = openModal({
     kicker: g.sub || 'RULEBOOK',
     title: `${g.name} 규칙`,
     body: `<div class="rulebook">${g.rules}</div>`,
-    foot: g.playable
+    foot: offerPlay
       ? `<button class="btn btn-ghost" data-act="close" type="button">닫기</button>
          <button class="btn btn-gold" data-act="play" type="button">플레이</button>`
       : `<button class="btn btn-ghost btn-block" data-act="close" type="button">닫기</button>`,
@@ -180,7 +181,7 @@ export function renderLobby(root, params, ctx) {
     }
     if (t.dataset.rule) {
       sfx.tap();
-      openRules(t.dataset.rule);
+      openRules(t.dataset.rule, { offerPlay: true });
       return;
     }
     if (t.dataset.soon) {
