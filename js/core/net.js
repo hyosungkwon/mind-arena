@@ -19,7 +19,7 @@ const SDK = 'https://www.gstatic.com/firebasejs/10.8.0';
 const NET_KEY = 'mind_arena_net_v1';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 제외 32자
 const HEARTBEAT_MS = 5000;
-const OFFLINE_MS = 16000;
+const OFFLINE_MS = 45000;
 
 /* ---------- 로컬 신원 (닉네임 · playerId) ---------- */
 function tabMode() {
@@ -216,6 +216,13 @@ export async function openSession({ code, seat }) {
   writeBeat();
   try { dbApi.onDisconnect(beatRef).set({ pid, name: s.name, ts: 0 }); } catch { /* noop */ }
   s._hb = window.setInterval(writeBeat, HEARTBEAT_MS);
+  const onVisibleBeat = () => { if (!document.hidden) writeBeat(); };
+  document.addEventListener('visibilitychange', onVisibleBeat);
+  window.addEventListener('pagehide', onVisibleBeat);
+  s._unsubs.push(() => {
+    document.removeEventListener('visibilitychange', onVisibleBeat);
+    window.removeEventListener('pagehide', onVisibleBeat);
+  });
   s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/beats`), (snap) => {
     const v = snap.val() || {};
     const oppSeat = seat === 'A' ? 'B' : 'A';
