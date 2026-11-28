@@ -61,6 +61,16 @@
 <div id="layer" class="layer"></div>
 <div id="toast-host" class="toast-host" aria-live="polite"></div>
 
+<script>
+  /* 진단용: 페이지 오류를 모아 둔다 (window.__MA_ERRORS) */
+  window.__MA_ERRORS = [];
+  window.addEventListener('error', function (e) {
+    window.__MA_ERRORS.push('error: ' + (e.message || e.error) + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    window.__MA_ERRORS.push('rejection: ' + String(e.reason && e.reason.stack || e.reason));
+  });
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
