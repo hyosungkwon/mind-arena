@@ -31,9 +31,7 @@ export function mountBlackWhite(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
-  const prefs = online
-    ? { ...matchPrefs('blackwhite'), ...settingsOf(room.meta) }
-    : matchPrefs('blackwhite');
+  const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('blackwhite');
 
   const S = {
     screen: 'setup',
@@ -60,6 +58,9 @@ export function mountBlackWhite(root, params, ctx) {
     beliefA: new TileBelief(),
     beliefB: new TileBelief(),
   };
+
+  // 게스트는 첫 스냅샷이 도착할 때까지 턴 타이머를 돌리지 않는다(방 설정이 진실)
+  if (online && room.seat === 'B') { S.timerSec = 0; }
 
   let dead = false;
   let advanceTimer = 0;

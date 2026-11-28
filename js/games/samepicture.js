@@ -40,9 +40,7 @@ export function mountSamePicture(root, params, ctx) {
   const mode = modeParam === 'local' ? 'local' : online ? 'online' : modeParam === 'ai' ? 'ai' : 'solo';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
-  const prefs = online
-    ? { ...matchPrefs('samepicture'), ...settingsOf(room.meta) }
-    : matchPrefs('samepicture');
+  const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('samepicture');
 
   const S = {
     screen: 'setup',
@@ -68,6 +66,9 @@ export function mountSamePicture(root, params, ctx) {
     confirmArmed: false,
     resolvedAt: 0,
   };
+
+  // 게스트는 첫 스냅샷이 도착할 때까지 턴 타이머를 돌리지 않는다(방 설정이 진실)
+  if (online && room.seat === 'B') { S.turnSec = 0; }
 
   let dead = false;
   let setupApi = null;

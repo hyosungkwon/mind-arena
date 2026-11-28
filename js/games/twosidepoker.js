@@ -55,9 +55,7 @@ export function mountTwoSidePoker(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
-  const prefs = online
-    ? { ...matchPrefs('twosidepoker'), ...settingsOf(room.meta) }
-    : matchPrefs('twosidepoker');
+  const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('twosidepoker');
 
   const S = {
     screen: 'setup',
@@ -93,6 +91,9 @@ export function mountTwoSidePoker(root, params, ctx) {
     finalWinner: null,
     confirmArmed: false,
   };
+
+  // 게스트는 첫 스냅샷이 도착할 때까지 턴 타이머를 돌리지 않는다(방 설정이 진실)
+  if (online && room.seat === 'B') { S.timerSec = 0; }
 
   let dead = false;
   let setupApi = null;
