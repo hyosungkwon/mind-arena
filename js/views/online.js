@@ -14,7 +14,7 @@ import { GAMES, getGame, APP_VERSION } from '../data.js';
 import { esc, toast, icons, openModal } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle'];
+const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve'];
 
 const TIMER_OPTS = [[0, '무제한'], [15, '15초'], [30, '30초'], [60, '60초']];
 
@@ -44,6 +44,9 @@ export const SETTING_SCHEMA = {
     { k: 'tiles', label: '숫자 타일', opts: [[4, '4개'], [5, '5개'], [6, '6개']] },
     { k: 'rounds', label: '라운드', opts: [[6, '6라운드'], [8, '8라운드'], [10, '10라운드']] },
     { k: 'timer', label: '라운드 제한시간', opts: [[60, '60초'], [90, '90초'], [120, '120초']] },
+  ],
+  twelve: [
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
   ],
 };
 
@@ -260,7 +263,7 @@ export function renderRoom(root, params, ctx) {
     settings = meta0.settings ? mergeSettings(pickedGame, settingsOf(meta0)) : storedSettings(pickedGame);
     ready = isHost ? false : !!meta0.guestReady;
 
-    if (isHost && (!meta0.gameId || !meta0.settings)) {
+    if (isHost && meta0.code && (!meta0.gameId || !meta0.settings)) {
       patchMeta({ gameId: pickedGame, settings: JSON.stringify(settings) }).catch(() => {});
     }
 
@@ -458,12 +461,16 @@ export function renderRoom(root, params, ctx) {
         return;
       }
       if (act === 'start') {
-        if (session.seat !== 'A') return;
+        if (session.seat !== 'A' || navigating) return;
         if (!session.opponent.online) { toast('상대가 입장하기를 기다리는 중입니다', 2000); return; }
         sfx.tap();
-        await startGame({ gameId: pickedGame, settings }).catch(() => {});
         navigating = true;
-        ctx.go(`#/game/${pickedGame}?mode=online&room=${code}`);
+        try {
+          await startGame({ gameId: pickedGame, settings });
+          ctx.go(`#/game/${pickedGame}?mode=online&room=${code}`);
+        } catch {
+          navigating = false;
+        }
         return;
       }
       if (act === 'ready') {

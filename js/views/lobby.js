@@ -84,6 +84,18 @@ function artFor(g) {
       <div class="art-vs">MAKE THE TARGET</div>
     </div>`;
   }
+  if (g.id === 'twelve') {
+    return `<div class="gc-art gc-art-twelve">
+      <div class="art-glow"></div>
+      <div class="art-tj">
+        <span class="art-tj-p opp"><b>王</b><i>왕</i></span>
+        <span class="art-tj-p opp"><b>將</b><i>장</i></span>
+        <span class="art-tj-p mine"><b>相</b><i>상</i></span>
+        <span class="art-tj-p mine king"><b>王</b><i>왕</i></span>
+      </div>
+      <div class="art-vs">3×4 STRATEGY</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>
@@ -143,7 +155,7 @@ export function renderLobby(root, params, ctx) {
 
   root.innerHTML = `
     <section class="hero">
-      <span class="hero-kicker"><i class="dot"></i>SEASON 1 · PHASE 2</span>
+      <span class="hero-kicker"><i class="dot"></i>SEASON 1 · PHASE 3</span>
       <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
       <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI와, 혹은 한 기기로 친구와 겨뤄보세요.</p>
 
@@ -184,7 +196,7 @@ export function renderLobby(root, params, ctx) {
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>Phase 2</b> — 흑과 백, 인디언 포커, 양면 포커, 결! 합!, 같은 그림 찾기, 산수 퍼즐까지 6종을 플레이할 수 있습니다. 이제 <b>온라인 2인 실시간 대전</b>도 됩니다.
+      <b>Phase 3</b> — 흑과 백, 인디언 포커, 양면 포커, 결! 합!, 같은 그림 찾기, 산수 퍼즐, <b>십이장기</b>까지 7종을 AI·돌려쓰기·온라인 실시간 대전으로 즐길 수 있습니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 전적은 이 기기에 저장됩니다</span>
     </div>
   `;

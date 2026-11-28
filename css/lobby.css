@@ -161,6 +161,12 @@
   background: linear-gradient(168deg, #1f222d 0%, #12141b 58%, #0a0b0f 100%);
   box-shadow: 0 24px 48px -26px rgba(0, 0, 0, 1), inset 0 1px 0 rgba(255, 255, 255, .07);
   animation: card-in .4s cubic-bezier(.2, .8, .25, 1) backwards;
+  transition: transform .22s cubic-bezier(.2, .8, .25, 1), border-color .22s ease, box-shadow .22s ease;
+}
+.game-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, .24);
+  box-shadow: 0 28px 54px -26px rgba(0, 0, 0, 1), 0 0 0 1px rgba(217, 182, 95, .12), inset 0 1px 0 rgba(255, 255, 255, .12);
 }
 .game-card::before {
   content: "";
@@ -171,8 +177,18 @@
   background: linear-gradient(90deg, rgba(217, 182, 95, 0), rgba(246, 225, 164, .95), rgba(217, 182, 95, 0));
   pointer-events: none;
 }
-.game-card[data-game="indianpoker"]::before {
+.game-card[data-game="indianpoker"]::before,
+.game-card[data-game="samepicture"]::before {
   background: linear-gradient(90deg, rgba(180, 155, 255, 0), rgba(196, 178, 255, .95), rgba(180, 155, 255, 0));
+}
+.game-card[data-game="twosidepoker"]::before {
+  background: linear-gradient(90deg, rgba(99, 230, 255, 0), rgba(145, 240, 255, .95), rgba(99, 230, 255, 0));
+}
+.game-card[data-game="mathpuzzle"]::before {
+  background: linear-gradient(90deg, rgba(63, 224, 161, 0), rgba(114, 240, 190, .95), rgba(63, 224, 161, 0));
+}
+.game-card[data-game="twelve"]::before {
+  background: linear-gradient(90deg, rgba(255, 95, 109, 0), rgba(255, 140, 130, .95), rgba(217, 182, 95, .9), rgba(255, 95, 109, 0));
 }
 .game-card:nth-child(2) { animation-delay: .05s; }
 .game-card:nth-child(3) { animation-delay: .1s; }
@@ -507,3 +523,57 @@
   background: linear-gradient(160deg, var(--gold-hi), var(--gold));
   border-color: rgba(255, 236, 180, .5);
 }
+
+/* ==========================================================================
+   Phase 3 — 십이장기 아트 (v1.5.0)
+   ========================================================================== */
+.gc-art-twelve::before {
+  background:
+    radial-gradient(90% 130% at 24% -20%, rgba(255, 95, 109, .26), transparent 66%),
+    radial-gradient(80% 110% at 84% 120%, rgba(217, 182, 95, .28), transparent 68%);
+}
+.art-tj {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.art-tj-p {
+  width: 48px;
+  height: 54px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 1.5px solid rgba(255, 255, 255, .22);
+  box-shadow: 0 14px 24px -14px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .22);
+  transition: transform .25s ease;
+}
+.art-tj-p b { font-family: var(--font-display); font-size: 22px; line-height: 1; font-weight: 400; }
+.art-tj-p i { font-style: normal; font-size: 9.5px; font-weight: 800; opacity: .75; }
+.art-tj-p.opp {
+  background: linear-gradient(165deg, #2d1b22, #160d12);
+  border-color: rgba(255, 95, 109, .55);
+  color: #ffd3d8;
+  transform: translateY(-4px) rotate(-4deg);
+}
+.art-tj-p.opp:nth-child(2) { transform: translateY(3px) rotate(3deg); }
+.art-tj-p.mine {
+  background: linear-gradient(165deg, #f6eedc, #d9c9a6);
+  border-color: rgba(246, 225, 164, .9);
+  color: #1c1509;
+  transform: translateY(3px) rotate(-2deg);
+}
+.art-tj-p.mine.king {
+  background: linear-gradient(165deg, #fff5d6, #e1bd62 65%, #b58d33);
+  border-color: #fff6dc;
+  color: #171005;
+  transform: translateY(-5px) rotate(4deg);
+  box-shadow: 0 12px 24px -10px rgba(217, 182, 95, .65), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.game-card:hover .art-tj-p.mine.king { transform: translateY(-9px) rotate(5deg); }

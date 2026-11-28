@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.5.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -218,6 +218,38 @@ const RULES_MP = `
 <div class="callout">막히면 <b>되돌리기</b>로 한 단계씩, <b>타일 초기화</b>로 라운드 시작 상태로 돌아갈 수 있습니다. 모든 숫자를 다 합쳐 목표와 다르면 되돌려 다른 순서를 시도하세요.</div>
 `;
 
+const RULES_TWELVE = `
+<h4>한눈에</h4>
+<p><b>3×4(12칸)</b> 작은 보드 위에서 <b>왕(王)·장(將)·상(相)·자(子)</b> 네 종류의 기물로 겨루는 초압축 전략 보드게임입니다. 잡은 상대 기물은 내 포로가 되어 다시 보드에 내려놓을 수 있습니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
+<div class="kv"><span>보드</span><span>3열 × 4행 (12칸)</span></div>
+<div class="kv"><span>매 턴 제한시간</span><span>무제한 · 15 · 30 · 60초</span></div>
+
+<h4>기물 이동</h4>
+<ul>
+  <li><b>왕(王)</b> — 앞·뒤·좌·우·대각선 <b>8방향</b> 모두 1칸.</li>
+  <li><b>장(將)</b> — 앞·뒤·좌·우 <b>직선 4방향</b> 1칸.</li>
+  <li><b>상(相)</b> — <b>대각선 4방향</b> 1칸.</li>
+  <li><b>자(子)</b> — <b>앞으로 1칸</b>. 상대 진영(맨 위 3칸)에 들어가면 <b>후(侯)</b>로 승급합니다.</li>
+  <li><b>후(侯)</b> — 뒤 대각선 2곳을 제외한 <b>6방향</b>(앞·뒤·좌·우 + 앞 대각선 2방향) 1칸.</li>
+</ul>
+<p>각 기물 테두리의 작은 점이 이동 가능한 방향을 바로 보여줍니다.</p>
+
+<h4>포로 재사용</h4>
+<ul>
+  <li>상대 기물을 잡으면 내 포로함에 들어갑니다. (<b>후</b>를 잡으면 <b>자</b>로 돌아갑니다.)</li>
+  <li>자기 차례에 기물을 움직이는 대신 포로 하나를 빈 칸에 내려놓을 수 있습니다.</li>
+  <li><b>단, 상대 진영(맨 위 3칸)에는 포로를 바로 내려놓을 수 없습니다.</b></li>
+</ul>
+
+<h4>승리 조건</h4>
+<ul>
+  <li><b>왕 포획</b> — 상대의 <b>왕(王)</b>을 잡으면 즉시 승리합니다.</li>
+  <li><b>적진 입성</b> — 내 <b>왕(王)</b>이 상대 진영(맨 위 3칸)에 들어가 <b>상대의 다음 한 턴을 버티면</b> 승리합니다.</li>
+  <li>동일한 국면이 3회 반복되거나 80수에 도달하면 무승부입니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -277,8 +309,9 @@ export const GAMES = [
   /* ---------- Phase 3 ---------- */
   {
     id: 'twelve', name: '십이장기', sub: 'TWELVE JANGKI', players: 2, playersLabel: '2인 (1:1)',
-    genres: ['전략', '보드'], roundLabel: '예정', desc: '작은 보드 위에서 말의 이동 규칙을 조합해 왕을 노리는 전략 대결.',
-    playable: false, phase: 3, icon: '♟',
+    genres: ['전략', '보드'], roundLabel: '3×4 보드 · 승부까지',
+    desc: '12칸 보드 위에서 왕·장·상·자와 포로 재사용으로 수싸움을 벌이는 초압축 전략 대결.',
+    playable: true, phase: 3, accent: 'red', icon: '♟', rules: RULES_TWELVE,
   },
   {
     id: 'betrps', name: '베팅 가위바위보', sub: 'BETTING RPS', players: 2, playersLabel: '2인 (1:1)',

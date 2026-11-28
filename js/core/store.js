@@ -129,6 +129,7 @@ export const MATCH_DEFAULTS = {
   gyeolhap: { soloSec: 90, turnSec: 30, boards: 3 },
   samepicture: { soloSec: 90, turnSec: 30, size: 16 },
   mathpuzzle: { timer: 90, tiles: 5, rounds: 8 },
+  twelve: { timer: 30 },
 };
 
 export function matchPrefs(gameId) {

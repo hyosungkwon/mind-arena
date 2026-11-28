@@ -182,7 +182,7 @@ function parseState(raw) {
  * 방에 세션을 연다.
  * @param {{code:string, seat:'A'|'B', startHeartbeat?:boolean}} opts
  */
-export async function openSession({ code, seat }) {
+export async function openSession({ code, seat, initialMeta = null }) {
   const { db, dbApi } = await firebase();
   const pid = playerId();
   const name = nickname() || '플레이어';
@@ -196,8 +196,8 @@ export async function openSession({ code, seat }) {
     pid,
     name,
     isHost: seat === 'A',
-    meta: {},
-    status: 'lobby',
+    meta: initialMeta ? { ...initialMeta } : {},
+    status: (initialMeta && initialMeta.status) || 'lobby',
     opponent: { name: '', online: false, left: false },
     _l: listeners(),
     _unsubs: [],
@@ -347,21 +347,22 @@ export async function createRoom({ gameId, seat = 'A' } = {}) {
     const ref = dbApi.ref(db, `mind_arena/rooms/${code}`);
     const snap = await dbApi.get(ref);
     if (snap.exists()) continue;
+    const meta = {
+      code,
+      gameId: gameId || '',
+      status: 'lobby',
+      hostName: name,
+      hostPid: pid,
+      guestName: '',
+      guestPid: '',
+      createdAt: serverNow(),
+      updatedAt: serverNow(),
+    };
     await dbApi.set(ref, {
-      meta: {
-        code,
-        gameId: gameId || '',
-        status: 'lobby',
-        hostName: name,
-        hostPid: pid,
-        guestName: '',
-        guestPid: '',
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      },
-      beats: { A: { pid, name, ts: Date.now() } },
+      meta,
+      beats: { A: { pid, name, ts: serverNow() } },
     });
-    return openSession({ code, seat: 'A' });
+    return openSession({ code, seat: 'A', initialMeta: meta });
   }
   throw new Error('room_create_failed');
 }
@@ -392,21 +393,23 @@ export async function joinRoom(code) {
     return { ok: false, reason: 'same_browser' };
   }
 
-  await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${code}/meta`), {
+  const patch = {
     guestName: name,
     guestPid: pid,
-    updatedAt: Date.now(),
-  });
-  const s = await openSession({ code, seat: 'B' });
-  return { ok: true, session: s, meta };
+    updatedAt: serverNow(),
+  };
+  await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${code}/meta`), patch);
+  const nextMeta = { ...meta, ...patch };
+  const s = await openSession({ code, seat: 'B', initialMeta: nextMeta });
+  return { ok: true, session: s, meta: nextMeta };
 }
 
 export async function resumeRoom(code) {
   const meta = await roomExists(code);
   if (!meta || meta.status === 'closed') return null;
   const pid = playerId();
-  if (meta.hostPid === pid) return openSession({ code, seat: 'A' });
-  if (meta.guestPid === pid) return openSession({ code, seat: 'B' });
+  if (meta.hostPid === pid) return openSession({ code, seat: 'A', initialMeta: meta });
+  if (meta.guestPid === pid) return openSession({ code, seat: 'B', initialMeta: meta });
   return null;
 }
 

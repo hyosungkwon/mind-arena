@@ -16,6 +16,7 @@ import { mountTwoSidePoker } from './games/twosidepoker.js';
 import { mountGyeolHap } from './games/gyeolhap.js';
 import { mountSamePicture } from './games/samepicture.js';
 import { mountMathPuzzle } from './games/mathpuzzle.js';
+import { mountTwelve } from './games/twelve.js';
 
 const screen = $('#screen');
 let current = null;
@@ -74,6 +75,7 @@ function render() {
       else if (id === 'gyeolhap') current = mountGyeolHap(screen, params, gameCtx);
       else if (id === 'samepicture') current = mountSamePicture(screen, params, gameCtx);
       else if (id === 'mathpuzzle') current = mountMathPuzzle(screen, params, gameCtx);
+      else if (id === 'twelve') current = mountTwelve(screen, params, gameCtx);
       else { go('#/lobby'); return; }
     } else {
       current = renderLobby(screen, params, { go, room: currentSession() });
