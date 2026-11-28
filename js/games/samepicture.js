@@ -10,6 +10,9 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner } from '../core/netplay.js';
+import { leaveOnline } from '../views/online.js';
 
 const SYMBOLS = ['🐱', '🐶', '🦊', '🐼', '🐸', '🦉', '🐙', '🦄', '🍓', '🍋', '🌸', '⭐'];
 const SIZES = [
@@ -31,13 +34,21 @@ function shuffle(arr) {
 
 export function mountSamePicture(root, params, ctx) {
   const saved = loadState();
-  const prefs = matchPrefs('samepicture');
+  const room = (ctx && ctx.room) || null;
   const modeParam = params.get('mode');
-  const mode = modeParam === 'local' ? 'local' : modeParam === 'ai' ? 'ai' : 'solo';
+  const online = modeParam === 'online' && !!room;
+  const mode = modeParam === 'local' ? 'local' : online ? 'online' : modeParam === 'ai' ? 'ai' : 'solo';
+  const isHost = online && room.seat === 'A';
+  const seat = online ? room.seat : 'A';
+  const prefs = online
+    ? { ...matchPrefs('samepicture'), ...settingsOf(room.meta) }
+    : matchPrefs('samepicture');
 
   const S = {
     screen: 'setup',
     mode,
+    online,
+    seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
     soloSec: Number(prefs.soloSec) || 90,
     turnSec: Number.isFinite(Number(prefs.turnSec)) ? Number(prefs.turnSec) : 30,
@@ -91,7 +102,7 @@ export function mountSamePicture(root, params, ctx) {
   function needsHumanNow() {
     if (dead || S.screen !== 'play' || isSolo()) return false;
     if (!(S.turnSec > 0)) return false;
-    return !S.busy && !S.thinking && !S.lock && (S.mode === 'local' || S.turn === 'A');
+    return !S.busy && !S.thinking && !S.lock && (S.mode === 'local' || S.turn === seat);
   }
 
   function syncTimer() {
@@ -108,12 +119,12 @@ export function mountSamePicture(root, params, ctx) {
   function timerCap() {
     if (S.thinking) return '상대 사고 중';
     if (isSolo()) return '남은 시간';
-    return S.mode === 'local' ? `${nameOf(S.turn)} 차례` : S.turn === 'A' ? '내 차례' : '상대 차례';
+    return S.mode === 'local' ? `${nameOf(S.turn)} 차례` : S.turn === seat ? '내 차례' : '상대 차례';
   }
 
   function timerHTML() {
     if (dead || S.screen !== 'play') return '';
-    if (!(isSolo() || S.mode === 'local' || S.turn === 'A')) return '';
+    if (!(isSolo() || S.mode === 'local' || online || S.turn === seat)) return '';
     if (!isSolo() && !(S.turnSec > 0)) return '';
     const total = isSolo() ? S.soloSec : S.turnSec;
     return `<div class="turn-timer" data-tt>
@@ -183,13 +194,16 @@ export function mountSamePicture(root, params, ctx) {
     clearTimers();
     timer.stop();
     closeSetupSheet();
-    setMatchPrefs('samepicture', { soloSec: S.soloSec, turnSec: S.turnSec, size: S.sizeTiles });
+    if (!online) setMatchPrefs('samepicture', { soloSec: S.soloSec, turnSec: S.turnSec, size: S.sizeTiles });
     if (S.mode === 'ai') setPref('lastPersona', S.persona);
     const st = loadState();
-    S.names = {
-      A: S.mode === 'local' ? st.players.p1 : st.players.me,
-      B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
-    };
+    const rm = (room && room.meta) || {};
+    S.names = online
+      ? { A: rm.hostName || '호스트', B: rm.guestName || '게스트' }
+      : {
+        A: S.mode === 'local' ? st.players.p1 : st.players.me,
+        B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
+      };
     buildTiles();
     S.score = { A: 0, B: 0 };
     S.moves = 0;
@@ -252,6 +266,11 @@ export function mountSamePicture(root, params, ctx) {
   async function passTurn(p, reason = '') {
     if (isSolo()) return;
     if (S.turn !== p) return;
+    if (online && !isHost) {
+      if (p !== seat) return;
+      sendAction({ t: 'pass', d: { reason } });
+      return;
+    }
     if (reason) feed(`${nameOf(p)} — ${reason}`, '');
     const next = other(p);
     if (S.mode === 'local') {
@@ -274,10 +293,14 @@ export function mountSamePicture(root, params, ctx) {
     if (dead || S.screen !== 'play' || S.lock || S.busy) return false;
     if (S.thinking) return false;
     if (S.flipped.length >= 2) return false;
-    return isSolo() || S.mode === 'local' || S.turn === 'A';
+    return isSolo() || S.mode === 'local' || S.turn === seat;
   }
 
   function flip(idx) {
+    if (online && !isHost) {
+      sendAction({ t: 'flip', d: { idx } });
+      return;
+    }
     const t = S.tiles[idx];
     if (!t || t.matched || t.flipped) return;
     t.flipped = true;
@@ -363,20 +386,32 @@ export function mountSamePicture(root, params, ctx) {
     } else {
       const w = S.score.A > S.score.B ? 'A' : S.score.B > S.score.A ? 'B' : 'draw';
       S.finalWinner = w;
-      addMatch({
-        gameId: 'samepicture',
-        mode: S.mode,
-        winner: w,
-        scoreA: S.score.A,
-        scoreB: S.score.B,
-        names: { ...S.names },
-        meta: {
-          persona: S.persona,
-          personaName: S.mode === 'ai' ? persona().name : '돌려쓰기',
-          pairs: totalPairs(),
-          moves: S.moves,
-        },
-      });
+      if (online) {
+        finishOnlineMatch({
+          room,
+          gameId: 'samepicture',
+          winner: w,
+          scoreA: S.score.A,
+          scoreB: S.score.B,
+          names: { ...S.names },
+          extra: { pairs: totalPairs(), moves: S.moves },
+        });
+      } else {
+        addMatch({
+          gameId: 'samepicture',
+          mode: S.mode,
+          winner: w,
+          scoreA: S.score.A,
+          scoreB: S.score.B,
+          names: { ...S.names },
+          meta: {
+            persona: S.persona,
+            personaName: S.mode === 'ai' ? persona().name : '돌려쓰기',
+            pairs: totalPairs(),
+            moves: S.moves,
+          },
+        });
+      }
     }
 
     const w = S.finalWinner;
@@ -468,13 +503,70 @@ export function mountSamePicture(root, params, ctx) {
   /* ======================================================================
      렌더
      ====================================================================== */
+  /* ======================================================================
+     온라인 동기화
+     ====================================================================== */
+  function guestSnapshot() {
+    return {
+      screen: S.screen,
+      mode: 'online',
+      tiles: S.tiles.map((t) => ({
+        sym: (t.flipped || t.matched) ? t.sym : '·',
+        matched: !!t.matched,
+        flipped: !!t.flipped,
+      })),
+      flipped: S.flipped.slice(),
+      score: { ...S.score },
+      moves: S.moves,
+      turn: S.turn,
+      feed: S.feed.slice(),
+      lock: S.lock,
+      busy: false,
+      thinking: false,
+      finalWinner: S.finalWinner,
+      soloSec: S.soloSec,
+      turnSec: S.turnSec,
+      sizeTiles: S.sizeTiles,
+      names: { ...S.names },
+    };
+  }
+
+  function applySnapshot(snap) {
+    if (!snap || !snap.screen || dead) return;
+    const wasResult = S.screen === 'result';
+    Object.assign(S, snap);
+    S.mode = 'online';
+    S.online = true;
+    S.seat = 'B';
+    if (snap.screen === 'play' && snap.moves === 0 && (snap.score.A + snap.score.B) === 0 && wasResult) resetOnlineRecord(S);
+    if (snap.screen === 'result' && !wasResult) {
+      recordOnlineMatchOnce(S, {
+        gameId: 'samepicture',
+        winner: snap.finalWinner,
+        scoreA: snap.score.A,
+        scoreB: snap.score.B,
+        names: snap.names,
+        code: room.code,
+      });
+      if (snap.finalWinner === 'B') sfx.win();
+      else if (snap.finalWinner === 'A') sfx.lose();
+      else sfx.draw();
+    }
+    paint();
+  }
+
   function paint() {
     if (dead) return;
+    if (S.screen === 'wait') {
+      renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
+      return;
+    }
     if (S.screen === 'setup') renderSetup();
     else if (S.screen === 'result') renderResult();
     else renderGame();
     syncTimer();
     paintTimer();
+    if (online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -548,10 +640,11 @@ export function mountSamePicture(root, params, ctx) {
 
       <div class="setup-block">
         <div class="lbl">대전 방식</div>
-        <div class="seg">
+        <div class="seg seg-2x2">
           <button type="button" data-mode="solo" class="${solo ? 'is-active gold' : ''}">1인 타임어택</button>
           <button type="button" data-mode="ai" class="${S.mode === 'ai' ? 'is-active gold' : ''}">AI 대전</button>
           <button type="button" data-mode="local" class="${S.mode === 'local' ? 'is-active gold' : ''}">돌려쓰기</button>
+          <button type="button" data-mode="online" class="">온라인 방</button>
         </div>
       </div>
 
@@ -629,6 +722,11 @@ export function mountSamePicture(root, params, ctx) {
       const modeEl = e.target.closest('[data-mode]');
       if (modeEl) {
         sfx.tap();
+        if (modeEl.dataset.mode === 'online') {
+          api.close();
+          ctx.go('#/online?game=samepicture');
+          return;
+        }
         S.mode = modeEl.dataset.mode;
         api.body.innerHTML = sheetBodyHTML();
         if (S.screen === 'setup') paint();
@@ -725,7 +823,7 @@ export function mountSamePicture(root, params, ctx) {
     if (S.mode === 'local') {
       return `<div class="mm-status">${esc(nameOf(S.turn))} 차례 — ${S.lock ? '확인 중…' : '두 장을 뒤집으세요'}</div>`;
     }
-    return `<div class="mm-status">${S.turn === 'A' ? (S.lock ? '확인 중…' : '내 차례 — 두 장을 뒤집으세요') : '상대가 뒤집는 중…'}</div>`;
+    return `<div class="mm-status">${S.turn === seat ? (S.lock ? '확인 중…' : '내 차례 — 두 장을 뒤집으세요') : '상대가 뒤집는 중…'}</div>`;
   }
 
   function feedHTML() {
@@ -737,6 +835,7 @@ export function mountSamePicture(root, params, ctx) {
     const sub = isSolo() ? `${S.soloSec}초 · ${totalPairs()}쌍` : `${totalPairs()}쌍 · ${S.moves}번째 시도`;
     shell(`
       ${head('같은 그림 찾기', sub)}
+      ${onlineBanner(online, online ? (room && room.opponent) : null)}
       ${timerHTML()}
       ${scoreRowHTML()}
       ${statusHTML()}
@@ -813,14 +912,37 @@ export function mountSamePicture(root, params, ctx) {
     const actEl = e.target.closest('[data-act]');
     if (!actEl) return;
     const a = actEl.dataset.act;
-    if (a === 'back' || a === 'lobby') { sfx.tap(); ctx.go('#/lobby'); return; }
+    if (a === 'back' || a === 'lobby') {
+      sfx.tap();
+      if (online) { leaveOnline(ctx); return; }
+      ctx.go('#/lobby');
+      return;
+    }
     if (a === 'rules') { sfx.tap(); openRules('samepicture'); return; }
-    if (a === 'start') { sfx.tap(); newGame(); return; }
-    if (a === 'options') { sfx.tap(); openSetupSheet(); return; }
-    if (a === 'rematch') { sfx.tap(); newGame(); return; }
-    if (a === 'setup') { sfx.tap(); S.screen = 'setup'; paint(); openSetupSheet(); return; }
+    if (a === 'start') { sfx.tap(); if (online) return; newGame(); return; }
+    if (a === 'options') {
+      sfx.tap();
+      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      openSetupSheet();
+      return;
+    }
+    if (a === 'rematch') {
+      sfx.tap();
+      if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+      newGame();
+      return;
+    }
+    if (a === 'setup') {
+      sfx.tap();
+      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      S.screen = 'setup';
+      paint();
+      openSetupSheet();
+      return;
+    }
     if (a === 'restart') {
       sfx.tap();
+      if (online) return;
       if (confirmRestart()) newGame();
     }
   }
@@ -838,8 +960,27 @@ export function mountSamePicture(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
-  paint();
-  if (S.screen === 'setup') openSetupSheet();
+
+  if (online) {
+    const rm = (room && room.meta) || {};
+    S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    if (isHost) {
+      room.onAction((a) => {
+        if (dead || !a) return;
+        if (a.t === 'flip') flip(Number(a.d && a.d.idx));
+        else if (a.t === 'pass') passTurn('B', '턴 넘김');
+        else if (a.t === 'rematch') newGame();
+      });
+      newGame();
+    } else {
+      S.screen = 'wait';
+      room.onSnapshot(applySnapshot);
+      paint();
+    }
+  } else {
+    paint();
+    if (S.screen === 'setup') openSetupSheet();
+  }
 
   return {
     destroy() {

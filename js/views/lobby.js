@@ -112,6 +112,7 @@ function playableCard(g, index) {
       <div class="gc-actions">
         <button class="btn btn-gold" data-go="#/game/${g.id}?mode=ai" type="button">AI 대전</button>
         <button class="btn" data-go="#/game/${g.id}?mode=local" type="button">돌려쓰기</button>
+        <button class="btn btn-online" data-go="#/online?game=${g.id}" type="button">온라인</button>
         <button class="btn btn-ghost gc-rule" data-rule="${g.id}" type="button" aria-label="규칙 보기">
           ${icons.book}
         </button>
@@ -162,6 +163,15 @@ export function renderLobby(root, params, ctx) {
       </div>
     </section>
 
+    <a class="online-strip" href="#/online">
+      <span class="os-badge">LIVE</span>
+      <span class="os-main">
+        <b>온라인 방 · 실시간 대전</b>
+        <span class="os-sub">6자리 방 코드나 초대 링크로 친구와 바로 겨루기</span>
+      </span>
+      <span class="os-go">방 만들기 / 입장 ›</span>
+    </a>
+
     <div class="filter-wrap">
       <div class="filter-tabs" role="tablist">
         ${FILTERS.map((f) => `
@@ -174,7 +184,7 @@ export function renderLobby(root, params, ctx) {
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>Phase 2</b> — 흑과 백, 인디언 포커, 양면 포커, 결! 합!, 같은 그림 찾기, 산수 퍼즐까지 6종을 플레이할 수 있습니다. Phase 3~4 게임은 차례로 열립니다.
+      <b>Phase 2</b> — 흑과 백, 인디언 포커, 양면 포커, 결! 합!, 같은 그림 찾기, 산수 퍼즐까지 6종을 플레이할 수 있습니다. 이제 <b>온라인 2인 실시간 대전</b>도 됩니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 전적은 이 기기에 저장됩니다</span>
     </div>
   `;

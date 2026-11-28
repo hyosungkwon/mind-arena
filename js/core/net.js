@@ -1,0 +1,549 @@
+/* ==========================================================================
+   core/net.js — 실시간 온라인 대전 (Firebase Realtime Database)
+   · 익명 로그인 → 방 코드(6자리) · 초대 링크 · 실시간 상태 동기화
+   · 호스트(A)가 게임을 진행하고, 게스트(B)는 자기 화면용 스냅샷만 받는다.
+   · Firebase SDK는 온라인 모드를 처음 쓸 때만 불러온다(나머지 모드는 오프라인 동작).
+   ========================================================================== */
+
+const FB_CONFIG = {
+  apiKey: 'AIzaSyBuNpR-J_BrDQ0-kzG239QAY6IbqG6huz4',
+  authDomain: 'korea-land-4e0c2.firebaseapp.com',
+  projectId: 'korea-land-4e0c2',
+  databaseURL: 'https://korea-land-4e0c2-default-rtdb.firebaseio.com',
+  storageBucket: 'korea-land-4e0c2.firebasestorage.app',
+  messagingSenderId: '517153683752',
+  appId: '1:517153683752:web:936cbe6020d643329cb81d',
+};
+
+const SDK = 'https://www.gstatic.com/firebasejs/10.8.0';
+const NET_KEY = 'mind_arena_net_v1';
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 제외 32자
+const HEARTBEAT_MS = 5000;
+const OFFLINE_MS = 16000;
+
+/* ---------- 로컬 신원 (닉네임 · playerId) ---------- */
+function tabMode() {
+  // ?tab=1 로 열면 이 탭만 별도 플레이어 (한 기기에서 두 탭 테스트/대전)
+  try {
+    return new URLSearchParams(location.search).has('tab');
+  } catch {
+    return false;
+  }
+}
+
+function readNet() {
+  try {
+    const raw = (tabMode() ? sessionStorage : localStorage).getItem(NET_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeNet(patch) {
+  const next = { ...readNet(), ...patch };
+  try {
+    (tabMode() ? sessionStorage : localStorage).setItem(NET_KEY, JSON.stringify(next));
+  } catch { /* noop */ }
+  return next;
+}
+
+function uuid() {
+  if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+  let s = '';
+  while (s.length < 20) s += Math.random().toString(36).slice(2);
+  return s.slice(0, 20);
+}
+
+export function playerId() {
+  const cur = readNet();
+  if (cur.pid) return cur.pid;
+  const pid = 'p' + uuid();
+  writeNet({ pid });
+  return pid;
+}
+
+export function nickname() {
+  return readNet().name || '';
+}
+
+export function setNickname(name) {
+  const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 10);
+  writeNet({ name: clean });
+  return clean;
+}
+
+/* ---------- Firebase 부트 ---------- */
+let fbPromise = null;
+let fb = null;
+
+async function firebase() {
+  if (fb) return fb;
+  if (fbPromise) return fbPromise;
+  fbPromise = (async () => {
+    const [appMod, dbMod, authMod] = await Promise.all([
+      import(`${SDK}/firebase-app.js`),
+      import(`${SDK}/firebase-database.js`),
+      import(`${SDK}/firebase-auth.js`),
+    ]);
+    const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FB_CONFIG);
+    const db = dbMod.getDatabase(app);
+    const auth = authMod.getAuth(app);
+
+    if (!auth.currentUser) {
+      await new Promise((resolve) => {
+        let done = false;
+        const unsub = authMod.onAuthStateChanged(auth, (user) => {
+          if (user && !done) {
+            done = true;
+            try { unsub(); } catch { /* noop */ }
+            resolve();
+          }
+        });
+        authMod.signInAnonymously(auth).catch(() => {
+          if (!done) { done = true; try { unsub(); } catch { /* noop */ } resolve(); }
+        });
+        window.setTimeout(() => {
+          if (!done) { done = true; try { unsub(); } catch { /* noop */ } resolve(); }
+        }, 9000);
+      });
+    }
+    fb = { app, db, auth, dbApi: dbMod };
+    return fb;
+  })();
+  return fbPromise;
+}
+
+export function isOnlineReady() {
+  return !!fb;
+}
+
+/* ---------- 방 코드 ---------- */
+export function randomCode(len = 6) {
+  let out = '';
+  const buf = new Uint8Array(len);
+  (window.crypto || {}).getRandomValues?.(buf);
+  for (let i = 0; i < len; i += 1) {
+    const n = buf[i] != null ? buf[i] : Math.floor(Math.random() * 256);
+    out += CODE_ALPHABET[n % CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+export function normalizeCode(raw) {
+  return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+}
+
+/* ---------- 세션 ---------- */
+let session = null;
+
+export function currentSession() {
+  return session;
+}
+
+export function hasSession() {
+  return !!session;
+}
+
+function listeners() {
+  return { meta: [], state: [], action: [], presence: [], leave: [], closed: [] };
+}
+
+function emit(list, ...args) {
+  list.slice().forEach((fn) => {
+    try { fn(...args); } catch (e) { console.warn('[net] listener', e); }
+  });
+}
+
+/**
+ * 방에 세션을 연다.
+ * @param {{code:string, seat:'A'|'B', startHeartbeat?:boolean}} opts
+ */
+export async function openSession({ code, seat }) {
+  const { db, dbApi } = await firebase();
+  const pid = playerId();
+  const name = nickname() || '플레이어';
+
+  if (session) closeSession({ silent: true });
+
+  const base = `mind_arena/rooms/${code}`;
+  const s = {
+    code,
+    seat,
+    pid,
+    name,
+    isHost: seat === 'A',
+    meta: {},
+    status: 'lobby',
+    opponent: { name: '', online: false, left: false },
+    _l: listeners(),
+    _unsubs: [],
+    _hb: 0,
+    _closed: false,
+  };
+
+  s.onMetaChange = (fn) => { s._l.meta.push(fn); };
+  s.onSnapshot = (fn) => { s._l.state.push(fn); };
+  s.onAction = (fn) => { s._l.action.push(fn); };
+  s.onPresence = (fn) => { s._l.presence.push(fn); };
+  s.onLeave = (fn) => { s._l.leave.push(fn); };
+  s.onClosed = (fn) => { s._l.closed.push(fn); };
+
+  s.setNickname = (nm) => {
+    s.name = setNickname(nm) || s.name;
+  };
+
+  /* --- 메타 --- */
+  const metaRef = dbApi.ref(db, `${base}/meta`);
+  s._unsubs.push(dbApi.onValue(metaRef, (snap) => {
+    const v = snap.val() || {};
+    s.meta = v;
+    s.status = v.status || 'lobby';
+    if (v.gameId) s.gameId = v.gameId;
+    emit(s._l.meta, v, s);
+    if (v.status === 'closed') {
+      emit(s._l.closed, v);
+      window.dispatchEvent(new CustomEvent('ma:room-closed'));
+    }
+  }));
+
+  /* --- 접속 상태 --- */
+  const beatRef = dbApi.ref(db, `${base}/beats/${seat}`);
+  const writeBeat = () => {
+    if (s._closed) return;
+    dbApi.set(beatRef, { pid, name: s.name, ts: Date.now() }).catch(() => {});
+  };
+  writeBeat();
+  try { dbApi.onDisconnect(beatRef).set({ pid, name: s.name, ts: 0 }); } catch { /* noop */ }
+  s._hb = window.setInterval(writeBeat, HEARTBEAT_MS);
+  s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/beats`), (snap) => {
+    const v = snap.val() || {};
+    const oppSeat = seat === 'A' ? 'B' : 'A';
+    const o = v[oppSeat] || {};
+    const mine = v[seat] || {};
+    const now = Date.now();
+    s.opponent = {
+      name: o.name || '',
+      online: !!o.ts && (now - o.ts) < OFFLINE_MS && o.pid !== mine.pid,
+      left: !!o.ts && (now - o.ts) >= OFFLINE_MS,
+      pid: o.pid || '',
+    };
+    emit(s._l.presence, s.opponent, s);
+    paintNetStatus(s.opponent);
+  }));
+
+  /* --- 게스트용 스냅샷 --- */
+  s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/stateB`), (snap) => {
+    const raw = snap.val();
+    if (!raw) return;
+    let data = null;
+    try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { data = null; }
+    if (data) emit(s._l.state, data, s);
+  }));
+
+  /* --- 호스트가 받는 게스트 액션 --- */
+  const actsRef = dbApi.ref(db, `${base}/acts`);
+  s._unsubs.push(dbApi.onChildAdded(actsRef, (snap) => {
+    const v = snap.val() || {};
+    const key = snap.key;
+    if (key) dbApi.remove(dbApi.ref(db, `${base}/acts/${key}`)).catch(() => {});
+    if (!v || v.seat === seat) return;
+    if (v.ts && Date.now() - v.ts > 60000) return; // 오래된 액션 무시
+    // 재동기화 요청 — 게임별 처리 없이 마지막 스냅샷을 다시 보낸다
+    if (v.t === 'sync') {
+      if (isHost && lastSnapshot && session === s) {
+        dbApi.set(dbApi.ref(db, `${base}/stateB`), JSON.stringify(lastSnapshot)).catch(() => {});
+      }
+      return;
+    }
+    emit(s._l.action, v, s);
+  }));
+
+  session = s;
+  if (seat === 'B') {
+    // 게스트: 늦게 붙었을 때 최신 상태를 다시 받도록 요청
+    window.setTimeout(() => { if (session === s && !s._closed) sendAction({ t: 'sync' }); }, 700);
+  }
+  return s;
+}
+
+export async function closeSession({ silent = false } = {}) {
+  const s = session;
+  if (!s) return;
+  session = null;
+  s._closed = true;
+  lastSnapshot = null;
+  clearNetStatus();
+  window.clearInterval(s._hb);
+  s._unsubs.forEach((fn) => { try { fn(); } catch { /* noop */ } });
+  s._unsubs = [];
+  try {
+    const { db, dbApi } = await firebase();
+    await dbApi.remove(dbApi.ref(db, `mind_arena/rooms/${s.code}/beats/${s.seat}`));
+  } catch { /* noop */ }
+  if (!silent) emit(s._l.leave, s);
+}
+
+/* ---------- 방 만들기 / 참여 ---------- */
+export async function createRoom({ gameId, seat = 'A' } = {}) {
+  const { db, dbApi } = await firebase();
+  const pid = playerId();
+  const name = nickname() || '플레이어';
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const code = randomCode();
+    const ref = dbApi.ref(db, `mind_arena/rooms/${code}`);
+    const snap = await dbApi.get(ref);
+    if (snap.exists()) continue;
+    await dbApi.set(ref, {
+      meta: {
+        code,
+        gameId: gameId || '',
+        status: 'lobby',
+        hostName: name,
+        hostPid: pid,
+        guestName: '',
+        guestPid: '',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+      beats: { A: { pid, name, ts: Date.now() } },
+    });
+    return openSession({ code, seat: 'A' });
+  }
+  throw new Error('room_create_failed');
+}
+
+export async function roomExists(code) {
+  const { db, dbApi } = await firebase();
+  const snap = await dbApi.get(dbApi.ref(db, `mind_arena/rooms/${code}/meta`));
+  return snap.exists() ? snap.val() : null;
+}
+
+export async function joinRoom(code) {
+  const meta = await roomExists(code);
+  if (!meta) return { ok: false, reason: 'not_found' };
+  if (meta.status === 'closed') return { ok: false, reason: 'closed' };
+
+  const { db, dbApi } = await firebase();
+  const pid = playerId();
+  const name = nickname() || '플레이어';
+
+  if (meta.guestPid && meta.guestPid !== pid && meta.guestName) {
+    // 이미 다른 게스트가 있다 → 재접속 허용 여부 판단(최근 접속이 끊긴 경우만)
+    const beat = await dbApi.get(dbApi.ref(db, `mind_arena/rooms/${code}/beats/B`));
+    const ts = beat.exists() ? (beat.val() || {}).ts || 0 : 0;
+    if (Date.now() - ts < OFFLINE_MS) return { ok: false, reason: 'full' };
+  }
+  if (meta.hostPid === pid) {
+    // 같은 브라우저에서 두 번째 창으로 들어온 경우 → 게스트로 참여 허용하지 않음
+    return { ok: false, reason: 'same_browser' };
+  }
+
+  await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${code}/meta`), {
+    guestName: name,
+    guestPid: pid,
+    updatedAt: Date.now(),
+  });
+  const s = await openSession({ code, seat: 'B' });
+  return { ok: true, session: s, meta };
+}
+
+export async function resumeRoom(code) {
+  const meta = await roomExists(code);
+  if (!meta || meta.status === 'closed') return null;
+  const pid = playerId();
+  if (meta.hostPid === pid) return openSession({ code, seat: 'A' });
+  if (meta.guestPid === pid) return openSession({ code, seat: 'B' });
+  return null;
+}
+
+/* ---------- 방 갱신 ---------- */
+export async function patchMeta(patch) {
+  if (!session) return;
+  const { db, dbApi } = await firebase();
+  await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${session.code}/meta`), {
+    ...patch,
+    updatedAt: Date.now(),
+  });
+}
+
+export async function startGame({ gameId, settings }) {
+  if (!session) return;
+  const { db, dbApi } = await firebase();
+  await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${session.code}/meta`), {
+    gameId: gameId || session.meta.gameId || '',
+    settings: settings == null ? '' : JSON.stringify(settings),
+    status: 'playing',
+    result: '',
+    startedAt: Date.now(),
+    updatedAt: Date.now(),
+  });
+}
+
+export async function endGame(result) {
+  if (!session) return;
+  const { db, dbApi } = await firebase();
+  await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${session.code}/meta`), {
+    status: 'ended',
+    result: JSON.stringify(result || {}),
+    endedAt: Date.now(),
+    updatedAt: Date.now(),
+  });
+}
+
+export async function backToLobby() {
+  if (!session) return;
+  await patchMeta({ status: 'lobby', result: '' });
+  const { db, dbApi } = await firebase();
+  await dbApi.remove(dbApi.ref(db, `mind_arena/rooms/${session.code}/stateB`)).catch(() => {});
+}
+
+export async function closeRoom() {
+  if (!session) return;
+  await patchMeta({ status: 'closed' });
+  await closeSession({ silent: true });
+}
+
+/* ---------- 상태 · 액션 ---------- */
+export function settingsOf(meta) {
+  if (!meta) return {};
+  if (!meta.settings) return {};
+  try {
+    return typeof meta.settings === 'string' ? JSON.parse(meta.settings) : meta.settings;
+  } catch {
+    return {};
+  }
+}
+
+export function resultOf(meta) {
+  if (!meta || !meta.result) return null;
+  try {
+    return typeof meta.result === 'string' ? JSON.parse(meta.result) : meta.result;
+  } catch {
+    return null;
+  }
+}
+
+let lastPublish = 0;
+let publishTimer = 0;
+let pendingPublish = null;
+let lastSnapshot = null;
+
+/** 상대 접속 상태 고정 배너 (게임 화면 공통) */
+function paintNetStatus(opp) {
+  const old = document.getElementById('net-status');
+  const shouldShow = !!opp && !opp.online
+    && (!!opp.pid || (session && session.status === 'playing'))
+    && !!session;
+  if (!shouldShow) {
+    if (old) old.remove();
+    return;
+  }
+  const el = old || document.createElement('div');
+  el.id = 'net-status';
+  el.className = 'online-alert net-fixed';
+  el.textContent = '상대 연결이 끊겼습니다 — 재접속을 기다리는 중…';
+  if (!old) document.body.appendChild(el);
+}
+
+function clearNetStatus() {
+  const el = document.getElementById('net-status');
+  if (el) el.remove();
+}
+
+/** 호스트: 게스트 화면용 스냅샷 게시 (짧게 디바운스) */
+export function publishState(snapshot) {
+  if (!session || !session.isHost) return;
+  lastSnapshot = snapshot;
+  pendingPublish = snapshot;
+  const now = Date.now();
+  const wait = Math.max(0, 90 - (now - lastPublish));
+  if (publishTimer) return;
+  publishTimer = window.setTimeout(async () => {
+    publishTimer = 0;
+    const data = pendingPublish;
+    pendingPublish = null;
+    if (!session || !data) return;
+    lastPublish = Date.now();
+    try {
+      const { db, dbApi } = await firebase();
+      await dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/stateB`), JSON.stringify(data));
+    } catch (e) { console.warn('[net] publish failed', e); }
+  }, wait);
+}
+
+export function flushPublish() {
+  if (!publishTimer || !pendingPublish) return;
+  window.clearTimeout(publishTimer);
+  publishTimer = 0;
+  const data = pendingPublish;
+  pendingPublish = null;
+  if (!session || !data) return;
+  firebase().then(({ db, dbApi }) => {
+    dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/stateB`), JSON.stringify(data)).catch(() => {});
+  });
+}
+
+/** 게스트: 호스트에게 액션 전달 */
+export async function sendAction(action) {
+  if (!session) return;
+  try {
+    const { db, dbApi } = await firebase();
+    await dbApi.push(dbApi.ref(db, `mind_arena/rooms/${session.code}/acts`), {
+      ...action,
+      seat: session.seat,
+      ts: Date.now(),
+    });
+  } catch (e) {
+    console.warn('[net] action failed', e);
+  }
+}
+
+/* ---------- 온라인 랭킹 ---------- */
+export async function recordLeaderboard({ pid, name, win, loss, draw }) {
+  if (!pid) return;
+  try {
+    const { db, dbApi } = await firebase();
+    await dbApi.runTransaction(dbApi.ref(db, `mind_arena/leaderboard/${pid}`), (cur) => {
+      const e = cur && typeof cur === 'object' ? cur : {};
+      const streak = win ? ((e.streak || 0) + 1) : (draw ? (e.streak || 0) : 0);
+      return {
+        name: String(name || e.name || '플레이어').slice(0, 10),
+        wins: (e.wins || 0) + (win ? 1 : 0),
+        losses: (e.losses || 0) + (loss ? 1 : 0),
+        draws: (e.draws || 0) + (draw ? 1 : 0),
+        games: (e.games || 0) + 1,
+        streak,
+        best: Math.max(e.best || 0, streak),
+        updatedAt: Date.now(),
+      };
+    });
+  } catch (e) {
+    console.warn('[net] leaderboard failed', e);
+  }
+}
+
+export async function fetchLeaderboard(limit = 20) {
+  const { db, dbApi } = await firebase();
+  const q = dbApi.query(
+    dbApi.ref(db, 'mind_arena/leaderboard'),
+    dbApi.orderByChild('wins'),
+    dbApi.limitToLast(limit),
+  );
+  const snap = await dbApi.get(q);
+  const rows = [];
+  snap.forEach((child) => {
+    const v = child.val() || {};
+    rows.push({ pid: child.key, ...v });
+  });
+  return rows.sort((a, b) => (b.wins - a.wins) || (b.games - a.games) || (a.updatedAt - b.updatedAt));
+}
+
+/* ---------- 초대 링크 ---------- */
+export function inviteLink(code) {
+  const url = new URL(location.href);
+  url.hash = '';
+  url.search = `?room=${code}`;
+  return url.toString();
+}

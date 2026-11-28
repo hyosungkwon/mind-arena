@@ -10,6 +10,9 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner } from '../core/netplay.js';
+import { leaveOnline } from '../views/online.js';
 
 const TILE_OPTIONS = [
   { n: 4, label: '4개 · 쉬움' },
@@ -91,13 +94,21 @@ function genPuzzle(n) {
 
 export function mountMathPuzzle(root, params, ctx) {
   const saved = loadState();
-  const prefs = matchPrefs('mathpuzzle');
+  const room = (ctx && ctx.room) || null;
   const modeParam = params.get('mode');
-  const mode = modeParam === 'local' ? 'local' : modeParam === 'ai' ? 'ai' : 'solo';
+  const online = modeParam === 'online' && !!room;
+  const mode = modeParam === 'local' ? 'local' : online ? 'online' : modeParam === 'ai' ? 'ai' : 'solo';
+  const isHost = online && room.seat === 'A';
+  const seat = online ? room.seat : 'A';
+  const prefs = online
+    ? { ...matchPrefs('mathpuzzle'), ...settingsOf(room.meta) }
+    : matchPrefs('mathpuzzle');
 
   const S = {
     screen: 'setup',
     mode,
+    online,
+    seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
     timerSec: Number(prefs.timer) || 90,
     numCount: Number(prefs.tiles) || 5,
@@ -130,7 +141,7 @@ export function mountMathPuzzle(root, params, ctx) {
   const nameOf = (p) => S.names[p] || (p === 'A' ? 'P1' : 'P2');
   const persona = () => personaById(S.persona);
   const isSolo = () => S.mode === 'solo';
-  const humanTurn = () => isSolo() || S.mode === 'local' || S.turn === 'A';
+  const humanTurn = () => isSolo() || S.mode === 'local' || S.turn === seat;
 
   function wait(ms) {
     return new Promise((res) => {
@@ -235,13 +246,16 @@ export function mountMathPuzzle(root, params, ctx) {
     clearTimers();
     timer.stop();
     closeSetupSheet();
-    setMatchPrefs('mathpuzzle', { timer: S.timerSec, tiles: S.numCount, rounds: S.roundsTotal });
+    if (!online) setMatchPrefs('mathpuzzle', { timer: S.timerSec, tiles: S.numCount, rounds: S.roundsTotal });
     if (S.mode === 'ai') setPref('lastPersona', S.persona);
     const st = loadState();
-    S.names = {
-      A: S.mode === 'local' ? st.players.p1 : st.players.me,
-      B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
-    };
+    const rm = (room && room.meta) || {};
+    S.names = online
+      ? { A: rm.hostName || '호스트', B: rm.guestName || '게스트' }
+      : {
+        A: S.mode === 'local' ? st.players.p1 : st.players.me,
+        B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
+      };
     S.round = 1;
     S.score = { A: 0, B: 0 };
     S.feed = [];
@@ -303,6 +317,10 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function combine(op) {
     if (S.phase !== 'play' || S.selected.length !== 2) return;
+    if (online && !isHost) {
+      sendAction({ t: 'combine', d: { op, sel: S.selected.slice() } });
+      return;
+    }
     const [ia, ib] = S.selected;
     const A = S.pieces[ia];
     const B = S.pieces[ib];
@@ -330,6 +348,7 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function undo() {
     if (S.phase !== 'play' || !S.history.length) return;
+    if (online && !isHost) { sendAction({ t: 'undo' }); return; }
     S.pieces = S.history.pop();
     S.selected = [];
     S.log.pop();
@@ -339,6 +358,7 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function resetPieces() {
     if (S.phase !== 'play') return;
+    if (online && !isHost) { sendAction({ t: 'reset' }); return; }
     S.pieces = S.origin.map((p) => ({ ...p }));
     S.history = [];
     S.selected = [];
@@ -362,6 +382,7 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function failRound(reason) {
     if (S.phase !== 'play') return;
+    if (online && !isHost) { sendAction({ t: 'fail', d: { reason } }); return; }
     timer.stop();
     S.phase = 'round-end';
     const p = isSolo() ? 'A' : S.turn;
@@ -401,20 +422,32 @@ export function mountMathPuzzle(root, params, ctx) {
     } else {
       const w = S.score.A > S.score.B ? 'A' : S.score.B > S.score.A ? 'B' : 'draw';
       S.finalWinner = w;
-      addMatch({
-        gameId: 'mathpuzzle',
-        mode: S.mode,
-        winner: w,
-        scoreA: S.score.A,
-        scoreB: S.score.B,
-        names: { ...S.names },
-        meta: {
-          persona: S.persona,
-          personaName: S.mode === 'ai' ? persona().name : '돌려쓰기',
-          rounds: S.roundsTotal,
-          tiles: S.numCount,
-        },
-      });
+      if (online) {
+        finishOnlineMatch({
+          room,
+          gameId: 'mathpuzzle',
+          winner: w,
+          scoreA: S.score.A,
+          scoreB: S.score.B,
+          names: { ...S.names },
+          extra: { rounds: S.roundsTotal, tiles: S.numCount },
+        });
+      } else {
+        addMatch({
+          gameId: 'mathpuzzle',
+          mode: S.mode,
+          winner: w,
+          scoreA: S.score.A,
+          scoreB: S.score.B,
+          names: { ...S.names },
+          meta: {
+            persona: S.persona,
+            personaName: S.mode === 'ai' ? persona().name : '돌려쓰기',
+            rounds: S.roundsTotal,
+            tiles: S.numCount,
+          },
+        });
+      }
     }
 
     const w = S.finalWinner;
@@ -461,13 +494,74 @@ export function mountMathPuzzle(root, params, ctx) {
   /* ======================================================================
      렌더
      ====================================================================== */
+  /* ======================================================================
+     온라인 동기화
+     ====================================================================== */
+  function guestSnapshot() {
+    return {
+      screen: S.screen,
+      mode: 'online',
+      round: S.round,
+      score: { ...S.score },
+      turn: S.turn,
+      target: S.target,
+      pieces: S.pieces.map((p) => ({ ...p })),
+      origin: S.origin.map((p) => ({ ...p })),
+      history: S.history.map((arr) => arr.map((p) => ({ ...p }))),
+      log: S.log.slice(),
+      found: S.found.slice(),
+      roundResult: S.roundResult,
+      phase: S.phase,
+      feed: S.feed.slice(),
+      busy: false,
+      thinking: false,
+      finalWinner: S.finalWinner,
+      timerSec: S.timerSec,
+      numCount: S.numCount,
+      roundsTotal: S.roundsTotal,
+      names: { ...S.names },
+    };
+  }
+
+  function applySnapshot(snap) {
+    if (!snap || !snap.screen || dead) return;
+    const wasResult = S.screen === 'result';
+    const prevSig = S.pieces.map((p) => p.id).join(',');
+    const keepSel = S.selected.slice();
+    Object.assign(S, snap);
+    S.selected = (snap.pieces || []).map((p) => p.id).join(',') === prevSig ? keepSel : [];
+    S.mode = 'online';
+    S.online = true;
+    S.seat = 'B';
+    if (snap.screen === 'play' && snap.round === 1 && !snap.roundResult && wasResult) resetOnlineRecord(S);
+    if (snap.screen === 'result' && !wasResult) {
+      recordOnlineMatchOnce(S, {
+        gameId: 'mathpuzzle',
+        winner: snap.finalWinner,
+        scoreA: snap.score.A,
+        scoreB: snap.score.B,
+        names: snap.names,
+        code: room.code,
+      });
+      if (snap.finalWinner === 'B') sfx.win();
+      else if (snap.finalWinner === 'A') sfx.lose();
+      else sfx.draw();
+    }
+    paint();
+  }
+
   function paint() {
     if (dead) return;
+    if (S.screen === 'wait') {
+      renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
+      return;
+    }
     if (S.screen === 'setup') renderSetup();
     else if (S.screen === 'result') renderResult();
     else renderGame();
     syncTimer();
     paintTimer();
+    if (online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -544,10 +638,11 @@ export function mountMathPuzzle(root, params, ctx) {
 
       <div class="setup-block">
         <div class="lbl">대전 방식</div>
-        <div class="seg">
+        <div class="seg seg-2x2">
           <button type="button" data-mode="solo" class="${solo ? 'is-active gold' : ''}">1인 기록</button>
           <button type="button" data-mode="ai" class="${S.mode === 'ai' ? 'is-active gold' : ''}">AI 대전</button>
           <button type="button" data-mode="local" class="${S.mode === 'local' ? 'is-active gold' : ''}">돌려쓰기</button>
+          <button type="button" data-mode="online" class="">온라인 방</button>
         </div>
       </div>
 
@@ -624,6 +719,11 @@ export function mountMathPuzzle(root, params, ctx) {
       const modeEl = e.target.closest('[data-mode]');
       if (modeEl) {
         sfx.tap();
+        if (modeEl.dataset.mode === 'online') {
+          api.close();
+          ctx.go('#/online?game=mathpuzzle');
+          return;
+        }
         S.mode = modeEl.dataset.mode;
         api.body.innerHTML = sheetBodyHTML();
         if (S.screen === 'setup') paint();
@@ -778,6 +878,7 @@ export function mountMathPuzzle(root, params, ctx) {
     const sub = isSolo() ? `${S.round}/${S.roundsTotal} · 숫자 ${S.numCount}개` : `R${S.round}/${S.roundsTotal}`;
     shell(`
       ${head('산수 퍼즐', sub)}
+      ${onlineBanner(online, online ? (room && room.opponent) : null)}
       ${timerHTML()}
       ${scoreRowHTML()}
       <div class="mp-board">
@@ -864,13 +965,40 @@ export function mountMathPuzzle(root, params, ctx) {
     const actEl = e.target.closest('[data-act]');
     if (!actEl) return;
     const a = actEl.dataset.act;
-    if (a === 'back' || a === 'lobby') { sfx.tap(); ctx.go('#/lobby'); return; }
+    if (a === 'back' || a === 'lobby') {
+      sfx.tap();
+      if (online) { leaveOnline(ctx); return; }
+      ctx.go('#/lobby');
+      return;
+    }
     if (a === 'rules') { sfx.tap(); openRules('mathpuzzle'); return; }
-    if (a === 'start') { sfx.tap(); newGame(); return; }
-    if (a === 'options') { sfx.tap(); openSetupSheet(); return; }
-    if (a === 'next-round') { sfx.tap(); nextRound(); return; }
-    if (a === 'rematch') { sfx.tap(); newGame(); return; }
-    if (a === 'setup') { sfx.tap(); S.screen = 'setup'; paint(); openSetupSheet(); return; }
+    if (a === 'start') { sfx.tap(); if (online) return; newGame(); return; }
+    if (a === 'options') {
+      sfx.tap();
+      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      openSetupSheet();
+      return;
+    }
+    if (a === 'next-round') {
+      sfx.tap();
+      if (online && !isHost) { sendAction({ t: 'next' }); return; }
+      nextRound();
+      return;
+    }
+    if (a === 'rematch') {
+      sfx.tap();
+      if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+      newGame();
+      return;
+    }
+    if (a === 'setup') {
+      sfx.tap();
+      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      S.screen = 'setup';
+      paint();
+      openSetupSheet();
+      return;
+    }
     if (a === 'undo') { undo(); return; }
     if (a === 'reset') { resetPieces(); return; }
     if (a === 'giveup') {
@@ -881,6 +1009,7 @@ export function mountMathPuzzle(root, params, ctx) {
     }
     if (a === 'restart') {
       sfx.tap();
+      if (online) return;
       if (confirmRestart()) newGame();
     }
   }
@@ -898,8 +1027,35 @@ export function mountMathPuzzle(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
-  paint();
-  if (S.screen === 'setup') openSetupSheet();
+
+  if (online) {
+    const rm = (room && room.meta) || {};
+    S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    if (isHost) {
+      room.onAction((a) => {
+        if (dead || !a) return;
+        if (a.t === 'combine') {
+          const idx = (a.d && a.d.sel) || [];
+          if (idx.length === 2) {
+            S.selected = [Number(idx[0]), Number(idx[1])];
+            combine(a.d && a.d.op);
+          }
+        } else if (a.t === 'undo') undo();
+        else if (a.t === 'reset') resetPieces();
+        else if (a.t === 'fail') failRound((a.d && a.d.reason) || '시간 초과');
+        else if (a.t === 'next') nextRound();
+        else if (a.t === 'rematch') newGame();
+      });
+      newGame();
+    } else {
+      S.screen = 'wait';
+      room.onSnapshot(applySnapshot);
+      paint();
+    }
+  } else {
+    paint();
+    if (S.screen === 'setup') openSetupSheet();
+  }
 
   return {
     destroy() {

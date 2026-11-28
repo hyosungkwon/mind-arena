@@ -8,6 +8,8 @@ import { setSound, soundOn, sfx } from './core/sfx.js';
 import { APP_VERSION } from './data.js';
 import { renderLobby } from './views/lobby.js';
 import { renderStats } from './views/stats.js';
+import { renderOnline, renderRoom } from './views/online.js';
+import { currentSession, resumeRoom, normalizeCode } from './core/net.js';
 import { mountBlackWhite } from './games/blackwhite.js';
 import { mountIndianPoker } from './games/indianpoker.js';
 import { mountTwoSidePoker } from './games/twosidepoker.js';
@@ -47,17 +49,34 @@ function render() {
   try {
     if (route === 'stats') {
       current = renderStats(screen, params);
+    } else if (route === 'online') {
+      current = renderOnline(screen, params, { go });
+    } else if (route === 'room') {
+      current = renderRoom(screen, params, { go });
     } else if (route === 'game') {
       const id = segs[1];
-      if (id === 'blackwhite') current = mountBlackWhite(screen, params, { go });
-      else if (id === 'indianpoker') current = mountIndianPoker(screen, params, { go });
-      else if (id === 'twosidepoker') current = mountTwoSidePoker(screen, params, { go });
-      else if (id === 'gyeolhap') current = mountGyeolHap(screen, params, { go });
-      else if (id === 'samepicture') current = mountSamePicture(screen, params, { go });
-      else if (id === 'mathpuzzle') current = mountMathPuzzle(screen, params, { go });
+      if (params.get('mode') === 'online') {
+        const code = normalizeCode(params.get('room') || '');
+        const room = currentSession();
+        if (!room || (code && room.code !== code)) {
+          screen.innerHTML = `<div class="empty-state"><div class="big">🔗</div>방에 연결하는 중…</div>`;
+          resumeRoom(code).then((s) => {
+            if (s) render();
+            else go(code ? `#/online?room=${code}` : '#/online');
+          }).catch(() => go('#/online'));
+          return;
+        }
+      }
+      const gameCtx = { go, room: currentSession() };
+      if (id === 'blackwhite') current = mountBlackWhite(screen, params, gameCtx);
+      else if (id === 'indianpoker') current = mountIndianPoker(screen, params, gameCtx);
+      else if (id === 'twosidepoker') current = mountTwoSidePoker(screen, params, gameCtx);
+      else if (id === 'gyeolhap') current = mountGyeolHap(screen, params, gameCtx);
+      else if (id === 'samepicture') current = mountSamePicture(screen, params, gameCtx);
+      else if (id === 'mathpuzzle') current = mountMathPuzzle(screen, params, gameCtx);
       else { go('#/lobby'); return; }
     } else {
-      current = renderLobby(screen, params, { go });
+      current = renderLobby(screen, params, { go, room: currentSession() });
     }
   } catch (err) {
     console.error('[mind-arena] render failed', err);
@@ -66,11 +85,11 @@ function render() {
 }
 
 function updateTabs(route) {
-  const tab = route === 'stats' ? 'stats' : route === 'game' ? '' : 'lobby';
+  const tab = route === 'stats' ? 'stats' : route === 'game' || route === 'room' ? '' : route === 'online' ? 'online' : 'lobby';
   document.querySelectorAll('.tabbar a').forEach((a) => {
     a.classList.toggle('is-active', a.dataset.tab === tab);
   });
-  document.getElementById('tabbar').style.display = route === 'game' ? 'none' : '';
+  document.getElementById('tabbar').style.display = route === 'game' || route === 'room' ? 'none' : '';
 }
 
 export function go(hash) {
@@ -166,7 +185,15 @@ function boot() {
   $('#btn-settings').addEventListener('click', () => { sfx.tap(); openSettings(); });
 
   window.addEventListener('hashchange', onHashChange);
-  if (!location.hash) location.replace('#/lobby');
+  window.addEventListener('ma:room-closed', () => {
+    toast('방이 종료되었습니다', 2200);
+    if (/^#\/(game|room)/.test(location.hash)) location.hash = '#/online';
+  });
+  // 초대 링크(https://…/mind-arena/?room=ABC123)로 들어온 경우
+  const deepRoom = normalizeCode(new URLSearchParams(location.search).get('room') || '');
+  if (deepRoom) {
+    location.replace(`#/online?room=${deepRoom}`);
+  } else if (!location.hash) location.replace('#/lobby');
   render();
 
   // PWA 서비스 워커 (https 에서만)

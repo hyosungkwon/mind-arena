@@ -49,6 +49,7 @@ export function summarize() {
   const overall = tally(history);
   const ai = tally(history.filter((m) => m.mode === 'ai'));
   const local = tally(history.filter((m) => m.mode === 'local'));
+  const online = tally(history.filter((m) => m.mode === 'online'));
 
   // 돌려쓰기 모드는 누가 이겼는지도 함께 집계
   const localNames = {};
@@ -86,7 +87,7 @@ export function summarize() {
 
   const recent = history.slice(-14).reverse();
 
-  return { overall, ai, local, localWins: localNames, games, recent, hasData: history.length > 0 };
+  return { overall, ai, local, online, localWins: localNames, games, recent, hasData: history.length > 0 };
 }
 
 export function matchLabel(m) {

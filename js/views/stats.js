@@ -7,6 +7,8 @@ import { summarize, timeAgo, matchLabel } from '../core/stats.js';
 import { getGame } from '../data.js';
 import { esc, toast, confirmSheet } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
+import { renderRankList } from './online.js';
+import { nickname } from '../core/net.js';
 
 const CIRC = 2 * Math.PI * 46;
 
@@ -52,13 +54,42 @@ function splitRow(icon, name, bucket, extra = '') {
 }
 
 export function renderStats(root, params) {
+  let tab = params && params.get('tab') === 'online' ? 'online' : 'mine';
+
   root.innerHTML = `<div class="stats-head">
       <span class="eyebrow">RECORD</span>
       <h1>전적 관리</h1>
-      <p>AI 대전과 돌려쓰기 기록이 이 기기에 쌓입니다.</p>
-    </div><div id="stats-body"></div>`;
+      <p>AI 대전 · 돌려쓰기 · 온라인 대전 기록이 이 기기에 쌓입니다.</p>
+    </div>
+    <div class="stat-tabs" role="tablist">
+      <button type="button" data-tab="mine" class="${tab === 'mine' ? 'is-active' : ''}" role="tab">내 전적</button>
+      <button type="button" data-tab="online" class="${tab === 'online' ? 'is-active' : ''}" role="tab">온라인 랭킹</button>
+    </div>
+    <div id="stats-body"></div>`;
 
   const body = root.querySelector('#stats-body');
+
+  root.querySelector('.stat-tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    sfx.tap();
+    tab = btn.dataset.tab;
+    root.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('is-active', b === btn));
+    if (tab === 'online') paintRanking();
+    else paint();
+  });
+
+  function paintRanking() {
+    body.innerHTML = `
+      <div class="rank-intro">
+        <b>온라인 랭킹</b>
+        <span>온라인 대전에서 거둔 승/패와 연승입니다. 닉네임 기준으로 모든 참가자가 같은 순위표를 봅니다.</span>
+        <span class="my-nick">내 닉네임 — <b>${esc(nickname() || '아직 없음')}</b></span>
+      </div>
+      <div id="stats-rank" class="rank-box"><div class="rank-empty">랭킹을 불러오는 중…</div></div>
+      <div style="height:12px"></div>`;
+    renderRankList(body.querySelector('#stats-rank'), 30);
+  }
 
   function paint() {
     const state = loadState();
@@ -91,10 +122,11 @@ export function renderStats(root, params) {
         </div>
       </div>
 
-      <div class="section-head"><h2>모드별</h2><span class="sub">vs AI · 돌려쓰기</span></div>
+      <div class="section-head"><h2>모드별</h2><span class="sub">vs AI · 돌려쓰기 · 온라인</span></div>
       <div class="split-list">
         ${splitRow('🤖', 'AI 대전', sum.ai, `승률 ${sum.ai.total ? sum.ai.winRate + '%' : '—'} · 연승 ${sum.ai.streak}`)}
         ${splitRow('📱', '한 기기 돌려쓰기', sum.local, localExtra)}
+        ${splitRow('🌐', '온라인 대전', sum.online, sum.online.total ? `승률 ${sum.online.winRate}% · 최고 연승 ${sum.online.best}` : '아직 기록이 없습니다')}
       </div>
 
       <div class="section-head"><h2>게임별</h2><span class="sub">${sum.games.length}종</span></div>
@@ -135,7 +167,7 @@ export function renderStats(root, params) {
               return `<div class="recent-row">
                 <span class="rr-mark ${r}">${mark}</span>
                 <span class="rr-main">
-                  <span class="a">${esc(g ? g.name : m.gameId)}<span class="mode">${m.mode === 'ai' ? 'AI' : '돌려쓰기'}</span></span>
+                  <span class="a">${esc(g ? g.name : m.gameId)}<span class="mode">${m.mode === 'ai' ? 'AI' : m.mode === 'online' ? '온라인' : '돌려쓰기'}</span></span>
                   <span class="b">${vs} · ${timeAgo(m.ts)}</span>
                 </span>
                 <span class="rr-score">${esc(score)}</span>
@@ -196,6 +228,7 @@ export function renderStats(root, params) {
     });
   }
 
-  paint();
+  if (tab === 'online') paintRanking();
+  else paint();
   return { destroy() {} };
 }

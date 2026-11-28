@@ -10,6 +10,9 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner } from '../core/netplay.js';
+import { leaveOnline } from '../views/online.js';
 
 const MAX_ROUNDS = 10;
 const MAX_RAISES = 2;
@@ -46,12 +49,21 @@ function buildDeck() {
 
 export function mountTwoSidePoker(root, params, ctx) {
   const saved = loadState();
-  const prefs = matchPrefs('twosidepoker');
-  const mode = params.get('mode') === 'local' ? 'local' : 'ai';
+  const room = (ctx && ctx.room) || null;
+  const modeParam = params.get('mode');
+  const mode = modeParam === 'local' ? 'local' : (modeParam === 'online' && room ? 'online' : 'ai');
+  const online = mode === 'online';
+  const isHost = online && room.seat === 'A';
+  const seat = online ? room.seat : 'A';
+  const prefs = online
+    ? { ...matchPrefs('twosidepoker'), ...settingsOf(room.meta) }
+    : matchPrefs('twosidepoker');
 
   const S = {
     screen: 'setup',
     mode,
+    online,
+    seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
     startChips: Number(prefs.chips) || 20,
     timerSec: Number(prefs.timer) || 0,
@@ -228,13 +240,16 @@ export function mountTwoSidePoker(root, params, ctx) {
     clearTimers();
     timer.stop();
     closeSetupSheet();
-    setMatchPrefs('twosidepoker', { timer: S.timerSec, chips: S.startChips });
+    if (!online) setMatchPrefs('twosidepoker', { timer: S.timerSec, chips: S.startChips });
     if (S.mode === 'ai') setPref('lastPersona', S.persona);
     const st = loadState();
-    S.names = {
-      A: S.mode === 'local' ? st.players.p1 : st.players.me,
-      B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
-    };
+    const rm = (room && room.meta) || {};
+    S.names = online
+      ? { A: rm.hostName || '호스트', B: rm.guestName || '게스트' }
+      : {
+        A: S.mode === 'local' ? st.players.p1 : st.players.me,
+        B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
+      };
     S.stack = { A: S.startChips, B: S.startChips };
     S.round = 1;
     S.deck = buildDeck();
@@ -307,9 +322,9 @@ export function mountTwoSidePoker(root, params, ctx) {
       S.busy = false;
       paint();
     } else {
-      S.viewer = 'A';
+      S.viewer = online ? seat : 'A';
       paint();
-      if (first === 'B') aiAct();
+      if (S.mode === 'ai' && first === 'B') aiAct();
     }
   }
 
@@ -326,6 +341,10 @@ export function mountTwoSidePoker(root, params, ctx) {
   function passTurn() {
     const next = other(S.turn);
     S.turn = next;
+    if (online) {
+      paint();
+      return;
+    }
     if (S.mode === 'ai') {
       if (next === 'B') aiAct();
       else paint();
@@ -360,6 +379,11 @@ export function mountTwoSidePoker(root, params, ctx) {
 
   function act(p, type, amount = 1, side = null) {
     if (S.phase !== 'act' || S.turn !== p || S.busy) return;
+    if (online && !isHost) {
+      if (p !== seat) return;
+      sendAction({ t: 'act', d: { a: type, amt: amount, side: side || S.declare } });
+      return;
+    }
     const tc = toCall(p);
     const declare = side === 'both' ? 'both' : side === 'front' ? 'front' : S.declare;
 
@@ -484,15 +508,27 @@ export function mountTwoSidePoker(root, params, ctx) {
     S.screen = 'result';
     const w = S.stack.A > S.stack.B ? 'A' : S.stack.B > S.stack.A ? 'B' : 'draw';
     S.finalWinner = w;
-    addMatch({
-      gameId: 'twosidepoker',
-      mode: S.mode,
-      winner: w,
-      scoreA: S.stack.A,
-      scoreB: S.stack.B,
-      names: { ...S.names },
-      meta: { persona: S.persona, personaName: persona().name, rounds: Math.min(S.round, MAX_ROUNDS) },
-    });
+    if (online) {
+      finishOnlineMatch({
+        room,
+        gameId: 'twosidepoker',
+        winner: w,
+        scoreA: S.stack.A,
+        scoreB: S.stack.B,
+        names: { ...S.names },
+        extra: { rounds: Math.min(S.round, MAX_ROUNDS) },
+      });
+    } else {
+      addMatch({
+        gameId: 'twosidepoker',
+        mode: S.mode,
+        winner: w,
+        scoreA: S.stack.A,
+        scoreB: S.stack.B,
+        names: { ...S.names },
+        meta: { persona: S.persona, personaName: persona().name, rounds: Math.min(S.round, MAX_ROUNDS) },
+      });
+    }
     if (w === 'draw') sfx.draw();
     else if (w === 'A' || S.mode === 'local') sfx.win();
     else sfx.lose();
@@ -566,13 +602,84 @@ export function mountTwoSidePoker(root, params, ctx) {
   /* ======================================================================
      렌더
      ====================================================================== */
+  /* ======================================================================
+     온라인 동기화
+     ====================================================================== */
+  function guestSnapshot() {
+    const revealed = !!S.roundResult || S.phase === 'round-end' || S.screen === 'result';
+    const a = S.cards.A;
+    const b = S.cards.B;
+    return {
+      screen: S.screen,
+      mode: 'online',
+      viewer: 'B',
+      round: S.round,
+      stack: { ...S.stack },
+      cards: {
+        A: a ? { f: a.f, b: revealed ? a.b : null } : null,
+        B: b ? { f: revealed ? b.f : null, b: b.b } : null,
+      },
+      committed: { ...S.committed },
+      pot: S.pot,
+      bet: S.bet,
+      raises: S.raises,
+      turn: S.turn,
+      side: S.side,
+      sideOwner: S.sideOwner,
+      lastAction: S.lastAction,
+      phase: S.phase,
+      busy: false,
+      thinking: false,
+      feed: S.feed.slice(),
+      roundResult: S.roundResult,
+      finalWinner: S.finalWinner,
+      names: { ...S.names },
+      startChips: S.startChips,
+      timerSec: S.timerSec,
+      deck: S.deck.slice(),
+      used: S.used.slice(),
+      firstTurn: S.firstTurn,
+    };
+  }
+
+  function applySnapshot(snap) {
+    if (!snap || !snap.screen || dead) return;
+    const wasResult = S.screen === 'result';
+    const local = { betAmount: S.betAmount, declare: S.declare, confirmArmed: S.confirmArmed };
+    Object.assign(S, snap, local);
+    S.viewer = 'B';
+    S.mode = 'online';
+    S.online = true;
+    S.seat = 'B';
+    if (snap.screen === 'play' && snap.round === 1 && snap.phase === 'act' && wasResult) resetOnlineRecord(S);
+    if (snap.screen === 'result' && !wasResult) {
+      recordOnlineMatchOnce(S, {
+        gameId: 'twosidepoker',
+        winner: snap.finalWinner,
+        scoreA: snap.stack.A,
+        scoreB: snap.stack.B,
+        names: snap.names,
+        code: room.code,
+      });
+      if (snap.finalWinner === 'B') sfx.win();
+      else if (snap.finalWinner === 'A') sfx.lose();
+      else sfx.draw();
+    }
+    paint();
+  }
+
   function paint() {
     if (dead) return;
+    if (S.screen === 'wait') {
+      renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
+      return;
+    }
     if (S.screen === 'setup') renderSetup();
     else if (S.screen === 'result') renderResult();
     else renderGame();
     syncTimer();
     paintTimer();
+    if (online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -643,9 +750,10 @@ export function mountTwoSidePoker(root, params, ctx) {
 
       <div class="setup-block">
         <div class="lbl">대전 방식</div>
-        <div class="seg">
+        <div class="seg seg-3">
           <button type="button" data-mode="ai" class="${local ? '' : 'is-active gold'}">AI 대전</button>
-          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">한 기기 돌려쓰기</button>
+          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">돌려쓰기</button>
+          <button type="button" data-mode="online" class="">온라인 방</button>
         </div>
       </div>
 
@@ -713,6 +821,11 @@ export function mountTwoSidePoker(root, params, ctx) {
       const modeEl = e.target.closest('[data-mode]');
       if (modeEl) {
         sfx.tap();
+        if (modeEl.dataset.mode === 'online') {
+          api.close();
+          ctx.go('#/online?game=twosidepoker');
+          return;
+        }
         S.mode = modeEl.dataset.mode === 'local' ? 'local' : 'ai';
         api.body.innerHTML = sheetBodyHTML();
         if (S.screen === 'setup') paint();
@@ -904,6 +1017,7 @@ export function mountTwoSidePoker(root, params, ctx) {
   function renderGame() {
     shell(`
       ${head('양면 포커', `R${S.round}/${MAX_ROUNDS}`)}
+      ${onlineBanner(online, online ? (room && room.opponent) : null)}
       ${timerHTML()}
       <div class="tp-wrap">
         <div class="tp-table">
@@ -989,15 +1103,43 @@ export function mountTwoSidePoker(root, params, ctx) {
     const actEl = e.target.closest('[data-act]');
     if (actEl) {
       const a = actEl.dataset.act;
-      if (a === 'back' || a === 'lobby') { sfx.tap(); ctx.go('#/lobby'); return; }
+      if (a === 'back' || a === 'lobby') {
+        sfx.tap();
+        if (online) { leaveOnline(ctx); return; }
+        ctx.go('#/lobby');
+        return;
+      }
       if (a === 'rules') { sfx.tap(); openRules('twosidepoker'); return; }
-      if (a === 'start') { sfx.tap(); newGame(); return; }
-      if (a === 'options') { sfx.tap(); openSetupSheet(); return; }
-      if (a === 'next-round') { sfx.tap(); nextRound(); return; }
-      if (a === 'rematch') { sfx.tap(); newGame(); return; }
-      if (a === 'setup') { sfx.tap(); S.screen = 'setup'; paint(); openSetupSheet(); return; }
+      if (a === 'start') { sfx.tap(); if (online) return; newGame(); return; }
+      if (a === 'options') {
+        sfx.tap();
+        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        openSetupSheet();
+        return;
+      }
+      if (a === 'next-round') {
+        sfx.tap();
+        if (online && !isHost) { sendAction({ t: 'next' }); return; }
+        nextRound();
+        return;
+      }
+      if (a === 'rematch') {
+        sfx.tap();
+        if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+        newGame();
+        return;
+      }
+      if (a === 'setup') {
+        sfx.tap();
+        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        S.screen = 'setup';
+        paint();
+        openSetupSheet();
+        return;
+      }
       if (a === 'restart') {
         sfx.tap();
+        if (online) return;
         if (confirmRestart()) newGame();
         return;
       }
@@ -1037,8 +1179,28 @@ export function mountTwoSidePoker(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
-  paint();
-  if (S.screen === 'setup') openSetupSheet();
+
+  if (online) {
+    const rm = (room && room.meta) || {};
+    S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    if (isHost) {
+      room.onAction((a) => {
+        if (dead || !a) return;
+        if (a.t === 'act') act('B', a.d && a.d.a, Number((a.d && a.d.amt) || 1), a.d && a.d.side);
+        else if (a.t === 'next') nextRound();
+        else if (a.t === 'rematch') newGame();
+      });
+      newGame();
+    } else {
+      S.screen = 'wait';
+      S.viewer = 'B';
+      room.onSnapshot(applySnapshot);
+      paint();
+    }
+  } else {
+    paint();
+    if (S.screen === 'setup') openSetupSheet();
+  }
 
   return {
     destroy() {

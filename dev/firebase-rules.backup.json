@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "users": { "$uid": { ".read": "auth != null && auth.uid == $uid", ".write": "auth != null && auth.uid == $uid" } },
+    "rankings": { ".read": true, ".write": "auth != null" },
+    "companies": { ".read": true, ".write": "auth != null" },
+    "board": { ".read": true, ".write": "auth != null" },
+    "chat": { ".read": "auth != null", ".write": "auth != null" },
+    "global_supply": { ".read": true, ".write": "auth != null" },
+    "global_listings": { ".read": true, ".write": "auth != null" },
+    "pending_income": { ".read": "auth != null", ".write": "auth != null" },
+    "activity_feed": { ".read": true, ".write": "auth != null" },
+    "lottery": { ".read": true, ".write": "auth != null" },
+    "global_event": { ".read": true, ".write": "auth != null" },
+    "auctions": { ".read": true, ".write": "auth != null" },
+    "stockOrders": { ".read": true, ".write": "auth != null" },
+    "stockTrades": { ".read": true, ".write": "auth != null" },
+    "ai_bot_lock": { ".read": "auth != null", ".write": "auth != null" },
+    "notices": { ".read": true, ".write": false },
+    "rpg": { "$uid": { ".read": "auth != null && auth.uid == $uid", ".write": "auth != null && auth.uid == $uid" } },
+    "rpg_rankings": { ".read": true, "$uid": { ".write": "auth != null && auth.uid == $uid" } }
+  }
+}

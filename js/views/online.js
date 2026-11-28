@@ -1,0 +1,493 @@
+/* ==========================================================================
+   views/online.js — 온라인 방 (실시간 대전)
+   #/online            방 만들기 · 코드로 입장 · 온라인 랭킹
+   #/room/:code        대기실 (호스트: 게임·설정 선택 / 게스트: 준비)
+   ========================================================================== */
+
+import {
+  nickname, setNickname, createRoom, joinRoom, resumeRoom, roomExists, normalizeCode,
+  currentSession, patchMeta, startGame, backToLobby, closeRoom, settingsOf, inviteLink,
+  fetchLeaderboard, playerId, closeSession,
+} from '../core/net.js';
+import { MATCH_DEFAULTS, matchPrefs, loadState } from '../core/store.js';
+import { GAMES, getGame, APP_VERSION } from '../data.js';
+import { esc, toast, icons, openModal } from '../core/ui.js';
+import { sfx } from '../core/sfx.js';
+
+const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle'];
+
+const TIMER_OPTS = [[0, '무제한'], [15, '15초'], [30, '30초'], [60, '60초']];
+
+export const SETTING_SCHEMA = {
+  blackwhite: [
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
+    { k: 'reveal', label: '상대 숫자 공개', opts: [[false, '끝까지 비공개'], [true, '매 라운드 공개']] },
+  ],
+  indianpoker: [
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
+    { k: 'chips', label: '시작 칩', opts: [[10, '10칩'], [20, '20칩'], [30, '30칩']] },
+    { k: 'end', label: '종료 조건', opts: [['rounds', '10라운드'], ['chips', '칩 소진까지']] },
+  ],
+  twosidepoker: [
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
+    { k: 'chips', label: '시작 칩', opts: [[10, '10칩'], [20, '20칩'], [30, '30칩']] },
+  ],
+  gyeolhap: [
+    { k: 'turnSec', label: '매 턴 제한시간', opts: [[0, '무제한'], [20, '20초'], [30, '30초'], [45, '45초']] },
+    { k: 'boards', label: '판 수', opts: [[2, '2판'], [3, '3판'], [4, '4판']] },
+  ],
+  samepicture: [
+    { k: 'turnSec', label: '매 턴 제한시간', opts: [[0, '무제한'], [15, '15초'], [30, '30초'], [45, '45초']] },
+    { k: 'size', label: '타일 수', opts: [[16, '보통 · 8쌍'], [20, '어려움 · 10쌍']] },
+  ],
+  mathpuzzle: [
+    { k: 'tiles', label: '숫자 타일', opts: [[4, '4개'], [5, '5개'], [6, '6개']] },
+    { k: 'rounds', label: '라운드', opts: [[6, '6라운드'], [8, '8라운드'], [10, '10라운드']] },
+    { k: 'timer', label: '라운드 제한시간', opts: [[60, '60초'], [90, '90초'], [120, '120초']] },
+  ],
+};
+
+function defaultsFor(gameId) {
+  return { ...(MATCH_DEFAULTS[gameId] || {}) };
+}
+
+function storedSettings(gameId) {
+  try { return { ...defaultsFor(gameId), ...matchPrefs(gameId) }; } catch { return defaultsFor(gameId); }
+}
+
+function mergeSettings(gameId, raw) {
+  return { ...defaultsFor(gameId), ...(raw || {}) };
+}
+
+function gameName(id) {
+  const g = getGame(id);
+  return g ? g.name : id;
+}
+
+/* ======================================================================
+   #/online — 온라인 허브
+   ====================================================================== */
+export function renderOnline(root, params, ctx) {
+  const invite = normalizeCode(params.get('room') || '');
+  const preGame = params.get('game') || '';
+  const preGameInfo = preGame ? getGame(preGame) : null;
+  let name = nickname() || loadState().players.me || '';
+
+  root.innerHTML = `
+    <section class="online-hero">
+      <span class="eyebrow">ONLINE · REALTIME</span>
+      <h1 class="oh-title">온라인 방</h1>
+      <p class="oh-sub">6자리 코드나 초대 링크로 친구와 <b>실시간 대전</b>.<br>로그인 없이 닉네임만 있으면 바로 시작합니다.</p>
+    </section>
+
+    <div class="on-card">
+      <div class="on-field">
+        <label for="on-nick">내 닉네임</label>
+        <input class="input" id="on-nick" maxlength="10" value="${esc(name)}" placeholder="닉네임 (최대 10자)">
+      </div>
+
+      <button class="btn btn-gold btn-block btn-lg" data-act="create" type="button">방 만들기</button>
+      ${preGameInfo ? `<p class="on-note">시작할 게임: <b>${esc(preGameInfo.name)}</b> — 방을 만들면 이 게임으로 열립니다.</p>` : ''}
+
+      <div class="on-or"><span>또는</span></div>
+
+      <div class="on-join">
+        <input class="input code-input" id="on-code" inputmode="text" autocapitalize="characters"
+          maxlength="6" placeholder="방 코드 6자리" value="${esc(invite)}" aria-label="방 코드">
+        <button class="btn" data-act="join" type="button">입장</button>
+      </div>
+      <p class="on-note">초대 링크를 받았다면 링크를 그대로 열면 코드가 채워집니다.</p>
+    </div>
+
+    ${invite ? `<div class="on-invite">
+      <span class="oi-k">초대 코드</span>
+      <b class="oi-code">${esc(invite)}</b>
+      <button class="btn btn-gold btn-sm" data-act="join" type="button">이 방으로 입장</button>
+    </div>` : ''}
+
+    <div class="section-head"><h2>온라인 랭킹</h2><span class="sub">닉네임별 승/패</span></div>
+    <div id="on-rank" class="rank-box"><div class="rank-empty">불러오는 중…</div></div>
+
+    <div class="lobby-note">
+      온라인 대전은 Firebase 실시간 데이터베이스로 동기화됩니다. 방 코드를 아는 사람만 들어올 수 있고,
+      대전 기록은 닉네임 기준으로 랭킹에 남습니다.
+      <span class="ver">MIND ARENA v${APP_VERSION} · 익명 로그인 사용</span>
+    </div>
+  `;
+
+  const nickEl = root.querySelector('#on-nick');
+  const codeEl = root.querySelector('#on-code');
+
+  function readName() {
+    const v = (nickEl.value || '').trim();
+    const saved = setNickname(v || '플레이어');
+    nickEl.value = saved;
+    return saved;
+  }
+
+  async function doCreate() {
+    const nm = readName();
+    if (!nm) { toast('닉네임을 입력해 주세요'); nickEl.focus(); return; }
+    sfx.tap();
+    try {
+      toast('방을 만드는 중…', 1200);
+      const s = await createRoom({ seat: 'A', gameId: preGame || '' });
+      ctx.go(`#/room/${s.code}`);
+    } catch (e) {
+      console.warn(e);
+      toast('방을 만들지 못했습니다. 연결을 확인해 주세요', 2600);
+    }
+  }
+
+  async function doJoin() {
+    const nm = readName();
+    const code = normalizeCode(codeEl.value);
+    if (code.length !== 6) { toast('방 코드 6자리를 입력해 주세요'); codeEl.focus(); return; }
+    if (!nm) { toast('닉네임을 입력해 주세요'); nickEl.focus(); return; }
+    sfx.tap();
+    try {
+      const r = await joinRoom(code);
+      if (!r.ok) {
+        const msg = r.reason === 'not_found' ? '그 코드의 방이 없습니다'
+          : r.reason === 'full' ? '이미 두 명이 대전 중인 방입니다'
+            : r.reason === 'closed' ? '종료된 방입니다'
+              : r.reason === 'same_browser' ? '같은 브라우저에서는 게스트로 입장할 수 없습니다. 시크릿 창이나 다른 기기를 써 주세요'
+                : '입장하지 못했습니다';
+        toast(msg, 2800);
+        return;
+      }
+      ctx.go(`#/room/${code}`);
+    } catch (e) {
+      console.warn(e);
+      toast('입장하지 못했습니다. 연결을 확인해 주세요', 2600);
+    }
+  }
+
+  root.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    if (btn.dataset.act === 'create') doCreate();
+    if (btn.dataset.act === 'join') doJoin();
+  });
+
+  codeEl.addEventListener('input', () => {
+    codeEl.value = normalizeCode(codeEl.value);
+  });
+
+  renderRankList(root.querySelector('#on-rank'), 8);
+
+  return { destroy() {} };
+}
+
+/* ======================================================================
+   온라인 랭킹 목록 (허브 · 전적 탭 공용)
+   ====================================================================== */
+export async function renderRankList(host, limit = 20) {
+  if (!host) return;
+  try {
+    const rows = await fetchLeaderboard(limit);
+    if (!rows.length) {
+      host.innerHTML = `<div class="rank-empty">아직 온라인 대전 기록이 없습니다.<br>첫 대전의 승자가 1위가 됩니다.</div>`;
+      return;
+    }
+    const me = playerId();
+    host.innerHTML = `<div class="rank-list">
+      ${rows.map((r, i) => {
+        const winRate = r.games ? Math.round((r.wins / r.games) * 100) : 0;
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+        return `<div class="rank-row ${r.pid === me ? 'is-me' : ''}">
+          <span class="rk-n">${medal}</span>
+          <span class="rk-name">${esc(r.name || '플레이어')}${r.pid === me ? '<i class="rk-me">나</i>' : ''}</span>
+          <span class="rk-rec">${r.wins || 0}승 ${r.losses || 0}패</span>
+          <span class="rk-rate">${winRate}%</span>
+          <span class="rk-streak">${r.streak ? `🔥${r.streak}` : ''}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  } catch (e) {
+    console.warn('[online] ranking', e);
+    host.innerHTML = `<div class="rank-empty">랭킹을 불러오지 못했습니다.<br>연결을 확인한 뒤 다시 열어 주세요.</div>`;
+  }
+}
+
+/* ======================================================================
+   #/room/:code — 대기실
+   ====================================================================== */
+export function renderRoom(root, params, ctx) {
+  const segs = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean);
+  const code = normalizeCode(segs[1] || params.get('code') || '');
+
+  let session = currentSession();
+  let destroyed = false;
+  let navigating = false;
+  let pickedGame = '';
+  let settings = {};
+  let copied = false;
+  let ready = false;
+
+  root.innerHTML = `<div class="online-hero"><span class="eyebrow">ONLINE</span><h1 class="oh-title">방 연결 중…</h1>
+    <p class="oh-sub">잠시만 기다려 주세요.</p></div>`;
+
+  (async () => {
+    if (!session || session.code !== code) {
+      session = await resumeRoom(code);
+      if (!session) {
+        const meta = await roomExists(code).catch(() => null);
+        toast(meta ? '이 방에 참여할 수 없습니다' : '방을 찾을 수 없습니다', 2400);
+        ctx.go('#/online');
+        return;
+      }
+    }
+    if (destroyed) return;
+    mountRoom();
+  })().catch((e) => {
+    console.warn('[room]', e);
+    toast('방에 연결하지 못했습니다', 2400);
+    ctx.go('#/online');
+  });
+
+  function mountRoom() {
+    const isHost = session.seat === 'A';
+    const meta0 = session.meta || {};
+    pickedGame = meta0.gameId || pickedGame || 'blackwhite';
+    settings = mergeSettings(pickedGame, settingsOf(meta0));
+    ready = isHost ? false : !!meta0.guestReady;
+
+    session.onMetaChange(() => {
+      if (destroyed || navigating) return;
+      const m = session.meta || {};
+      if (m.status === 'playing' && m.gameId) {
+        navigating = true;
+        ctx.go(`#/game/${m.gameId}?mode=online&room=${code}`);
+        return;
+      }
+      if (m.status === 'closed') {
+        toast('호스트가 방을 닫았습니다', 2400);
+        navigating = true;
+        closeSession({ silent: true }).finally(() => ctx.go('#/online'));
+        return;
+      }
+      paint();
+    });
+
+    session.onPresence(() => { if (!destroyed && !navigating) paint(); });
+
+    session.onClosed(() => {
+      if (destroyed || navigating) return;
+      navigating = true;
+      toast('방이 종료되었습니다', 2200);
+      ctx.go('#/online');
+    });
+
+    function guestOnline() {
+      return !!session.opponent.online;
+    }
+
+    function paint() {
+      if (destroyed) return;
+      const m = session.meta || {};
+      pickedGame = m.gameId || pickedGame;
+      if (!m.gameId) {
+        // 아직 고르지 않았으면 이 기기의 기본값
+      }
+      const g = getGame(pickedGame);
+      const schema = SETTING_SCHEMA[pickedGame] || [];
+      const oppName = isHost
+        ? (m.guestName || '게스트')
+        : (m.hostName || '호스트');
+      const oppHere = guestOnline();
+      const guestReady = !!m.guestReady;
+
+      root.innerHTML = `
+        <div class="room-head">
+          <button class="ghead-back" data-act="leave" type="button" aria-label="나가기">${icons.back}</button>
+          <div class="room-title">
+            <span class="eyebrow">ONLINE ROOM</span>
+            <h1>${esc(gameName(pickedGame))} <small>대기실</small></h1>
+          </div>
+          <span class="badge ${oppHere ? 'badge-live' : 'badge-soon'}">${oppHere ? '2/2 접속' : '1/2 접속'}</span>
+        </div>
+
+        <div class="room-code-card">
+          <div class="rc-top">
+            <span class="rc-k">방 코드</span>
+            <b class="rc-code" data-code>${esc(code)}</b>
+          </div>
+          <div class="rc-actions">
+            <button class="btn btn-gold btn-sm" data-act="copy" type="button">${copied ? '복사됨 ✓' : '초대 링크 복사'}</button>
+            <button class="btn btn-ghost btn-sm" data-act="share" type="button">링크 공유</button>
+          </div>
+          <p class="rc-note">6자리 코드를 알려주거나 초대 링크를 보내세요.</p>
+        </div>
+
+        <div class="room-players">
+          <div class="rp ${isHost ? 'is-me' : ''} ${isHost ? 'is-here' : (oppHere ? 'is-here' : 'is-away')}">
+            <span class="rp-dot"></span>
+            <span class="rp-name">${esc(m.hostName || '호스트')}${isHost ? '<i>나</i>' : ''}</span>
+            <span class="rp-tag">호스트</span>
+          </div>
+          <div class="rp right ${!isHost ? 'is-me' : ''} ${!isHost ? 'is-here' : (oppHere ? 'is-here' : 'is-away')}">
+            <span class="rp-dot"></span>
+            <span class="rp-name">${esc(oppName)}${!isHost ? '<i>나</i>' : ''}</span>
+            <span class="rp-tag">${isHost ? (oppHere ? (guestReady ? '준비 완료' : '입장함') : '기다리는 중') : '게스트'}</span>
+          </div>
+        </div>
+
+        <div class="section-head"><h2>게임 선택</h2><span class="sub">${isHost ? '호스트가 정합니다' : '호스트가 고르는 중'}</span></div>
+        <div class="room-games">
+          ${PLAYABLE_ONLINE.map((id) => {
+            const gm = getGame(id);
+            if (!gm) return '';
+            return `<button class="room-game ${id === pickedGame ? 'is-active' : ''}" data-game="${id}" type="button" ${isHost ? '' : 'disabled'}>
+              <span class="rg-name">${esc(gm.name)}</span>
+              <span class="rg-sub">${esc(gm.sub || '')}</span>
+            </button>`;
+          }).join('')}
+        </div>
+
+        <div class="section-head"><h2>경기 설정</h2><span class="sub">${isHost ? '변경하면 바로 반영됩니다' : '호스트 설정'}</span></div>
+        <div class="room-settings">
+          ${schema.map((row) => `
+            <div class="rs-block">
+              <div class="rs-label">${esc(row.label)}</div>
+              <div class="seg">
+                ${row.opts.map(([v, label]) => `
+                  <button type="button" data-set="${row.k}" data-val="${String(v)}"
+                    class="${String(settings[row.k]) === String(v) ? 'is-active gold' : ''}"
+                    ${isHost ? '' : 'disabled'}>${esc(label)}</button>`).join('')}
+              </div>
+            </div>`).join('') || '<p class="dim">이 게임은 추가 설정이 없습니다.</p>'}
+        </div>
+
+        ${isHost
+          ? `<div class="room-foot">
+              <button class="btn btn-gold btn-block btn-lg" data-act="start" type="button">
+                ${oppHere ? '게임 시작' : '상대 입장을 기다리는 중'}
+              </button>
+              <p class="rc-note">${oppHere ? (guestReady ? '상대가 준비되었습니다.' : '상대가 아직 준비 중입니다.') : '초대 링크를 보내 상대를 기다리세요.'}</p>
+            </div>`
+          : `<div class="room-foot">
+              <button class="btn ${ready ? 'btn-ghost' : 'btn-gold'} btn-block btn-lg" data-act="ready" type="button">
+                ${ready ? '준비 취소' : '준비 완료'}
+              </button>
+              <p class="rc-note">호스트가 게임을 시작하면 자동으로 넘어갑니다.</p>
+            </div>`}
+
+        <div class="rs-actions" style="margin-top:6px">
+          <button class="btn btn-ghost btn-sm" data-act="leave" type="button">방 나가기</button>
+        </div>
+      `;
+
+      root.querySelectorAll('[data-set]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!isHost) return;
+          const k = btn.dataset.set;
+          const raw = btn.dataset.val;
+          let v = raw;
+          if (raw === 'true') v = true;
+          else if (raw === 'false') v = false;
+          else if (raw !== '' && !Number.isNaN(Number(raw))) v = Number(raw);
+          settings = { ...settings, [k]: v };
+          sfx.tap();
+          patchMeta({ settings: JSON.stringify(settings) }).catch(() => {});
+          paint();
+        });
+      });
+    }
+
+    root.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-act], [data-game]');
+      if (!btn) return;
+
+      if (btn.dataset.game) {
+        if (session.seat !== 'A') return;
+        const id = btn.dataset.game;
+        if (id === pickedGame) return;
+        sfx.tap();
+        pickedGame = id;
+        settings = storedSettings(id);
+        await patchMeta({ gameId: id, settings: JSON.stringify(settings) }).catch(() => {});
+        paint();
+        return;
+      }
+
+      const act = btn.dataset.act;
+      if (act === 'copy') {
+        sfx.tap();
+        const link = inviteLink(code);
+        try {
+          await navigator.clipboard.writeText(link);
+          copied = true;
+          toast('초대 링크를 복사했습니다', 1600);
+        } catch {
+          window.prompt('초대 링크를 복사하세요', link);
+        }
+        paint();
+        return;
+      }
+      if (act === 'share') {
+        sfx.tap();
+        const link = inviteLink(code);
+        if (navigator.share) {
+          try { await navigator.share({ title: 'MIND ARENA 온라인 대전', text: `방 코드 ${code}`, url: link }); } catch { /* noop */ }
+        } else {
+          window.prompt('초대 링크를 복사하세요', link);
+        }
+        return;
+      }
+      if (act === 'start') {
+        if (session.seat !== 'A') return;
+        if (!session.opponent.online) { toast('상대가 입장하기를 기다리는 중입니다', 2000); return; }
+        sfx.tap();
+        await startGame({ gameId: pickedGame, settings }).catch(() => {});
+        navigating = true;
+        ctx.go(`#/game/${pickedGame}?mode=online&room=${code}`);
+        return;
+      }
+      if (act === 'ready') {
+        sfx.tap();
+        ready = !ready;
+        await patchMeta({ guestReady: ready }).catch(() => {});
+        paint();
+        return;
+      }
+      if (act === 'leave') {
+        sfx.tap();
+        await leaveRoom(ctx);
+      }
+    });
+
+    paint();
+  }
+
+  async function leaveRoom(context) {
+    if (navigating) return;
+    navigating = true;
+    try {
+      if (session && session.isHost) await closeRoom();
+      else await closeSession();
+    } catch { /* noop */ }
+    context.go('#/online');
+  }
+
+  return {
+    destroy() {
+      destroyed = true;
+    },
+  };
+}
+
+/* 게임 화면에서 방으로 돌아올 때 쓰는 공용 헬퍼 */
+export function leaveOnline(ctx, { message = '' } = {}) {
+  const s = currentSession();
+  const code = s ? s.code : '';
+  (async () => {
+    try {
+      if (s && s.isHost) await closeRoom();
+      else await closeSession();
+    } catch { /* noop */ }
+  })().finally(() => {
+    if (message) toast(message, 2000);
+    ctx.go(code ? '#/online' : '#/lobby');
+  });
+}

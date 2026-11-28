@@ -11,6 +11,9 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner } from '../core/netplay.js';
+import { leaveOnline } from '../views/online.js';
 
 const COLORS = ['#4d8dff', '#ff9a3d', '#3fe0a1'];
 const BGS = ['#0b0d13', '#3b4357', '#ccd5e6'];
@@ -77,13 +80,21 @@ function findAllSets(board) {
 
 export function mountGyeolHap(root, params, ctx) {
   const saved = loadState();
-  const prefs = matchPrefs('gyeolhap');
+  const room = (ctx && ctx.room) || null;
   const modeParam = params.get('mode');
-  const mode = modeParam === 'local' ? 'local' : modeParam === 'ai' ? 'ai' : 'solo';
+  const online = modeParam === 'online' && !!room;
+  const mode = modeParam === 'local' ? 'local' : online ? 'online' : modeParam === 'ai' ? 'ai' : 'solo';
+  const isHost = online && room.seat === 'A';
+  const seat = online ? room.seat : 'A';
+  const prefs = online
+    ? { ...matchPrefs('gyeolhap'), ...settingsOf(room.meta) }
+    : matchPrefs('gyeolhap');
 
   const S = {
     screen: 'setup',
     mode,
+    online,
+    seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
     soloSec: Number(prefs.soloSec) || 90,
     turnSec: Number(prefs.turnSec) || 30,
@@ -146,7 +157,7 @@ export function mountGyeolHap(root, params, ctx) {
     if (timer.paused) return;
     if (isSolo()) return; // 총 시간 타이머는 시작할 때 한 번만
     if (needsHumanNow()) {
-      const whoIsHuman = S.mode === 'local' || S.turn === 'A';
+      const whoIsHuman = S.mode === 'local' || S.turn === seat;
       if (whoIsHuman) {
         if (!timer.running) timer.start(S.turnSec);
       } else if (timer.running) timer.stop();
@@ -159,12 +170,12 @@ export function mountGyeolHap(root, params, ctx) {
     if (S.phase === 'board-end') return '판 정리';
     if (S.thinking) return '상대 사고 중';
     if (isSolo()) return '남은 시간';
-    return S.mode === 'local' ? `${nameOf(S.turn)} 차례` : S.turn === 'A' ? '내 차례' : '상대 차례';
+    return S.mode === 'local' ? `${nameOf(S.turn)} 차례` : S.turn === seat ? '내 차례' : '상대 차례';
   }
 
   function timerHTML() {
     if (dead || S.screen !== 'play') return '';
-    if (!(isSolo() || S.mode === 'local' || S.turn === 'A')) return '';
+    if (!(isSolo() || S.mode === 'local' || online || S.turn === seat)) return '';
     if (!isSolo() && !(S.turnSec > 0)) return '';
     const total = isSolo() ? S.soloSec : S.turnSec;
     return `<div class="turn-timer" data-tt>
@@ -248,13 +259,16 @@ export function mountGyeolHap(root, params, ctx) {
     clearTimers();
     timer.stop();
     closeSetupSheet();
-    setMatchPrefs('gyeolhap', { soloSec: S.soloSec, turnSec: S.turnSec, boards: S.boardsTotal });
+    if (!online) setMatchPrefs('gyeolhap', { soloSec: S.soloSec, turnSec: S.turnSec, boards: S.boardsTotal });
     if (S.mode === 'ai') setPref('lastPersona', S.persona);
     const st = loadState();
-    S.names = {
-      A: S.mode === 'local' ? st.players.p1 : st.players.me,
-      B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
-    };
+    const rm = (room && room.meta) || {};
+    S.names = online
+      ? { A: rm.hostName || '호스트', B: rm.guestName || '게스트' }
+      : {
+        A: S.mode === 'local' ? st.players.p1 : st.players.me,
+        B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
+      };
     S.reserve = shuffle(FULL_SET.slice());
     S.score = { A: 0, B: 0 };
     S.boardIndex = 1;
@@ -312,6 +326,11 @@ export function mountGyeolHap(root, params, ctx) {
   function passTurn(p, reason = '') {
     if (isSolo() || S.phase !== 'pick') return;
     if (S.turn !== p) return;
+    if (online && !isHost) {
+      if (p !== seat) return;
+      sendAction({ t: 'pass', d: { reason } });
+      return;
+    }
     if (reason) feed(`${nameOf(p)} — ${reason}`, '');
     const next = other(p);
     if (S.mode === 'local') {
@@ -344,6 +363,11 @@ export function mountGyeolHap(root, params, ctx) {
 
   function submitSet(p, indices, byAi = false) {
     if (dead || S.phase !== 'pick') return;
+    if (online && !isHost) {
+      if (p !== seat) return;
+      sendAction({ t: 'set', d: { idx: indices.slice(0, 3) } });
+      return;
+    }
     const [i, j, k] = indices;
     if (S.board[i] == null || S.board[j] == null || S.board[k] == null) return;
     const ok = isSet(S.board[i], S.board[j], S.board[k]);
@@ -387,6 +411,11 @@ export function mountGyeolHap(root, params, ctx) {
 
   function declareGyeol(p, byAi = false) {
     if (dead || S.phase !== 'pick') return;
+    if (online && !isHost) {
+      if (p !== seat) return;
+      sendAction({ t: 'gyeol' });
+      return;
+    }
     const sets = findAllSets(S.board);
     if (!sets.length) {
       S.score[p] += 3;
@@ -469,21 +498,33 @@ export function mountGyeolHap(root, params, ctx) {
     } else {
       const w = S.score.A > S.score.B ? 'A' : S.score.B > S.score.A ? 'B' : 'draw';
       S.finalWinner = w;
-      addMatch({
-        gameId: 'gyeolhap',
-        mode: S.mode,
-        winner: w,
-        scoreA: S.score.A,
-        scoreB: S.score.B,
-        names: { ...S.names },
-        meta: {
-          persona: S.persona,
-          personaName: S.mode === 'ai' ? persona().name : '돌려쓰기',
-          boards: S.boardsTotal,
-          solved: S.solvedCount,
-          wrong: S.wrongCount,
-        },
-      });
+      if (online) {
+        finishOnlineMatch({
+          room,
+          gameId: 'gyeolhap',
+          winner: w,
+          scoreA: S.score.A,
+          scoreB: S.score.B,
+          names: { ...S.names },
+          extra: { boards: S.boardsTotal, solved: S.solvedCount, wrong: S.wrongCount },
+        });
+      } else {
+        addMatch({
+          gameId: 'gyeolhap',
+          mode: S.mode,
+          winner: w,
+          scoreA: S.score.A,
+          scoreB: S.score.B,
+          names: { ...S.names },
+          meta: {
+            persona: S.persona,
+            personaName: S.mode === 'ai' ? persona().name : '돌려쓰기',
+            boards: S.boardsTotal,
+            solved: S.solvedCount,
+            wrong: S.wrongCount,
+          },
+        });
+      }
     }
 
     const w = S.finalWinner;
@@ -551,13 +592,71 @@ export function mountGyeolHap(root, params, ctx) {
   /* ======================================================================
      렌더
      ====================================================================== */
+  /* ======================================================================
+     온라인 동기화
+     ====================================================================== */
+  function guestSnapshot() {
+    return {
+      screen: S.screen,
+      mode: 'online',
+      board: S.board.map((t) => (t ? { uid: t.uid, shape: t.shape, color: t.color, bg: t.bg } : null)),
+      score: { ...S.score },
+      boardIndex: S.boardIndex,
+      boardsTotal: S.boardsTotal,
+      turn: S.turn,
+      phase: S.phase,
+      busy: false,
+      thinking: false,
+      feed: S.feed.slice(),
+      finalWinner: S.finalWinner,
+      soloSec: S.soloSec,
+      turnSec: S.turnSec,
+      solvedCount: S.solvedCount,
+      gyeolCount: S.gyeolCount,
+      wrongCount: S.wrongCount,
+      target: S.target,
+      names: { ...S.names },
+    };
+  }
+
+  function applySnapshot(snap) {
+    if (!snap || !snap.screen || dead) return;
+    const wasResult = S.screen === 'result';
+    const keep = { selected: S.selected };
+    Object.assign(S, snap);
+    S.selected = keep.selected || [];
+    S.mode = 'online';
+    S.online = true;
+    S.seat = 'B';
+    if (snap.screen === 'play' && snap.boardIndex === 1 && (snap.score.A + snap.score.B) === 0 && wasResult) resetOnlineRecord(S);
+    if (snap.screen === 'result' && !wasResult) {
+      recordOnlineMatchOnce(S, {
+        gameId: 'gyeolhap',
+        winner: snap.finalWinner,
+        scoreA: snap.score.A,
+        scoreB: snap.score.B,
+        names: snap.names,
+        code: room.code,
+      });
+      if (snap.finalWinner === 'B') sfx.win();
+      else if (snap.finalWinner === 'A') sfx.lose();
+      else sfx.draw();
+    }
+    paint();
+  }
+
   function paint() {
     if (dead) return;
+    if (S.screen === 'wait') {
+      renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
+      return;
+    }
     if (S.screen === 'setup') renderSetup();
     else if (S.screen === 'result') renderResult();
     else renderGame();
     syncTimer();
     paintTimer();
+    if (online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -632,10 +731,11 @@ export function mountGyeolHap(root, params, ctx) {
 
       <div class="setup-block">
         <div class="lbl">대전 방식</div>
-        <div class="seg">
+        <div class="seg seg-2x2">
           <button type="button" data-mode="solo" class="${solo ? 'is-active gold' : ''}">1인 타임어택</button>
           <button type="button" data-mode="ai" class="${S.mode === 'ai' ? 'is-active gold' : ''}">AI 대전</button>
           <button type="button" data-mode="local" class="${S.mode === 'local' ? 'is-active gold' : ''}">돌려쓰기</button>
+          <button type="button" data-mode="online" class="">온라인 방</button>
         </div>
       </div>
 
@@ -713,6 +813,11 @@ export function mountGyeolHap(root, params, ctx) {
       const modeEl = e.target.closest('[data-mode]');
       if (modeEl) {
         sfx.tap();
+        if (modeEl.dataset.mode === 'online') {
+          api.close();
+          ctx.go('#/online?game=gyeolhap');
+          return;
+        }
         S.mode = modeEl.dataset.mode;
         api.body.innerHTML = sheetBodyHTML();
         if (S.screen === 'setup') paint();
@@ -803,7 +908,7 @@ export function mountGyeolHap(root, params, ctx) {
     if (S.phase === 'board-end') {
       return `<div class="ip-controls"><div class="feed-empty">보드를 정리하고 있습니다…</div></div>`;
     }
-    const canPlay = isSolo() ? true : (S.mode === 'local' || S.turn === 'A');
+    const canPlay = isSolo() ? true : (S.mode === 'local' || S.turn === seat);
     if (!canPlay) {
       return `<div class="ip-controls"><div class="feed-empty">${S.thinking ? '상대가 고민 중입니다…' : `${esc(nameOf(S.turn))}님의 차례입니다…`}</div></div>`;
     }
@@ -860,6 +965,7 @@ export function mountGyeolHap(root, params, ctx) {
       : `${S.boardIndex}/${S.boardsTotal}판`;
     shell(`
       ${head('결! 합!', sub)}
+      ${onlineBanner(online, online ? (room && room.opponent) : null)}
       ${timerHTML()}
       ${scoreRowHTML()}
       <div class="gh-board">
@@ -927,7 +1033,7 @@ export function mountGyeolHap(root, params, ctx) {
     if (dead || S.screen !== 'play' || S.phase !== 'pick' || S.busy) return false;
     if (isSolo()) return true;
     if (S.thinking) return false;
-    return S.mode === 'local' || S.turn === 'A';
+    return S.mode === 'local' || S.turn === seat;
   }
 
   function onClick(e) {
@@ -949,14 +1055,37 @@ export function mountGyeolHap(root, params, ctx) {
     const actEl = e.target.closest('[data-act]');
     if (!actEl) return;
     const a = actEl.dataset.act;
-    if (a === 'back' || a === 'lobby') { sfx.tap(); ctx.go('#/lobby'); return; }
+    if (a === 'back' || a === 'lobby') {
+      sfx.tap();
+      if (online) { leaveOnline(ctx); return; }
+      ctx.go('#/lobby');
+      return;
+    }
     if (a === 'rules') { sfx.tap(); openRules('gyeolhap'); return; }
-    if (a === 'start') { sfx.tap(); newGame(); return; }
-    if (a === 'options') { sfx.tap(); openSetupSheet(); return; }
-    if (a === 'rematch') { sfx.tap(); newGame(); return; }
-    if (a === 'setup') { sfx.tap(); S.screen = 'setup'; paint(); openSetupSheet(); return; }
+    if (a === 'start') { sfx.tap(); if (online) return; newGame(); return; }
+    if (a === 'options') {
+      sfx.tap();
+      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      openSetupSheet();
+      return;
+    }
+    if (a === 'rematch') {
+      sfx.tap();
+      if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+      newGame();
+      return;
+    }
+    if (a === 'setup') {
+      sfx.tap();
+      if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+      S.screen = 'setup';
+      paint();
+      openSetupSheet();
+      return;
+    }
     if (a === 'restart') {
       sfx.tap();
+      if (online) return;
       if (confirmRestart()) newGame();
       return;
     }
@@ -990,8 +1119,28 @@ export function mountGyeolHap(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
-  paint();
-  if (S.screen === 'setup') openSetupSheet();
+
+  if (online) {
+    const rm = (room && room.meta) || {};
+    S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    if (isHost) {
+      room.onAction((a) => {
+        if (dead || !a) return;
+        if (a.t === 'set') submitSet('B', (a.d && a.d.idx) || []);
+        else if (a.t === 'gyeol') declareGyeol('B');
+        else if (a.t === 'pass') passTurn('B', '패스');
+        else if (a.t === 'rematch') newGame();
+      });
+      newGame();
+    } else {
+      S.screen = 'wait';
+      room.onSnapshot(applySnapshot);
+      paint();
+    }
+  } else {
+    paint();
+    if (S.screen === 'setup') openSetupSheet();
+  }
 
   return {
     destroy() {

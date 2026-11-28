@@ -9,6 +9,9 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner } from '../core/netplay.js';
+import { leaveOnline } from '../views/online.js';
 
 const MAX_ROUNDS = 10;
 const MAX_RAISES = 2;
@@ -38,12 +41,21 @@ function fullDeck() {
 
 export function mountIndianPoker(root, params, ctx) {
   const saved = loadState();
-  const prefs = matchPrefs('indianpoker');
-  const mode = params.get('mode') === 'local' ? 'local' : 'ai';
+  const room = (ctx && ctx.room) || null;
+  const modeParam = params.get('mode');
+  const mode = modeParam === 'local' ? 'local' : (modeParam === 'online' && room ? 'online' : 'ai');
+  const online = mode === 'online';
+  const isHost = online && room.seat === 'A';
+  const seat = online ? room.seat : 'A';
+  const prefs = online
+    ? { ...matchPrefs('indianpoker'), ...settingsOf(room.meta) }
+    : matchPrefs('indianpoker');
 
   const S = {
     screen: 'setup',
     mode,
+    online,
+    seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
     startChips: Number(prefs.chips) || 20,
     endMode: prefs.end === 'chips' ? 'chips' : 'rounds',
@@ -181,13 +193,16 @@ export function mountIndianPoker(root, params, ctx) {
     clearTimers();
     timer.stop();
     closeSetupSheet();
-    setMatchPrefs('indianpoker', { timer: S.timerSec, chips: S.startChips, end: S.endMode });
+    if (!online) setMatchPrefs('indianpoker', { timer: S.timerSec, chips: S.startChips, end: S.endMode });
     if (S.mode === 'ai') setPref('lastPersona', S.persona);
     const st = loadState();
-    S.names = {
-      A: S.mode === 'local' ? st.players.p1 : st.players.me,
-      B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
-    };
+    const rm = (room && room.meta) || {};
+    S.names = online
+      ? { A: rm.hostName || '호스트', B: rm.guestName || '게스트' }
+      : {
+        A: S.mode === 'local' ? st.players.p1 : st.players.me,
+        B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
+      };
     S.stack = { A: S.startChips, B: S.startChips };
     S.round = 1;
     S.drawPile = shuffle(fullDeck());
@@ -247,9 +262,9 @@ export function mountIndianPoker(root, params, ctx) {
       S.busy = false;
       paint();
     } else {
-      S.viewer = 'A';
+      S.viewer = online ? seat : 'A';
       paint();
-      if (first === 'B') aiAct();
+      if (S.mode === 'ai' && first === 'B') aiAct();
     }
   }
 
@@ -267,6 +282,10 @@ export function mountIndianPoker(root, params, ctx) {
   function passTurn() {
     const next = other(S.turn);
     S.turn = next;
+    if (online) {
+      paint();
+      return;
+    }
     if (S.mode === 'ai') {
       if (next === 'B') aiAct();
       else paint();
@@ -301,6 +320,11 @@ export function mountIndianPoker(root, params, ctx) {
 
   function act(p, type, amount = 1) {
     if (S.phase !== 'act' || S.turn !== p || S.busy) return;
+    if (online && !isHost) {
+      if (p !== seat) return;
+      sendAction({ t: 'act', d: { a: type, amt: amount } });
+      return;
+    }
     const tc = toCall(p);
 
     if (type === 'check') {
@@ -425,15 +449,27 @@ export function mountIndianPoker(root, params, ctx) {
     S.screen = 'result';
     const w = S.stack.A > S.stack.B ? 'A' : S.stack.B > S.stack.A ? 'B' : 'draw';
     S.finalWinner = w;
-    addMatch({
-      gameId: 'indianpoker',
-      mode: S.mode,
-      winner: w,
-      scoreA: S.stack.A,
-      scoreB: S.stack.B,
-      names: { ...S.names },
-      meta: { persona: S.persona, personaName: persona().name, rounds: S.round },
-    });
+    if (online) {
+      finishOnlineMatch({
+        room,
+        gameId: 'indianpoker',
+        winner: w,
+        scoreA: S.stack.A,
+        scoreB: S.stack.B,
+        names: { ...S.names },
+        extra: { rounds: S.round },
+      });
+    } else {
+      addMatch({
+        gameId: 'indianpoker',
+        mode: S.mode,
+        winner: w,
+        scoreA: S.stack.A,
+        scoreB: S.stack.B,
+        names: { ...S.names },
+        meta: { persona: S.persona, personaName: persona().name, rounds: S.round },
+      });
+    }
     if (w === 'draw') sfx.draw();
     else if (w === 'A' || S.mode === 'local') sfx.win();
     else sfx.lose();
@@ -502,13 +538,79 @@ export function mountIndianPoker(root, params, ctx) {
   /* ======================================================================
      렌더
      ====================================================================== */
+  /* ======================================================================
+     온라인 동기화
+     ====================================================================== */
+  function guestSnapshot() {
+    const hideMine = !S.reveal && S.phase !== 'round-end' && S.screen === 'play';
+    return {
+      screen: S.screen,
+      mode: 'online',
+      viewer: 'B',
+      round: S.round,
+      stack: { ...S.stack },
+      cards: { A: S.cards.A, B: hideMine ? null : S.cards.B },
+      committed: { ...S.committed },
+      pot: S.pot,
+      bet: S.bet,
+      raises: S.raises,
+      turn: S.turn,
+      lastAction: S.lastAction,
+      phase: S.phase,
+      busy: false,
+      thinking: false,
+      feed: S.feed.slice(),
+      roundResult: S.roundResult,
+      finalWinner: S.finalWinner,
+      reveal: S.reveal,
+      names: { ...S.names },
+      startChips: S.startChips,
+      endMode: S.endMode,
+      timerSec: S.timerSec,
+      pool: S.pool.slice(),
+      drawPile: [],
+      firstTurn: S.firstTurn,
+    };
+  }
+
+  function applySnapshot(snap) {
+    if (!snap || !snap.screen || dead) return;
+    const wasResult = S.screen === 'result';
+    const local = { betAmount: S.betAmount, confirmArmed: S.confirmArmed };
+    Object.assign(S, snap, local);
+    S.viewer = 'B';
+    S.mode = 'online';
+    S.online = true;
+    S.seat = 'B';
+    if (snap.screen === 'play' && snap.round === 1 && snap.phase === 'act' && wasResult) resetOnlineRecord(S);
+    if (snap.screen === 'result' && !wasResult) {
+      recordOnlineMatchOnce(S, {
+        gameId: 'indianpoker',
+        winner: snap.finalWinner,
+        scoreA: snap.stack.A,
+        scoreB: snap.stack.B,
+        names: snap.names,
+        code: room.code,
+      });
+      if (snap.finalWinner === 'B') sfx.win();
+      else if (snap.finalWinner === 'A') sfx.lose();
+      else sfx.draw();
+    }
+    paint();
+  }
+
   function paint() {
     if (dead) return;
+    if (S.screen === 'wait') {
+      renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
+      return;
+    }
     if (S.screen === 'setup') renderSetup();
     else if (S.screen === 'result') renderResult();
     else renderGame();
     syncTimer();
     paintTimer();
+    if (online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -578,9 +680,10 @@ export function mountIndianPoker(root, params, ctx) {
 
       <div class="setup-block">
         <div class="lbl">대전 방식</div>
-        <div class="seg">
+        <div class="seg seg-3">
           <button type="button" data-mode="ai" class="${local ? '' : 'is-active gold'}">AI 대전</button>
-          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">한 기기 돌려쓰기</button>
+          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">돌려쓰기</button>
+          <button type="button" data-mode="online" class="">온라인 방</button>
         </div>
       </div>
 
@@ -657,6 +760,11 @@ export function mountIndianPoker(root, params, ctx) {
       const modeEl = e.target.closest('[data-mode]');
       if (modeEl) {
         sfx.tap();
+        if (modeEl.dataset.mode === 'online') {
+          api.close();
+          ctx.go('#/online?game=indianpoker');
+          return;
+        }
         S.mode = modeEl.dataset.mode === 'local' ? 'local' : 'ai';
         api.body.innerHTML = sheetBodyHTML();
         if (S.screen === 'setup') paint();
@@ -834,6 +942,7 @@ export function mountIndianPoker(root, params, ctx) {
 
     shell(`
       ${head('인디언 포커', `R${S.round}${S.endMode === 'rounds' ? `/${MAX_ROUNDS}` : ''}`)}
+      ${onlineBanner(online, online ? (room && room.opponent) : null)}
       ${timerHTML()}
       <div class="ip-wrap">
         <div class="ip-table">
@@ -919,24 +1028,49 @@ export function mountIndianPoker(root, params, ctx) {
     const actEl = e.target.closest('[data-act]');
     if (actEl) {
       const a = actEl.dataset.act;
-      if (a === 'back' || a === 'lobby') { sfx.tap(); ctx.go('#/lobby'); return; }
+      if (a === 'back' || a === 'lobby') {
+        sfx.tap();
+        if (online) { leaveOnline(ctx); return; }
+        ctx.go('#/lobby');
+        return;
+      }
       if (a === 'rules') { sfx.tap(); openRules('indianpoker'); return; }
       if (a === 'start') {
         sfx.tap();
+        if (online) return;
         newGame();
         return;
       }
-      if (a === 'options') { sfx.tap(); openSetupSheet(); return; }
+      if (a === 'options') {
+        sfx.tap();
+        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        openSetupSheet();
+        return;
+      }
       if (a === 'next-round') {
         sfx.tap();
+        if (online && !isHost) { sendAction({ t: 'next' }); return; }
         if (shouldEnd()) endGame();
         else nextRound();
         return;
       }
-      if (a === 'rematch') { sfx.tap(); newGame(); return; }
-      if (a === 'setup') { sfx.tap(); S.screen = 'setup'; paint(); openSetupSheet(); return; }
+      if (a === 'rematch') {
+        sfx.tap();
+        if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+        newGame();
+        return;
+      }
+      if (a === 'setup') {
+        sfx.tap();
+        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
+        S.screen = 'setup';
+        paint();
+        openSetupSheet();
+        return;
+      }
       if (a === 'restart') {
         sfx.tap();
+        if (online) return;
         if (confirmRestart()) newGame();
         return;
       }
@@ -970,8 +1104,30 @@ export function mountIndianPoker(root, params, ctx) {
   }
 
   root.addEventListener('click', onClick);
-  paint();
-  if (S.screen === 'setup') openSetupSheet();
+
+  if (online) {
+    const rm = (room && room.meta) || {};
+    S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    if (isHost) {
+      room.onAction((a) => {
+        if (dead || !a) return;
+        if (a.t === 'act') act('B', a.d && a.d.a, Number((a.d && a.d.amt) || 1));
+        else if (a.t === 'next') {
+          if (shouldEnd()) endGame();
+          else nextRound();
+        } else if (a.t === 'rematch') newGame();
+      });
+      newGame();
+    } else {
+      S.screen = 'wait';
+      S.viewer = 'B';
+      room.onSnapshot(applySnapshot);
+      paint();
+    }
+  } else {
+    paint();
+    if (S.screen === 'setup') openSetupSheet();
+  }
 
   return {
     destroy() {

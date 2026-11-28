@@ -10,6 +10,9 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner } from '../core/netplay.js';
+import { leaveOnline } from '../views/online.js';
 
 const MATCH_ROUNDS = 9;
 const TIMER_OPTIONS = [0, 15, 30, 60];
@@ -22,12 +25,21 @@ const TUNING = {
 
 export function mountBlackWhite(root, params, ctx) {
   const saved = loadState();
-  const prefs = matchPrefs('blackwhite');
-  const mode = params.get('mode') === 'local' ? 'local' : 'ai';
+  const room = (ctx && ctx.room) || null;
+  const modeParam = params.get('mode');
+  const mode = modeParam === 'local' ? 'local' : (modeParam === 'online' && room ? 'online' : 'ai');
+  const online = mode === 'online';
+  const isHost = online && room.seat === 'A';
+  const seat = online ? room.seat : 'A';
+  const prefs = online
+    ? { ...matchPrefs('blackwhite'), ...settingsOf(room.meta) }
+    : matchPrefs('blackwhite');
 
   const S = {
     screen: 'setup',
     mode,
+    online,
+    seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
     revealOpp: !!prefs.reveal,
     timerSec: Number(prefs.timer) || 0,
@@ -162,13 +174,16 @@ export function mountBlackWhite(root, params, ctx) {
     clearTimers();
     timer.stop();
     closeSetupSheet();
-    setMatchPrefs('blackwhite', { timer: S.timerSec, reveal: S.revealOpp });
+    if (!online) setMatchPrefs('blackwhite', { timer: S.timerSec, reveal: S.revealOpp });
     if (S.mode === 'ai') setPref('lastPersona', S.persona);
     const st = loadState();
-    S.names = {
-      A: S.mode === 'local' ? st.players.p1 : st.players.me,
-      B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
-    };
+    const rm = (room && room.meta) || {};
+    S.names = online
+      ? { A: rm.hostName || '호스트', B: rm.guestName || '게스트' }
+      : {
+        A: S.mode === 'local' ? st.players.p1 : st.players.me,
+        B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
+      };
     S.remaining = { A: [...TILES], B: [...TILES] };
     S.score = { A: 0, B: 0 };
     S.round = 1;
@@ -193,7 +208,7 @@ export function mountBlackWhite(root, params, ctx) {
     S.picks = { A: null, B: null };
     S.phase = 'leader-pick';
     S.lastResult = null;
-    S.viewer = S.mode === 'local' ? S.leader : 'A';
+    S.viewer = online ? seat : (S.mode === 'local' ? S.leader : 'A');
     S.busy = S.mode === 'local';
     S.thinking = false;
     paint();
@@ -236,6 +251,12 @@ export function mountBlackWhite(root, params, ctx) {
     if (dead) return;
     if (S.mode === 'ai' && player !== 'A') return;
     if (!canPickNow(player)) return;
+    if (online && !isHost) {
+      if (player !== seat) return;
+      sfx.place();
+      sendAction({ t: 'pick', d: { tile } });
+      return;
+    }
     if (!place(player, tile)) return;
 
     sfx.place();
@@ -307,7 +328,7 @@ export function mountBlackWhite(root, params, ctx) {
 
     S.lastResult = { winner, leader: l, lt, ft };
     S.phase = 'reveal';
-    S.viewer = S.mode === 'local' ? f : 'A';
+    S.viewer = online ? seat : (S.mode === 'local' ? f : 'A');
     paint();
 
     if (winner === 'D') sfx.draw();
@@ -385,7 +406,7 @@ export function mountBlackWhite(root, params, ctx) {
     S.settle = true;
     const w = S.score.A > S.score.B ? 'A' : S.score.B > S.score.A ? 'B' : 'draw';
     S.finalWinner = w;
-    addMatch({
+    const rec = {
       gameId: 'blackwhite',
       mode: S.mode,
       winner: w,
@@ -399,7 +420,20 @@ export function mountBlackWhite(root, params, ctx) {
         overtime: S.overtime,
         revealOpp: S.revealOpp,
       },
-    });
+    };
+    if (online) {
+      finishOnlineMatch({
+        room,
+        gameId: 'blackwhite',
+        winner: w,
+        scoreA: S.score.A,
+        scoreB: S.score.B,
+        names: { ...S.names },
+        extra: { rounds: S.history.length, overtime: S.overtime },
+      });
+    } else {
+      addMatch(rec);
+    }
     if (w === 'A' || (S.mode === 'local' && w !== 'draw')) sfx.win();
     else if (w === 'draw') sfx.draw();
     else sfx.lose();
@@ -483,13 +517,88 @@ export function mountBlackWhite(root, params, ctx) {
   /* ======================================================================
      렌더
      ====================================================================== */
+  /* ======================================================================
+     온라인 동기화
+     ====================================================================== */
+  function maskTile(t) {
+    if (t == null) return null;
+    return colorOf(t) === 'black' ? 0 : 1;
+  }
+
+  function guestSnapshot() {
+    const reveal = S.revealOpp || S.screen === 'result' || S.phase === 'match-end';
+    return {
+      screen: S.screen,
+      mode: 'online',
+      viewer: 'B',
+      round: S.round,
+      overtime: S.overtime,
+      leader: S.leader,
+      phase: S.phase,
+      score: { ...S.score },
+      picks: {
+        A: S.picks.A == null ? null : (reveal ? S.picks.A : maskTile(S.picks.A)),
+        B: S.picks.B,
+      },
+      remaining: { A: [], B: [...S.remaining.B] },
+      history: S.history.map((h) => ({
+        round: h.round,
+        leader: h.leader,
+        aTile: reveal ? h.aTile : maskTile(h.aTile),
+        bTile: h.bTile,
+        leaderTile: reveal || h.leader === 'B' ? h.leaderTile : maskTile(h.leaderTile),
+        winner: h.winner,
+      })),
+      lastResult: S.lastResult,
+      names: { ...S.names },
+      thinking: false,
+      busy: false,
+      settle: S.settle,
+      forcedEnd: S.forcedEnd,
+      finalWinner: S.finalWinner,
+      revealOpp: false,
+      timerSec: S.timerSec,
+      inferProbs: TILES.map((t) => S.beliefB.hasProbability(t)),
+    };
+  }
+
+  function applySnapshot(snap) {
+    if (!snap || !snap.screen || dead) return;
+    const wasResult = S.screen === 'result';
+    Object.assign(S, snap);
+    S.viewer = 'B';
+    S.mode = 'online';
+    S.online = true;
+    S.seat = 'B';
+    if (snap.screen === 'play' && !(snap.history || []).length) resetOnlineRecord(S);
+    if (snap.screen === 'result' && !wasResult) {
+      recordOnlineMatchOnce(S, {
+        gameId: 'blackwhite',
+        winner: snap.finalWinner,
+        scoreA: snap.score.A,
+        scoreB: snap.score.B,
+        names: snap.names,
+        code: room.code,
+      });
+      if (snap.finalWinner === 'B') sfx.win();
+      else if (snap.finalWinner === 'A') sfx.lose();
+      else sfx.draw();
+    }
+    paint();
+  }
+
   function paint() {
     if (dead) return;
+    if (S.screen === 'wait') {
+      renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
+      return;
+    }
     if (S.screen === 'setup') renderSetup();
     else if (S.screen === 'result') renderResult();
     else renderGame();
     syncTimer();
     paintTimer();
+    if (online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -554,9 +663,10 @@ export function mountBlackWhite(root, params, ctx) {
 
       <div class="setup-block">
         <div class="lbl">대전 방식</div>
-        <div class="seg">
+        <div class="seg seg-3">
           <button type="button" data-mode="ai" class="${local ? '' : 'is-active gold'}">AI 대전</button>
-          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">한 기기 돌려쓰기</button>
+          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">돌려쓰기</button>
+          <button type="button" data-mode="online" class="">온라인 방</button>
         </div>
       </div>
 
@@ -626,6 +736,11 @@ export function mountBlackWhite(root, params, ctx) {
       const modeEl = e.target.closest('[data-mode]');
       if (modeEl) {
         sfx.tap();
+        if (modeEl.dataset.mode === 'online') {
+          api.close();
+          ctx.go('#/online?game=blackwhite');
+          return;
+        }
         S.mode = modeEl.dataset.mode === 'local' ? 'local' : 'ai';
         api.body.innerHTML = sheetBodyHTML();
         if (S.screen === 'setup') paint();
@@ -793,8 +908,12 @@ export function mountBlackWhite(root, params, ctx) {
   }
 
   function inferHTML(v) {
-    const belief = v === 'A' ? S.beliefB : S.beliefA;
-    const probs = TILES.map((t) => belief.hasProbability(t));
+    const probs = (online && !isHost)
+      ? TILES.map((t, i) => (S.inferProbs ? S.inferProbs[i] : 0))
+      : (() => {
+        const belief = v === 'A' ? S.beliefB : S.beliefA;
+        return TILES.map((t) => belief.hasProbability(t));
+      })();
     return `<details class="log-box">
       <summary>추리 노트 · 상대 남은 패<span class="chev">▾</span></summary>
       <div class="infer-wrap">
@@ -816,6 +935,7 @@ export function mountBlackWhite(root, params, ctx) {
 
     shell(`
       ${head('흑과 백', `R${S.round}${S.overtime ? ' · 연장' : ''}`)}
+      ${onlineBanner(online, online ? (room && room.opponent) : null)}
       ${timerHTML()}
       <div class="scoreboard">
         <div class="sb-player ${v === 'A' ? 'is-mine' : 'is-opp'}">
@@ -948,12 +1068,20 @@ export function mountBlackWhite(root, params, ctx) {
   /* ======================================================================
      이벤트
      ====================================================================== */
+  function doNext() {
+    clearTimeout(advanceTimer);
+    if (S.phase === 'match-end') { endMatch(); return; }
+    if (S.history.length >= MATCH_ROUNDS && !S.overtime) { endMatch(); return; }
+    nextRound();
+  }
+
   function onClick(e) {
     const actEl = e.target.closest('[data-act]');
     if (actEl) {
       const act = actEl.dataset.act;
       if (act === 'back' || act === 'lobby') {
         sfx.tap();
+        if (online) { leaveOnline(ctx); return; }
         ctx.go('#/lobby');
         return;
       }
@@ -964,34 +1092,37 @@ export function mountBlackWhite(root, params, ctx) {
       }
       if (act === 'start') {
         sfx.tap();
+        if (online) return;
         beginMatch();
         return;
       }
       if (act === 'options') {
         sfx.tap();
+        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
         openSetupSheet();
         return;
       }
       if (act === 'next-round') {
         sfx.tap();
-        clearTimeout(advanceTimer);
-        if (S.phase === 'match-end') { endMatch(); return; }
-        if (S.history.length >= MATCH_ROUNDS && !S.overtime) { endMatch(); return; }
-        nextRound();
+        if (online && !isHost) { sendAction({ t: 'next' }); return; }
+        doNext();
         return;
       }
       if (act === 'finish-now') {
         sfx.tap();
+        if (online && !isHost) { sendAction({ t: 'finish' }); return; }
         endMatch();
         return;
       }
       if (act === 'rematch') {
         sfx.tap();
+        if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
         beginMatch();
         return;
       }
       if (act === 'setup') {
         sfx.tap();
+        if (online) { toast('경기 설장은 방 대기실에서 바꿀 수 있습니다', 2000); return; }
         S.screen = 'setup';
         paint();
         openSetupSheet();
@@ -1007,8 +1138,28 @@ export function mountBlackWhite(root, params, ctx) {
 
   root.addEventListener('click', onClick);
 
-  paint();
-  if (S.screen === 'setup') openSetupSheet();
+  if (online) {
+    const rm = (room && room.meta) || {};
+    S.names = { A: rm.hostName || '호스트', B: rm.guestName || '게스트' };
+    if (isHost) {
+      room.onAction((a) => {
+        if (dead || !a) return;
+        if (a.t === 'pick') onTilePick('B', Number(a.d && a.d.tile));
+        else if (a.t === 'next') doNext();
+        else if (a.t === 'rematch') beginMatch();
+        else if (a.t === 'finish') endMatch();
+      });
+      beginMatch();
+    } else {
+      S.screen = 'wait';
+      S.viewer = 'B';
+      room.onSnapshot(applySnapshot);
+      paint();
+    }
+  } else {
+    paint();
+    if (S.screen === 'setup') openSetupSheet();
+  }
 
   return {
     destroy() {
