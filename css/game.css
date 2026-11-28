@@ -271,8 +271,8 @@
   border-color: rgba(217, 182, 95, .32);
 }
 .tile.back .q { font-size: 46px; opacity: .95; }
-.tile.used { opacity: .22; filter: saturate(.15); }
-.tile.dim { opacity: .45; }
+.tile.used { opacity: .3; filter: saturate(.2); }
+.tile.dim { opacity: .55; }
 
 .tile .t-num { font-size: 40px; letter-spacing: -.02em; }
 .tile .t-corn {
