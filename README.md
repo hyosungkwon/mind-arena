@@ -63,6 +63,11 @@ python -m http.server 5173
 # http://localhost:5173
 ```
 
+### 모바일 뷰 미리보기
+`dev/preview.html`은 앱을 390×844 아이프레임에 띄워 폰 화면 그대로 확인하는 페이지입니다.
+- https://hyosungkwon.github.io/mind-arena/dev/preview.html
+- 특정 화면: `dev/preview.html?h=%23/game/blackwhite%3Fmode%3Dai` (`h` = 앱 해시)
+
 ## 배포
 
 `main` 브랜치 루트가 그대로 GitHub Pages로 배포됩니다. 빌드 단계는 없습니다.
