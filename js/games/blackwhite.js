@@ -4,13 +4,15 @@
    ========================================================================== */
 
 import { TILES, colorOf, COLOR_KO, TileBelief } from '../core/belief.js';
-import { loadState, addMatch, setPref } from '../core/store.js';
-import { esc, sleep, toast, showCurtain, icons } from '../core/ui.js';
+import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
+import { esc, sleep, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 
 const MATCH_ROUNDS = 9;
+const TIMER_OPTIONS = [0, 15, 30, 60];
 
 const TUNING = {
   cautious: { cost: 0.44, noise: 0.05, bluff: 0 },
@@ -20,13 +22,15 @@ const TUNING = {
 
 export function mountBlackWhite(root, params, ctx) {
   const saved = loadState();
+  const prefs = matchPrefs('blackwhite');
   const mode = params.get('mode') === 'local' ? 'local' : 'ai';
 
   const S = {
     screen: 'setup',
     mode,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
-    revealOpp: false,
+    revealOpp: !!prefs.reveal,
+    timerSec: Number(prefs.timer) || 0,
     names: { A: '', B: '' },
     remaining: { A: [], B: [] },
     score: { A: 0, B: 0 },
@@ -47,6 +51,7 @@ export function mountBlackWhite(root, params, ctx) {
 
   let dead = false;
   let advanceTimer = 0;
+  let setupApi = null;
 
   const other = (p) => (p === 'A' ? 'B' : 'A');
   const nameOf = (p) => S.names[p] || (p === 'A' ? 'P1' : 'P2');
@@ -68,10 +73,97 @@ export function mountBlackWhite(root, params, ctx) {
   }
 
   /* ======================================================================
+     매 턴 제한시간
+     ====================================================================== */
+  const timer = createTurnTimer({
+    onTick: () => paintTimer(),
+    onTimeout: () => onTurnTimeout(),
+  });
+
+  function needsHumanNow() {
+    if (dead || S.screen !== 'play') return false;
+    if (!(S.timerSec > 0)) return false;
+    return canPickNow(S.viewer);
+  }
+
+  /* 상태에 맞춰 타이머를 켜고 끈다 (이미 돌고 있으면 건드리지 않는다) */
+  function syncTimer() {
+    if (dead) return;
+    if (timer.paused) return;
+    if (needsHumanNow()) {
+      if (!timer.running) timer.start(S.timerSec);
+    } else if (timer.running) {
+      timer.stop();
+    }
+  }
+
+  function timerCap() {
+    if (S.phase === 'reveal') return '결과 확인';
+    if (S.phase === 'round-end' || S.phase === 'match-end') return '라운드 종료';
+    if (S.thinking) return '상대 사고 중';
+    if (canPickNow(S.viewer)) return S.mode === 'local' ? `${nameOf(S.viewer)} 선택` : '타일 선택';
+    return '대기';
+  }
+
+  function timerHTML() {
+    if (dead || S.screen !== 'play' || !(S.timerSec > 0)) return '';
+    return `<div class="turn-timer" data-tt>
+      <span class="tt-ico" aria-hidden="true">⏱</span>
+      <span class="tt-val"><b data-tt-sec>${S.timerSec}</b><i>초</i></span>
+      <span class="tt-track"><span class="tt-fill" data-tt-fill></span></span>
+      <span class="tt-cap">${esc(timerCap())}</span>
+    </div>`;
+  }
+
+  /* 카운트다운은 DOM만 갱신한다 (화면 전체 다시 그리지 않음) */
+  function paintTimer() {
+    if (dead) return;
+    const host = root.querySelector('[data-tt]');
+    if (!host) return;
+    const snap = timer.snapshot();
+    const active = snap.running || snap.paused;
+    const totalMs = snap.total || S.timerSec * 1000;
+    const left = active ? snap.left : totalMs;
+    const pct = active ? Math.max(0, Math.min(1, left / (totalMs || 1))) : 1;
+    host.classList.toggle('is-idle', !active);
+    host.classList.toggle('warn', active && left <= 10000 && left > 5000);
+    host.classList.toggle('danger', active && left <= 5000);
+    const secEl = host.querySelector('[data-tt-sec]');
+    if (secEl) secEl.textContent = String(secLeft(left));
+    const fill = host.querySelector('[data-tt-fill]');
+    if (fill) fill.style.width = `${(pct * 100).toFixed(1)}%`;
+  }
+
+  function onTurnTimeout() {
+    if (dead || !canPickNow(S.viewer)) {
+      syncTimer();
+      return;
+    }
+    const hand = S.remaining[S.viewer];
+    if (!hand.length) return;
+    const tile = hand[Math.floor(Math.random() * hand.length)];
+    toast('시간 초과 · 자동 제출', 2200);
+    sfx.tap();
+    onTilePick(S.viewer, tile);
+  }
+
+  /* 규칙서·설정 모달을 읽는 동안은 제한시간을 멈춘다 */
+  function onModalEvent(e) {
+    if (dead) return;
+    if (e.detail && e.detail.open) timer.pause();
+    else timer.resume();
+  }
+  window.addEventListener('ma:modal', onModalEvent);
+
+  /* ======================================================================
      매치 생명주기
      ====================================================================== */
   function beginMatch() {
     clearTimers();
+    timer.stop();
+    closeSetupSheet();
+    setMatchPrefs('blackwhite', { timer: S.timerSec, reveal: S.revealOpp });
+    if (S.mode === 'ai') setPref('lastPersona', S.persona);
     const st = loadState();
     S.names = {
       A: S.mode === 'local' ? st.players.p1 : st.players.me,
@@ -102,7 +194,7 @@ export function mountBlackWhite(root, params, ctx) {
     S.phase = 'leader-pick';
     S.lastResult = null;
     S.viewer = S.mode === 'local' ? S.leader : 'A';
-    S.busy = false;
+    S.busy = S.mode === 'local';
     S.thinking = false;
     paint();
 
@@ -114,6 +206,7 @@ export function mountBlackWhite(root, params, ctx) {
         hint: '화면을 터치해 패를 확인하세요',
       });
       if (dead) return;
+      S.busy = false;
       paint();
     }
     if (S.mode === 'ai' && S.leader === 'B') {
@@ -395,6 +488,8 @@ export function mountBlackWhite(root, params, ctx) {
     if (S.screen === 'setup') renderSetup();
     else if (S.screen === 'result') renderResult();
     else renderGame();
+    syncTimer();
+    paintTimer();
   }
 
   function shell(inner) {
@@ -413,9 +508,18 @@ export function mountBlackWhite(root, params, ctx) {
   }
 
   /* ---------- 설정 화면 ---------- */
-  function renderSetup() {
+  function setupRows() {
     const st = loadState();
     const local = S.mode === 'local';
+    return [
+      ['대전 방식', local ? '한 기기 돌려쓰기' : `AI 대전 · ${persona().name}`],
+      ['매 턴 제한시간', S.timerSec > 0 ? `${S.timerSec}초` : '무제한'],
+      ['상대 숫자 공개', S.revealOpp ? '매 라운드 공개' : '끝까지 비공개'],
+      ['플레이어', local ? `${st.players.p1} · ${st.players.p2}` : `${st.players.me} vs AI · ${persona().name}`],
+    ];
+  }
+
+  function renderSetup() {
     shell(`
       ${head('흑과 백', '9라운드 · 2인')}
       <div class="setup">
@@ -425,52 +529,144 @@ export function mountBlackWhite(root, params, ctx) {
           <p>0~8 타일 9장. 상대 숫자는 끝까지 보이지 않습니다.<br>색과 승패만으로 남은 패를 읽어내세요.</p>
         </div>
 
-        <div class="setup-block">
-          <div class="lbl">대전 방식</div>
-          <div class="seg" data-seg="mode">
-            <button type="button" data-mode="ai" class="${local ? '' : 'is-active gold'}">AI 대전</button>
-            <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">한 기기 돌려쓰기</button>
-          </div>
+        <div class="ms-card" data-act="options" role="button" tabindex="0">
+          <div class="ms-card-head"><span>경기 설정</span><span class="ms-edit">변경 ›</span></div>
+          ${setupRows().map(([k, v]) => `<div class="ms-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}
         </div>
 
-        <div class="setup-block ${local ? 'hide' : ''}" data-block="persona">
-          <div class="lbl">AI 성향</div>
-          <div class="persona-grid">
-            ${PERSONAS.map((p) => `
-              <button class="persona ${p.id === S.persona ? 'is-active' : ''}" data-persona="${p.id}" type="button">
-                <span class="p-ico">${p.icon}</span>
-                <span class="p-name">${esc(p.name)}</span>
-                <span class="p-desc">${esc(p.desc)}</span>
-              </button>`).join('')}
-          </div>
-        </div>
-
-        <div class="setup-block">
-          <div class="lbl">플레이어</div>
-          <div class="setup-note">
-            ${local
-              ? `<b>${esc(st.players.p1)}</b> · <b>${esc(st.players.p2)}</b> — 한 기기를 번갈아 사용합니다. 차례마다 커튼이 뜹니다.`
-              : `<b>${esc(st.players.me)}</b> vs <b>AI · ${esc(persona().name)}</b>`}
-            <br>이름은 <b>전적</b> 화면에서 바꿀 수 있습니다.
-          </div>
-        </div>
-
-        <div class="setup-block">
-          <div class="lbl">상대 숫자 공개</div>
-          <div class="seg" data-seg="reveal">
-            <button type="button" data-reveal="off" class="${S.revealOpp ? '' : 'is-active'}">비공개 (원작)</button>
-            <button type="button" data-reveal="on" class="${S.revealOpp ? 'is-active' : ''}">라운드마다 공개</button>
-          </div>
-          <div style="margin-top:8px;font-size:12.5px;color:var(--ink-dim);line-height:1.6">
-            원작 규칙은 경기 종료까지 상대 숫자를 숨깁니다. 처음이라면 &lsquo;라운드마다 공개&rsquo;가 이해하기 쉽습니다.
-          </div>
-        </div>
-
-        <button class="btn btn-gold btn-lg btn-block" data-act="start" type="button">대전 시작</button>
+        <button class="btn btn-gold btn-lg btn-block" data-act="start" type="button">바로 시작</button>
         <div style="height:6px"></div>
         <button class="btn btn-ghost btn-block" data-act="rules" type="button">${icons.book} 규칙 자세히 보기</button>
       </div>
     `);
+  }
+
+  /* ---------- 경기 설정 시트 ---------- */
+  function sheetBodyHTML() {
+    const local = S.mode === 'local';
+    const st = loadState();
+    const p = matchPrefs('blackwhite');
+    return `
+      <div class="ms-quick-note">
+        지난 경기 설정 — <b>${p.timer > 0 ? `${p.timer}초` : '무제한'}</b> ·
+        <b>${p.reveal ? '매 라운드 공개' : '끝까지 비공개'}</b>
+      </div>
+
+      <div class="setup-block">
+        <div class="lbl">대전 방식</div>
+        <div class="seg">
+          <button type="button" data-mode="ai" class="${local ? '' : 'is-active gold'}">AI 대전</button>
+          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">한 기기 돌려쓰기</button>
+        </div>
+      </div>
+
+      <div class="setup-block ${local ? 'hide' : ''}">
+        <div class="lbl">AI 성향</div>
+        <div class="persona-grid">
+          ${PERSONAS.map((p2) => `
+            <button class="persona ${p2.id === S.persona ? 'is-active' : ''}" data-persona="${p2.id}" type="button">
+              <span class="p-ico">${p2.icon}</span>
+              <span class="p-name">${esc(p2.name)}</span>
+              <span class="p-desc">${esc(p2.desc)}</span>
+            </button>`).join('')}
+        </div>
+      </div>
+
+      <div class="setup-block">
+        <div class="lbl">매 턴 제한시간</div>
+        <div class="seg seg-4">
+          ${TIMER_OPTIONS.map((t) => `<button type="button" data-timer="${t}" class="${S.timerSec === t ? 'is-active gold' : ''}">${t > 0 ? `${t}초` : '무제한'}</button>`).join('')}
+        </div>
+        <p class="seg-note">차례가 오면 카운트다운이 시작됩니다. 시간이 끝나면 남은 타일에서 자동으로 한 장 냅니다. 돌려쓰기는 상대에게 건네는 커튼을 넘긴 뒤에 시작합니다.</p>
+      </div>
+
+      <div class="setup-block">
+        <div class="lbl">상대 숫자 공개</div>
+        <div class="seg">
+          <button type="button" data-reveal="off" class="${S.revealOpp ? '' : 'is-active gold'}">끝까지 비공개 (원작)</button>
+          <button type="button" data-reveal="on" class="${S.revealOpp ? 'is-active gold' : ''}">매 라운드 공개 (연습)</button>
+        </div>
+        <p class="seg-note">원작 규칙은 경기 종료까지 상대 숫자를 숨깁니다. 처음이라면 &lsquo;매 라운드 공개&rsquo;가 이해하기 쉽습니다.</p>
+      </div>
+
+      <div class="setup-block">
+        <div class="lbl">플레이어</div>
+        <div class="setup-note">
+          ${local
+            ? `<b>${esc(st.players.p1)}</b> · <b>${esc(st.players.p2)}</b> — 한 기기를 번갈아 사용합니다. 차례마다 커튼이 뜹니다.`
+            : `<b>${esc(st.players.me)}</b> vs <b>AI · ${esc(persona().name)}</b>`}
+          <br>이름은 상단 ⚙ 설정에서 바꿀 수 있습니다.
+        </div>
+      </div>`;
+  }
+
+  function closeSetupSheet() {
+    const api = setupApi;
+    setupApi = null;
+    if (api) api.close();
+  }
+
+  function openSetupSheet() {
+    if (setupApi || dead) return;
+    const api = openModal({
+      kicker: 'MATCH SETUP',
+      title: '흑과 백 · 경기 설정',
+      className: 'setup-sheet',
+      body: sheetBodyHTML(),
+      foot: `<button class="btn btn-ghost" data-sheet="quick" type="button">바로 시작</button>
+             <button class="btn btn-gold" data-sheet="start" type="button">대전 시작</button>`,
+    });
+    setupApi = api;
+    api.setOnClose(() => {
+      if (setupApi === api) setupApi = null;
+      if (!dead && S.screen === 'setup') paint();
+    });
+
+    api.body.addEventListener('click', (e) => {
+      const modeEl = e.target.closest('[data-mode]');
+      if (modeEl) {
+        sfx.tap();
+        S.mode = modeEl.dataset.mode === 'local' ? 'local' : 'ai';
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+        return;
+      }
+      const pEl = e.target.closest('[data-persona]');
+      if (pEl) {
+        sfx.tap();
+        S.persona = pEl.dataset.persona;
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+        return;
+      }
+      const tEl = e.target.closest('[data-timer]');
+      if (tEl) {
+        sfx.tap();
+        S.timerSec = Number(tEl.dataset.timer) || 0;
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+        return;
+      }
+      const rEl = e.target.closest('[data-reveal]');
+      if (rEl) {
+        sfx.tap();
+        S.revealOpp = rEl.dataset.reveal === 'on';
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+      }
+    });
+
+    api.foot.querySelector('[data-sheet="quick"]').addEventListener('click', () => {
+      sfx.tap();
+      const p = matchPrefs('blackwhite');
+      S.timerSec = Number(p.timer) || 0;
+      S.revealOpp = !!p.reveal;
+      beginMatch();
+    });
+    api.foot.querySelector('[data-sheet="start"]').addEventListener('click', () => {
+      sfx.tap();
+      beginMatch();
+    });
   }
 
   /* ---------- 게임 화면 ---------- */
@@ -480,15 +676,22 @@ export function mountBlackWhite(root, params, ctx) {
     const isMe = p === v;
     const isLeader = S.leader === p;
     const showNumber = isMe || S.revealOpp || S.screen === 'result';
+    const col = colorOf(tile);
     if (showNumber) {
-      return `<div class="slot"><div class="tile ${colorOf(tile)} flip">
-        <span class="t-corn">${COLOR_KO[colorOf(tile)]}</span>
+      return `<div class="slot"><div class="tile ${col} flip">
+        <span class="t-corn">${COLOR_KO[col]}</span>
         <span class="t-num">${tile}</span>
       </div></div>`;
     }
-    const knownColor = isLeader ? COLOR_KO[colorOf(tile)] : '';
+    /* 선공 타일은 색만 공개 — 카드 전체를 흑/백 테마로 보여준다 */
+    if (isLeader) {
+      return `<div class="slot is-${col}"><div class="tile facedown ${col} flip">
+        <span class="fc-pill">${COLOR_KO[col]}</span>
+        <span class="q">?</span>
+        <span class="fc-cap">숫자 비공개</span>
+      </div></div>`;
+    }
     return `<div class="slot"><div class="tile back flip">
-      <span class="t-corn" style="color:rgba(217,182,95,.85)">${knownColor}</span>
       <span class="q">?</span>
     </div></div>`;
   }
@@ -613,6 +816,7 @@ export function mountBlackWhite(root, params, ctx) {
 
     shell(`
       ${head('흑과 백', `R${S.round}${S.overtime ? ' · 연장' : ''}`)}
+      ${timerHTML()}
       <div class="scoreboard">
         <div class="sb-player ${v === 'A' ? 'is-mine' : 'is-opp'}">
           <div class="sb-name">${esc(nameOf('A'))}${S.leader === 'A' ? '<span class="sb-leader">선</span>' : ''}</div>
@@ -760,8 +964,12 @@ export function mountBlackWhite(root, params, ctx) {
       }
       if (act === 'start') {
         sfx.tap();
-        if (S.mode === 'ai') setPref('lastPersona', S.persona);
         beginMatch();
+        return;
+      }
+      if (act === 'options') {
+        sfx.tap();
+        openSetupSheet();
         return;
       }
       if (act === 'next-round') {
@@ -786,31 +994,11 @@ export function mountBlackWhite(root, params, ctx) {
         sfx.tap();
         S.screen = 'setup';
         paint();
+        openSetupSheet();
         return;
       }
     }
 
-    const modeEl = e.target.closest('[data-mode]');
-    if (modeEl) {
-      sfx.tap();
-      S.mode = modeEl.dataset.mode;
-      paint();
-      return;
-    }
-    const pEl = e.target.closest('[data-persona]');
-    if (pEl) {
-      sfx.tap();
-      S.persona = pEl.dataset.persona;
-      paint();
-      return;
-    }
-    const rEl = e.target.closest('[data-reveal]');
-    if (rEl) {
-      sfx.tap();
-      S.revealOpp = rEl.dataset.reveal === 'on';
-      paint();
-      return;
-    }
     const tileEl = e.target.closest('[data-tile]');
     if (tileEl && !tileEl.disabled) {
       onTilePick(S.viewer, Number(tileEl.dataset.tile));
@@ -820,11 +1008,15 @@ export function mountBlackWhite(root, params, ctx) {
   root.addEventListener('click', onClick);
 
   paint();
+  if (S.screen === 'setup') openSetupSheet();
 
   return {
     destroy() {
       dead = true;
       clearTimers();
+      timer.destroy();
+      window.removeEventListener('ma:modal', onModalEvent);
+      closeSetupSheet();
       root.removeEventListener('click', onClick);
     },
   };

@@ -16,6 +16,7 @@ export const DEFAULT_STATE = {
     sound: true,
     lastGame: 'blackwhite',
     lastPersona: 'cautious',
+    match: {},
   },
 };
 
@@ -116,6 +117,27 @@ export function setPlayers(players) {
 export function setPref(key, value) {
   return update((state) => {
     state.prefs = { ...state.prefs, [key]: value };
+    return state;
+  });
+}
+
+/* ---------- 경기 설정(게임별로 기억) ---------- */
+export const MATCH_DEFAULTS = {
+  blackwhite: { timer: 30, reveal: false },
+  indianpoker: { timer: 30, chips: 20, end: 'rounds' },
+};
+
+export function matchPrefs(gameId) {
+  const state = loadState();
+  const all = (state.prefs && state.prefs.match) || {};
+  return { ...(MATCH_DEFAULTS[gameId] || {}), ...(all[gameId] || {}) };
+}
+
+export function setMatchPrefs(gameId, patch) {
+  return update((state) => {
+    const all = { ...((state.prefs && state.prefs.match) || {}) };
+    all[gameId] = { ...(MATCH_DEFAULTS[gameId] || {}), ...(all[gameId] || {}), ...patch };
+    state.prefs = { ...state.prefs, match: all };
     return state;
   });
 }

@@ -3,15 +3,17 @@
    1~10 두 벌 · 내 카드는 못 보고 상대 카드만 보는 베팅 심리전
    ========================================================================== */
 
-import { loadState, addMatch, setPref } from '../core/store.js';
-import { esc, sleep, toast, showCurtain, icons } from '../core/ui.js';
+import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
+import { esc, sleep, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 
-const START_CHIPS = 20;
 const MAX_ROUNDS = 10;
 const MAX_RAISES = 2;
+const TIMER_OPTIONS = [0, 15, 30, 60];
+const CHIP_OPTIONS = [10, 20, 30];
 
 const TUNING = {
   cautious: { betThresh: 0.74, margin: 0.17, bluff: 0.05, aggro: 0.0 },
@@ -36,14 +38,18 @@ function fullDeck() {
 
 export function mountIndianPoker(root, params, ctx) {
   const saved = loadState();
+  const prefs = matchPrefs('indianpoker');
   const mode = params.get('mode') === 'local' ? 'local' : 'ai';
 
   const S = {
     screen: 'setup',
     mode,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
+    startChips: Number(prefs.chips) || 20,
+    endMode: prefs.end === 'chips' ? 'chips' : 'rounds',
+    timerSec: Number(prefs.timer) || 0,
     names: { A: '', B: '' },
-    stack: { A: START_CHIPS, B: START_CHIPS },
+    stack: { A: Number(prefs.chips) || 20, B: Number(prefs.chips) || 20 },
     round: 1,
     drawPile: [],
     pool: [],
@@ -67,6 +73,7 @@ export function mountIndianPoker(root, params, ctx) {
   };
 
   let dead = false;
+  let setupApi = null;
   const timers = new Set();
 
   const other = (p) => (p === 'A' ? 'B' : 'A');
@@ -86,16 +93,102 @@ export function mountIndianPoker(root, params, ctx) {
   }
 
   /* ======================================================================
+     매 턴 제한시간
+     ====================================================================== */
+  const timer = createTurnTimer({
+    onTick: () => paintTimer(),
+    onTimeout: () => onTurnTimeout(),
+  });
+
+  function needsHumanNow() {
+    if (dead || S.screen !== 'play') return false;
+    if (!(S.timerSec > 0)) return false;
+    return canActNow(S.viewer) && !S.roundResult;
+  }
+
+  function syncTimer() {
+    if (dead) return;
+    if (timer.paused) return;
+    if (needsHumanNow()) {
+      if (!timer.running) timer.start(S.timerSec);
+    } else if (timer.running) {
+      timer.stop();
+    }
+  }
+
+  function timerCap() {
+    if (S.roundResult) return '라운드 종료';
+    if (S.thinking) return '상대 사고 중';
+    if (canActNow(S.viewer)) return S.mode === 'local' ? `${nameOf(S.viewer)} 베팅` : '베팅 차례';
+    return '대기';
+  }
+
+  function timerHTML() {
+    if (dead || S.screen !== 'play' || !(S.timerSec > 0)) return '';
+    return `<div class="turn-timer" data-tt>
+      <span class="tt-ico" aria-hidden="true">⏱</span>
+      <span class="tt-val"><b data-tt-sec>${S.timerSec}</b><i>초</i></span>
+      <span class="tt-track"><span class="tt-fill" data-tt-fill></span></span>
+      <span class="tt-cap">${esc(timerCap())}</span>
+    </div>`;
+  }
+
+  function paintTimer() {
+    if (dead) return;
+    const host = root.querySelector('[data-tt]');
+    if (!host) return;
+    const snap = timer.snapshot();
+    const active = snap.running || snap.paused;
+    const totalMs = snap.total || S.timerSec * 1000;
+    const left = active ? snap.left : totalMs;
+    const pct = active ? Math.max(0, Math.min(1, left / (totalMs || 1))) : 1;
+    host.classList.toggle('is-idle', !active);
+    host.classList.toggle('warn', active && left <= 10000 && left > 5000);
+    host.classList.toggle('danger', active && left <= 5000);
+    const secEl = host.querySelector('[data-tt-sec]');
+    if (secEl) secEl.textContent = String(secLeft(left));
+    const fill = host.querySelector('[data-tt-fill]');
+    if (fill) fill.style.width = `${(pct * 100).toFixed(1)}%`;
+  }
+
+  function onTurnTimeout() {
+    if (dead || !needsHumanNow()) {
+      syncTimer();
+      return;
+    }
+    const p = S.viewer;
+    const tc = toCall(p);
+    if (tc === 0) {
+      toast('시간 초과 · 자동 체크', 2200);
+      act(p, 'check');
+    } else {
+      toast('시간 초과 · 자동 다이', 2200);
+      act(p, 'fold');
+    }
+  }
+
+  function onModalEvent(e) {
+    if (dead) return;
+    if (e.detail && e.detail.open) timer.pause();
+    else timer.resume();
+  }
+  window.addEventListener('ma:modal', onModalEvent);
+
+  /* ======================================================================
      게임 진행
      ====================================================================== */
   function newGame() {
     clearTimers();
+    timer.stop();
+    closeSetupSheet();
+    setMatchPrefs('indianpoker', { timer: S.timerSec, chips: S.startChips, end: S.endMode });
+    if (S.mode === 'ai') setPref('lastPersona', S.persona);
     const st = loadState();
     S.names = {
       A: S.mode === 'local' ? st.players.p1 : st.players.me,
       B: S.mode === 'local' ? st.players.p2 : `AI · ${persona().name}`,
     };
-    S.stack = { A: START_CHIPS, B: START_CHIPS };
+    S.stack = { A: S.startChips, B: S.startChips };
     S.round = 1;
     S.drawPile = shuffle(fullDeck());
     S.pool = fullDeck();
@@ -105,8 +198,14 @@ export function mountIndianPoker(root, params, ctx) {
     S.roundResult = null;
     S.reveal = false;
     S.firstTurn = Math.random() < 0.5 ? 'A' : 'B';
-    feed(`경기 시작 — 각 ${START_CHIPS}칩`, 'hl');
+    feed(`경기 시작 — 각 ${S.startChips}칩 · ${S.endMode === 'rounds' ? `최대 ${MAX_ROUNDS}라운드` : '칩 소진까지'}`, 'hl');
     dealRound();
+  }
+
+  function shouldEnd() {
+    if (S.stack.A <= 0 || S.stack.B <= 0) return true;
+    if (S.endMode === 'rounds' && S.round >= MAX_ROUNDS) return true;
+    return false;
   }
 
   function feed(text, cls = '') {
@@ -312,7 +411,7 @@ export function mountIndianPoker(root, params, ctx) {
   }
 
   function nextRound() {
-    if (S.stack.A <= 0 || S.stack.B <= 0 || S.round >= MAX_ROUNDS) {
+    if (shouldEnd()) {
       endGame();
       return;
     }
@@ -408,6 +507,8 @@ export function mountIndianPoker(root, params, ctx) {
     if (S.screen === 'setup') renderSetup();
     else if (S.screen === 'result') renderResult();
     else renderGame();
+    syncTimer();
+    paintTimer();
   }
 
   function shell(inner) {
@@ -426,11 +527,21 @@ export function mountIndianPoker(root, params, ctx) {
   }
 
   /* ---------- 설정 ---------- */
-  function renderSetup() {
+  function setupRows() {
     const st = loadState();
     const local = S.mode === 'local';
+    return [
+      ['대전 방식', local ? '한 기기 돌려쓰기' : `AI 대전 · ${persona().name}`],
+      ['매 턴 제한시간', S.timerSec > 0 ? `${S.timerSec}초` : '무제한'],
+      ['시작 칩', `각 ${S.startChips}칩`],
+      ['종료 조건', S.endMode === 'rounds' ? `${MAX_ROUNDS}라운드` : '칩 소진까지'],
+      ['플레이어', local ? `${st.players.p1} · ${st.players.p2}` : `${st.players.me} vs AI · ${persona().name}`],
+    ];
+  }
+
+  function renderSetup() {
     shell(`
-      ${head('인디언 포커', '20칩 · 10라운드')}
+      ${head('인디언 포커', `${S.startChips}칩 · ${S.endMode === 'rounds' ? `${MAX_ROUNDS}라운드` : '칩 소진까지'}`)}
       <div class="setup">
         <div class="setup-hero">
           <span class="eyebrow">MATCH SETUP</span>
@@ -438,45 +549,164 @@ export function mountIndianPoker(root, params, ctx) {
           <p>내 카드는 보이지 않고 <b>상대 카드만</b> 보입니다.<br>베팅으로 상대를 흔들고, 팟을 가져가세요.</p>
         </div>
 
-        <div class="setup-block">
-          <div class="lbl">대전 방식</div>
-          <div class="seg" data-seg="mode">
-            <button type="button" data-mode="ai" class="${local ? '' : 'is-active gold'}">AI 대전</button>
-            <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">한 기기 돌려쓰기</button>
-          </div>
-        </div>
-
-        <div class="setup-block ${local ? 'hide' : ''}">
-          <div class="lbl">AI 성향</div>
-          <div class="persona-grid">
-            ${PERSONAS.map((p) => `
-              <button class="persona ${p.id === S.persona ? 'is-active' : ''}" data-persona="${p.id}" type="button">
-                <span class="p-ico">${p.icon}</span>
-                <span class="p-name">${esc(p.name)}</span>
-                <span class="p-desc">${esc(p.desc)}</span>
-              </button>`).join('')}
-          </div>
-        </div>
-
-        <div class="setup-block">
-          <div class="lbl">플레이어</div>
-          <div class="setup-note">
-            ${local
-              ? `<b>${esc(st.players.p1)}</b> · <b>${esc(st.players.p2)}</b> — 차례마다 커튼이 뜹니다. 내 카드는 커튼을 넘긴 뒤에도 보이지 않습니다.`
-              : `<b>${esc(st.players.me)}</b> vs <b>AI · ${esc(persona().name)}</b>`}
-            <br>시작 칩 20개 · 앤티 1개 · 라운드마다 베팅 순서가 바뀝니다.
-          </div>
+        <div class="ms-card" data-act="options" role="button" tabindex="0">
+          <div class="ms-card-head"><span>경기 설정</span><span class="ms-edit">변경 ›</span></div>
+          ${setupRows().map(([k, v]) => `<div class="ms-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}
         </div>
 
         <div class="setup-note" style="margin-bottom:14px">
           <b>10 페널티</b> — 10을 들고 다이하면 추가로 10칩을 상대에게 줍니다.
         </div>
 
-        <button class="btn btn-gold btn-lg btn-block" data-act="start" type="button">대전 시작</button>
+        <button class="btn btn-gold btn-lg btn-block" data-act="start" type="button">바로 시작</button>
         <div style="height:6px"></div>
         <button class="btn btn-ghost btn-block" data-act="rules" type="button">${icons.book} 규칙 자세히 보기</button>
       </div>
     `);
+  }
+
+  /* ---------- 경기 설정 시트 ---------- */
+  function sheetBodyHTML() {
+    const local = S.mode === 'local';
+    const st = loadState();
+    const p = matchPrefs('indianpoker');
+    return `
+      <div class="ms-quick-note">
+        지난 경기 설정 — <b>${p.timer > 0 ? `${p.timer}초` : '무제한'}</b> ·
+        <b>${p.chips}칩</b> · <b>${p.end === 'chips' ? '칩 소진까지' : `${MAX_ROUNDS}라운드`}</b>
+      </div>
+
+      <div class="setup-block">
+        <div class="lbl">대전 방식</div>
+        <div class="seg">
+          <button type="button" data-mode="ai" class="${local ? '' : 'is-active gold'}">AI 대전</button>
+          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">한 기기 돌려쓰기</button>
+        </div>
+      </div>
+
+      <div class="setup-block ${local ? 'hide' : ''}">
+        <div class="lbl">AI 성향</div>
+        <div class="persona-grid">
+          ${PERSONAS.map((p2) => `
+            <button class="persona ${p2.id === S.persona ? 'is-active' : ''}" data-persona="${p2.id}" type="button">
+              <span class="p-ico">${p2.icon}</span>
+              <span class="p-name">${esc(p2.name)}</span>
+              <span class="p-desc">${esc(p2.desc)}</span>
+            </button>`).join('')}
+        </div>
+      </div>
+
+      <div class="setup-block">
+        <div class="lbl">매 턴 제한시간</div>
+        <div class="seg seg-4">
+          ${TIMER_OPTIONS.map((t) => `<button type="button" data-timer="${t}" class="${S.timerSec === t ? 'is-active gold' : ''}">${t > 0 ? `${t}초` : '무제한'}</button>`).join('')}
+        </div>
+        <p class="seg-note">베팅 차례가 오면 카운트다운이 시작됩니다. 시간이 끝나면 체크할 수 있으면 자동 체크, 콜할 금액이 있으면 자동 다이입니다. 돌려쓰기는 커튼을 넘긴 뒤에 시작합니다.</p>
+      </div>
+
+      <div class="setup-block">
+        <div class="lbl">시작 칩</div>
+        <div class="seg seg-3">
+          ${CHIP_OPTIONS.map((c) => `<button type="button" data-chips="${c}" class="${S.startChips === c ? 'is-active gold' : ''}">${c}칩</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="setup-block">
+        <div class="lbl">종료 조건</div>
+        <div class="seg">
+          <button type="button" data-end="rounds" class="${S.endMode === 'rounds' ? 'is-active gold' : ''}">${MAX_ROUNDS}라운드</button>
+          <button type="button" data-end="chips" class="${S.endMode === 'chips' ? 'is-active gold' : ''}">칩 소진까지</button>
+        </div>
+        <p class="seg-note">칩 소진까지를 고르면 한쪽 칩이 0이 될 때까지 계속합니다. 라운드 상한이 없어도 앤티로 칩이 줄어들어 ${S.startChips + 4}라운드 안쪽에서 끝납니다.</p>
+      </div>
+
+      <div class="setup-block">
+        <div class="lbl">플레이어</div>
+        <div class="setup-note">
+          ${local
+            ? `<b>${esc(st.players.p1)}</b> · <b>${esc(st.players.p2)}</b> — 차례마다 커튼이 뜹니다. 내 카드는 커튼을 넘긴 뒤에도 보이지 않습니다.`
+            : `<b>${esc(st.players.me)}</b> vs <b>AI · ${esc(persona().name)}</b>`}
+          <br>앤티는 라운드마다 1칩씩입니다.
+        </div>
+      </div>`;
+  }
+
+  function closeSetupSheet() {
+    const api = setupApi;
+    setupApi = null;
+    if (api) api.close();
+  }
+
+  function openSetupSheet() {
+    if (setupApi || dead) return;
+    const api = openModal({
+      kicker: 'MATCH SETUP',
+      title: '인디언 포커 · 경기 설정',
+      className: 'setup-sheet',
+      body: sheetBodyHTML(),
+      foot: `<button class="btn btn-ghost" data-sheet="quick" type="button">바로 시작</button>
+             <button class="btn btn-gold" data-sheet="start" type="button">대전 시작</button>`,
+    });
+    setupApi = api;
+    api.setOnClose(() => {
+      if (setupApi === api) setupApi = null;
+      if (!dead && S.screen === 'setup') paint();
+    });
+
+    api.body.addEventListener('click', (e) => {
+      const modeEl = e.target.closest('[data-mode]');
+      if (modeEl) {
+        sfx.tap();
+        S.mode = modeEl.dataset.mode === 'local' ? 'local' : 'ai';
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+        return;
+      }
+      const pEl = e.target.closest('[data-persona]');
+      if (pEl) {
+        sfx.tap();
+        S.persona = pEl.dataset.persona;
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+        return;
+      }
+      const tEl = e.target.closest('[data-timer]');
+      if (tEl) {
+        sfx.tap();
+        S.timerSec = Number(tEl.dataset.timer) || 0;
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+        return;
+      }
+      const cEl = e.target.closest('[data-chips]');
+      if (cEl) {
+        sfx.tap();
+        S.startChips = Number(cEl.dataset.chips) || 20;
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+        return;
+      }
+      const eEl = e.target.closest('[data-end]');
+      if (eEl) {
+        sfx.tap();
+        S.endMode = eEl.dataset.end === 'chips' ? 'chips' : 'rounds';
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+      }
+    });
+
+    api.foot.querySelector('[data-sheet="quick"]').addEventListener('click', () => {
+      sfx.tap();
+      const p = matchPrefs('indianpoker');
+      S.timerSec = Number(p.timer) || 0;
+      S.startChips = Number(p.chips) || 20;
+      S.endMode = p.end === 'chips' ? 'chips' : 'rounds';
+      newGame();
+    });
+    api.foot.querySelector('[data-sheet="start"]').addEventListener('click', () => {
+      sfx.tap();
+      newGame();
+    });
   }
 
   /* ---------- 게임 ---------- */
@@ -505,7 +735,7 @@ export function mountIndianPoker(root, params, ctx) {
       return `<div class="ip-controls">
         <div class="ip-ctl-head"><span>라운드 결과</span><span class="to-call">R${S.round}</span></div>
         <button class="btn btn-gold btn-block btn-lg" data-act="next-round" type="button">
-          ${S.stack.A <= 0 || S.stack.B <= 0 || S.round >= MAX_ROUNDS ? '경기 결과 보기' : '다음 라운드'}
+          ${shouldEnd() ? '경기 결과 보기' : '다음 라운드'}
         </button>
       </div>`;
     }
@@ -603,7 +833,8 @@ export function mountIndianPoker(root, params, ctx) {
     }
 
     shell(`
-      ${head('인디언 포커', `R${S.round}/${MAX_ROUNDS}`)}
+      ${head('인디언 포커', `R${S.round}${S.endMode === 'rounds' ? `/${MAX_ROUNDS}` : ''}`)}
+      ${timerHTML()}
       <div class="ip-wrap">
         <div class="ip-table">
           <div class="ip-seats">
@@ -653,7 +884,7 @@ export function mountIndianPoker(root, params, ctx) {
       : `${nameOf(w)}님이 ${Math.max(S.stack.A, S.stack.B)} : ${Math.min(S.stack.A, S.stack.B)}로 이겼습니다. (${S.round}라운드)`;
 
     shell(`
-      ${head('경기 결과', `${S.round}라운드 · ${MAX_ROUNDS}라운드 상한`)}
+      ${head('경기 결과', `${S.round}라운드${S.endMode === 'rounds' ? ` · ${MAX_ROUNDS}라운드 상한` : ' · 칩 소진'}`)}
       <div class="result-screen">
         <div class="confetti">${Array.from({ length: 12 }).map((_, i) => `<i style="--dx:${(Math.random() * 220 - 110).toFixed(0)}px;--dy:${(120 + Math.random() * 160).toFixed(0)}px;animation-delay:${(i * 0.05).toFixed(2)}s;background:${['#d9b65f', '#b49bff', '#63e6ff', '#3fe0a1'][i % 4]}"></i>`).join('')}</div>
         <div class="rs-badge">MATCH RESULT</div>
@@ -692,18 +923,18 @@ export function mountIndianPoker(root, params, ctx) {
       if (a === 'rules') { sfx.tap(); openRules('indianpoker'); return; }
       if (a === 'start') {
         sfx.tap();
-        if (S.mode === 'ai') setPref('lastPersona', S.persona);
         newGame();
         return;
       }
+      if (a === 'options') { sfx.tap(); openSetupSheet(); return; }
       if (a === 'next-round') {
         sfx.tap();
-        if (S.stack.A <= 0 || S.stack.B <= 0 || S.round >= MAX_ROUNDS) endGame();
+        if (shouldEnd()) endGame();
         else nextRound();
         return;
       }
       if (a === 'rematch') { sfx.tap(); newGame(); return; }
-      if (a === 'setup') { sfx.tap(); S.screen = 'setup'; paint(); return; }
+      if (a === 'setup') { sfx.tap(); S.screen = 'setup'; paint(); openSetupSheet(); return; }
       if (a === 'restart') {
         sfx.tap();
         if (confirmRestart()) newGame();
@@ -723,10 +954,6 @@ export function mountIndianPoker(root, params, ctx) {
       paint();
       return;
     }
-    const modeEl = e.target.closest('[data-mode]');
-    if (modeEl) { sfx.tap(); S.mode = modeEl.dataset.mode; paint(); return; }
-    const pEl = e.target.closest('[data-persona]');
-    if (pEl) { sfx.tap(); S.persona = pEl.dataset.persona; paint(); return; }
   }
 
   function confirmRestart() {
@@ -744,11 +971,15 @@ export function mountIndianPoker(root, params, ctx) {
 
   root.addEventListener('click', onClick);
   paint();
+  if (S.screen === 'setup') openSetupSheet();
 
   return {
     destroy() {
       dead = true;
       clearTimers();
+      timer.destroy();
+      window.removeEventListener('ma:modal', onModalEvent);
+      closeSetupSheet();
       root.removeEventListener('click', onClick);
     },
   };

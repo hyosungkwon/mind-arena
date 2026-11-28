@@ -40,6 +40,15 @@ export function toast(message, ms = 1900) {
 /* ---------- 모달 ---------- */
 const stack = [];
 
+/* 모달 열림/닫힘을 게임 쪽에 알린다 (규칙서를 읽는 동안 턴 타이머 일시정지 등) */
+function notifyModal(open) {
+  try {
+    window.dispatchEvent(new CustomEvent('ma:modal', { detail: { open } }));
+  } catch {
+    /* noop */
+  }
+}
+
 export function openModal({
   kicker = '',
   title = '',
@@ -81,6 +90,7 @@ export function openModal({
       if (!stack.length) document.body.style.overflow = '';
     }, 170);
     if (onClose) onClose();
+    notifyModal(stack.length > 0);
   }
   let onClose = null;
 
@@ -99,6 +109,7 @@ export function openModal({
     });
   }
   stack.push(close);
+  notifyModal(true);
   if (onMount) onMount(api);
   return api;
 }

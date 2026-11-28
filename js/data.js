@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -28,6 +28,7 @@ const RULES_BW = `
 <div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
 <div class="kv"><span>타일</span><span>0~8 · 9장 (짝수 흑, 홀수 백)</span></div>
 <div class="kv"><span>라운드</span><span>9라운드</span></div>
+<div class="kv"><span>매 턴 제한시간</span><span>무제한 · 15 · 30 · 60초</span></div>
 
 <h4>색 구성</h4>
 <ul>
@@ -63,8 +64,9 @@ const RULES_IP = `
 <p>1~10 카드 두 벌(20장)로 하는 베팅 심리전. <b>내 카드는 볼 수 없고, 상대 카드만 보입니다.</b> 상대 카드와 베팅으로 내 카드를 추리해야 합니다.</p>
 <div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
 <div class="kv"><span>카드</span><span>1~10 × 2벌 = 20장</span></div>
-<div class="kv"><span>시작 칩</span><span>각 20개</span></div>
-<div class="kv"><span>라운드</span><span>최대 10라운드</span></div>
+<div class="kv"><span>시작 칩</span><span>각 20개 (설정 10 · 20 · 30)</span></div>
+<div class="kv"><span>라운드</span><span>최대 10라운드 (또는 칩 소진까지)</span></div>
+<div class="kv"><span>매 턴 제한시간</span><span>무제한 · 15 · 30 · 60초</span></div>
 
 <h4>진행</h4>
 <ul>
