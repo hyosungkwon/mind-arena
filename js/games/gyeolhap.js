@@ -991,12 +991,12 @@ export function mountGyeolHap(root, params, ctx) {
       title = w === 'A' ? '목표 달성' : '목표 미달';
       sub = `${S.score.A}점 · 목표 ${S.target}점 — 합 ${S.solvedCount}회, 결 ${S.gyeolCount}회, 오답 ${S.wrongCount}회`;
     } else {
-      title = w === 'draw' ? '무승부' : local ? `${nameOf(w)} 승리` : w === 'A' ? '승리' : '패배';
+      title = w === 'draw' ? '무승부' : local ? `${nameOf(w)} 승리` : w === seat ? '승리' : '패배';
       sub = w === 'draw'
         ? '점수가 같습니다. 한 판 더!'
         : `${nameOf(w)}님이 ${S.score.A} : ${S.score.B}로 이겼습니다.`;
     }
-    const cls = w === 'draw' ? 'draw' : (!local && w !== 'A') ? 'lose' : 'win';
+    const cls = w === 'draw' ? 'draw' : (!local && w !== seat) ? 'lose' : 'win';
 
     shell(`
       ${head('경기 결과', isSolo() ? `${S.soloSec}초 타임어택` : `${S.boardsTotal}판 승부`)}

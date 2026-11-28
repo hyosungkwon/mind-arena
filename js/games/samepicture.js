@@ -859,12 +859,12 @@ export function mountSamePicture(root, params, ctx) {
       title = cleared ? '기록 달성' : '시간 종료';
       sub = `${S.score.A} / ${totalPairs()}쌍 · ${S.moves}번 시도 (${S.soloSec}초)`;
     } else {
-      title = w === 'draw' ? '무승부' : local ? `${nameOf(w)} 승리` : w === 'A' ? '승리' : '패배';
+      title = w === 'draw' ? '무승부' : local ? `${nameOf(w)} 승리` : w === seat ? '승리' : '패배';
       sub = w === 'draw'
         ? '찾은 쌍이 같습니다. 한 판 더!'
         : `${nameOf(w)}님이 ${S.score.A} : ${S.score.B}로 이겼습니다.`;
     }
-    const cls = w === 'draw' ? 'draw' : (!local && w !== 'A') ? 'lose' : 'win';
+    const cls = w === 'draw' ? 'draw' : (!local && w !== seat) ? 'lose' : 'win';
 
     shell(`
       ${head('경기 결과', `${totalPairs()}쌍`)}

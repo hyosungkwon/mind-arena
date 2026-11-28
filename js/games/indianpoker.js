@@ -987,8 +987,8 @@ export function mountIndianPoker(root, params, ctx) {
   function renderResult() {
     const w = S.finalWinner;
     const local = S.mode === 'local';
-    const title = w === 'draw' ? '무승부' : local ? `${nameOf(w)} 승리` : w === 'A' ? '승리' : '패배';
-    const cls = w === 'draw' ? 'draw' : (!local && w !== 'A') ? 'lose' : 'win';
+    const title = w === 'draw' ? '무승부' : local ? `${nameOf(w)} 승리` : w === seat ? '승리' : '패배';
+    const cls = w === 'draw' ? 'draw' : (!local && w !== seat) ? 'lose' : 'win';
     const sub = w === 'draw'
       ? '칩이 같습니다. 다시 겨뤄보세요.'
       : `${nameOf(w)}님이 ${Math.max(S.stack.A, S.stack.B)} : ${Math.min(S.stack.A, S.stack.B)}로 이겼습니다. (${S.round}라운드)`;

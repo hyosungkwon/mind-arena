@@ -1010,7 +1010,7 @@ export function mountBlackWhite(root, params, ctx) {
   function renderResult() {
     const w = S.finalWinner;
     const local = S.mode === 'local';
-    const myWin = w === 'A';
+    const myWin = online ? w === seat : w === 'A';
     const title = w === 'draw' ? '무승부' : local ? `${nameOf(w)} 승리` : myWin ? '승리' : '패배';
     const cls = w === 'draw' ? 'draw' : (!local && !myWin) ? 'lose' : 'win';
     const sub = w === 'draw'
