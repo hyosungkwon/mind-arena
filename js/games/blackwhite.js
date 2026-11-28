@@ -494,15 +494,16 @@ export function mountBlackWhite(root, params, ctx) {
   }
 
   function trackHTML() {
-    const total = Math.max(MATCH_ROUNDS, S.history.length + (S.phase === 'round-end' || S.phase === 'match-end' ? 0 : 1));
+    const live = S.phase === 'leader-pick' || S.phase === 'follower-pick';
+    const total = Math.max(MATCH_ROUNDS, S.history.length + (live ? 1 : 0));
     const dots = [];
     for (let i = 0; i < total; i += 1) {
       const h = S.history[i];
       let cls = 'rt-dot';
-      let label = String(i + 1);
+      const label = String(i + 1);
       if (h) {
         cls += h.winner === 'A' ? ' is-win' : h.winner === 'B' ? ' is-loss' : ' is-draw';
-      } else if (i === S.history.length && (S.phase === 'leader-pick' || S.phase === 'follower-pick' || S.phase === 'reveal')) {
+      } else if (i === S.history.length && live) {
         cls += ' is-now';
       }
       dots.push(`<span class="${cls}">${label}</span>`);
@@ -516,7 +517,7 @@ export function mountBlackWhite(root, params, ctx) {
     return `<div class="hand">
       ${TILES.map((t) => {
         const used = !hand.includes(t);
-        return `<button class="tile ${colorOf(t)} ${used ? 'used' : ''} ${can && !used ? '' : 'dim'}"
+        return `<button class="tile ${colorOf(t)} ${used ? 'used' : ''} ${!used && !can ? 'dim' : ''}"
           type="button" data-tile="${t}" ${used || !can ? 'disabled' : ''}>
           <span class="t-corn">${COLOR_KO[colorOf(t)]}</span>
           <span class="t-num">${t}</span>
@@ -697,7 +698,7 @@ export function mountBlackWhite(root, params, ctx) {
 
     const rows = S.history.map((h) => {
       const res = h.winner === 'D' ? 'd' : h.winner === 'A' ? 'w' : 'l';
-      const resTxt = h.winner === 'D' ? '무' : `${nameOf(h.winner)}`;
+      const resTxt = h.winner === 'D' ? '무' : h.winner === 'A' ? '승' : '패';
       return `<div class="rc-row">
         <span class="rc-n">R${h.round}</span>
         <span class="rc-tiles">

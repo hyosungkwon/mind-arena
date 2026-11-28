@@ -51,13 +51,13 @@ function artFor(g) {
   </div>`;
 }
 
-function playableCard(g) {
+function playableCard(g, index) {
   return `<article class="game-card" data-game="${g.id}">
     ${artFor(g)}
     <div class="gc-body">
       <div class="gc-top">
         <span class="badge badge-live">플레이 가능</span>
-        <span class="gc-num">${String(g.players).padStart(2, '0')}</span>
+        <span class="gc-num">${String(index + 1).padStart(2, '0')}</span>
       </div>
       <h3>${esc(g.name)}<small>${esc(g.sub || '')}</small></h3>
       <p class="gc-desc">${esc(g.desc)}</p>
@@ -148,7 +148,7 @@ export function renderLobby(root, params, ctx) {
           <h2>지금 플레이</h2>
           <span class="sub">${playable.length}종</span>
         </div>
-        <div class="game-list">${playable.map(playableCard).join('')}</div>
+        <div class="game-list">${playable.map((g, i) => playableCard(g, i)).join('')}</div>
       ` : ''}
       ${soon.length ? `
         <div class="section-head">

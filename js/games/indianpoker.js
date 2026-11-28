@@ -178,8 +178,8 @@ export function mountIndianPoker(root, params, ctx) {
 
   async function passTo(p, tag = '베팅 차례') {
     S.turn = p;
-    S.viewer = p;
     S.busy = true;
+    paint();
     await showCurtain({
       name: nameOf(p),
       tag: `ROUND ${S.round} · ${tag}`,
@@ -187,6 +187,7 @@ export function mountIndianPoker(root, params, ctx) {
       hint: '화면을 터치해 계속하세요',
     });
     if (dead) return;
+    S.viewer = p;
     S.busy = false;
     paint();
   }
@@ -265,7 +266,6 @@ export function mountIndianPoker(root, params, ctx) {
         logAct(p, `10 페널티 ${penalty}칩!`, 'red');
         toast('10을 들고 다이 — 10칩 페널티', 2400);
       }
-      S.pot = 0;
       S.roundResult = { type: 'fold', winner, folder: p, penalty, aCard: S.cards.A, bCard: S.cards.B };
       finishRound();
       return;
@@ -288,7 +288,6 @@ export function mountIndianPoker(root, params, ctx) {
       logAct(winner, `쇼다운 ${winner === 'A' ? a : b} : ${winner === 'A' ? b : a} — 팟 ${S.pot} 획득`, 'green');
     }
     S.roundResult = { type: 'showdown', winner, aCard: a, bCard: b, pot: S.pot };
-    S.pot = 0;
     finishRound();
   }
 

@@ -145,6 +145,7 @@ function boot() {
   const state = loadState();
   setSound(state.prefs.sound !== false);
   paintSoundBtn();
+  $('#btn-settings').innerHTML = icons.gear;
 
   $('#btn-sound').addEventListener('click', () => {
     const next = !soundOn();
