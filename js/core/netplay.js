@@ -6,7 +6,7 @@
 
 import { addMatch } from './store.js';
 import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession } from './net.js';
-import { settleOnlinePoints, loadWallet, formatPoints } from './wallet.js';
+import { settleOnlinePoints, settleMultiOnlinePoints, loadWallet, formatPoints } from './wallet.js';
 import { loadCurrentSeason, loadMySeason, recordSeasonMatch } from './season.js';
 import { toast } from './ui.js';
 
@@ -211,4 +211,105 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
       ]);
     }
   } catch (e) { console.warn('[netplay] rank', e); }
+}
+
+/** 호스트: 다인(2~4인) 온라인 매치 종료 → 승자 독식 100% 정산 + 시즌/랭킹 반영 (봇 포함 시 정산 제외) */
+export async function finishMultiOnlineMatch({ room, gameId, winner, participants = [], hasBots = false, extra = {} }) {
+  const m = (room && room.meta) || {};
+  const stake = Math.max(0, Math.round(Number(m.stake) || 0));
+  const season = await loadCurrentSeason().catch(() => ({ id: 'S1' }));
+  const seasonId = (season && season.id) || 'S1';
+
+  const settled = await settleMultiOnlinePoints({
+    room,
+    gameId,
+    winner,
+    participants,
+    hasBots,
+    stake,
+    seasonId,
+  });
+
+  const me = participants.find((p) => p.seat === 'A') || { name: '호스트' };
+  const others = participants.filter((p) => p.seat !== 'A').map((p) => p.name).join('·');
+  addMatch({
+    gameId,
+    mode: 'online',
+    winner: winner === 'draw' ? 'draw' : winner === 'A' ? 'A' : 'B',
+    scoreA: winner === 'A' ? 1 : 0,
+    scoreB: winner !== 'A' && winner !== 'draw' ? 1 : 0,
+    names: { A: me.name, B: others || '상대' },
+    meta: { online: true, multi: true, hasBots, stake: settled.stake, delta: settled.deltas.A || 0, roomCode: room ? room.code : '', ...extra },
+  });
+
+  if (stake > 0 && !hasBots) {
+    const myDelta = settled.deltas.A || 0;
+    if (winner === 'draw') toast(`무승부 · 판돈 ${formatPoints(stake)} 반환`, 2400);
+    else if (myDelta > 0) toast(`1위 독식 +${formatPoints(myDelta)} 획득!`, 2600);
+    else if (myDelta < 0) toast(`${formatPoints(Math.abs(myDelta))} 정산`, 2400);
+  } else if (hasBots && stake > 0) {
+    toast('AI 봇 포함 경기는 친선(0P)으로 처리됩니다', 2400);
+  }
+
+  try {
+    await netEndGame({
+      seasonId,
+      gameId,
+      winner,
+      multi: true,
+      hasBots,
+      stake: settled.stake,
+      delta: settled.deltas,
+      at: Date.now(),
+      ...extra,
+    });
+  } catch (e) { console.warn('[netplay] multi end', e); }
+
+  if (hasBots) return; // AI 봇 포함 방은 랭킹 제외
+
+  const humans = participants.filter((p) => p && p.pid);
+  try {
+    await Promise.all(humans.map(async (p) => {
+      const win = winner === p.seat;
+      const draw = winner === 'draw';
+      const loss = !win && !draw;
+      const delta = settled.deltas[p.seat] || 0;
+      const bal = settled.balances[p.seat];
+      await Promise.all([
+        recordLeaderboard({ pid: p.pid, name: p.name, win, loss, draw, points: bal, delta }),
+        recordSeasonMatch({ seasonId, pid: p.pid, name: p.name, win, loss, draw, stake: win ? Math.max(delta, settled.stake) : settled.stake }),
+      ]);
+    }));
+  } catch (e) { console.warn('[netplay] multi rank', e); }
+}
+
+/** 다인 게스트(B/C/D): 결과 스냅샷 수신 시 본인 기준 로컬 전적 기록 */
+export function recordMultiOnlineMatchOnce(state, { gameId, winner, mySeat, participants = [], hasBots = false, code = '', extra = {} }) {
+  if (!state || recorded.has(state)) return;
+  recorded.add(state);
+  const me = participants.find((p) => p.seat === mySeat) || { name: '나' };
+  const others = participants.filter((p) => p.seat !== mySeat).map((p) => p.name).join('·');
+  const myWinner = winner === 'draw' ? 'draw' : winner === mySeat ? 'A' : 'B';
+  addMatch({
+    gameId,
+    mode: 'online',
+    winner: myWinner,
+    scoreA: myWinner === 'A' ? 1 : 0,
+    scoreB: myWinner === 'B' ? 1 : 0,
+    names: { A: me.name, B: others || '상대' },
+    meta: { online: true, multi: true, seat: mySeat, hasBots, roomCode: code, ...extra },
+  });
+  const s = currentSession();
+  const stake = Math.max(0, Math.round(Number(s && s.meta && s.meta.stake) || 0));
+  window.setTimeout(() => {
+    loadMySeason().catch(() => {});
+    if (stake > 0 && !hasBots) {
+      loadWallet().then((w) => {
+        const humans = participants.filter((p) => p && p.pid).length || 2;
+        if (winner === 'draw') toast(`무승부 · 판돈 ${formatPoints(stake)} 반환`, 2400);
+        else if (winner === mySeat) toast(`1위 독식 +${formatPoints(stake * (humans - 1))}! (잔액 ${formatPoints(w.balance)})`, 2600);
+        else toast(`-${formatPoints(stake)} 정산 (잔액 ${formatPoints(w.balance)})`, 2400);
+      }).catch(() => {});
+    }
+  }, 650);
 }

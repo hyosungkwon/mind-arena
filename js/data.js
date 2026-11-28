@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '2.1.0';
+export const APP_VERSION = '2.2.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -295,6 +295,27 @@ const RULES_MONORAIL = `
 </ul>
 `;
 
+const RULES_QUATTRO = `
+<h4>한눈에</h4>
+<p><b>2~4명</b>이 각자의 기물(<b>● 골드 · ▲ 시안 · ■ 바이올렛 · ◆ 코랄</b>)을 차례로 보드에 놓아, 가로·세로·대각선 어느 방향으로든 <b>4개를 먼저 연결</b>하면 승리하는 다인 전략 게임입니다.</p>
+<div class="kv"><span>인원</span><span>2~4인 (AI · 돌려쓰기 · 온라인)</span></div>
+<div class="kv"><span>보드 규칙</span><span>자유 4목 (7×7) · 중력 4목 (7×6)</span></div>
+<div class="kv"><span>빈 좌석</span><span>온라인에서 AI 봇 자동 채우기 지원</span></div>
+<div class="kv"><span>매 턴 제한시간</span><span>무제한 · 15 · 30 · 60초</span></div>
+
+<h4>두 가지 보드 규칙</h4>
+<ul>
+  <li><b>자유 4목 (7×7)</b> — 빈 칸 어디든 자유롭게 기물을 놓습니다. 3~4명이 동시에 서로의 3목을 견제하는 수싸움이 핵심입니다.</li>
+  <li><b>중력 4목 (7×6)</b> — 원하는 열을 탭하면 기물이 그 열의 가장 아래 빈 칸으로 떨어집니다. 상대에게 위 칸을 내주지 않는 계산이 중요합니다.</li>
+</ul>
+
+<h4>다인 포인트 정산</h4>
+<ul>
+  <li>사람만 참여한 3~4인 온라인 판돈 경기는 <b>1위 독식 100%</b> (패자는 각 판돈만큼 차감, 승자가 합산 획득)입니다.</li>
+  <li>빈 좌석에 <b>AI 봇이 포함된 경기는 자동으로 친선(0P · 랭킹 제외)</b>으로 처리됩니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -371,9 +392,10 @@ export const GAMES = [
     playable: true, phase: 3, accent: 'cyan', icon: '🚝', rules: RULES_MONORAIL,
   },
   {
-    id: 'quattro', name: '콰트로', sub: 'QUATTRO', players: 4, playersLabel: '3~4인',
-    genres: ['전략', '보드'], roundLabel: '예정', desc: '네 개를 먼저 잇는 사람이 이기는 다인 전략 게임.',
-    playable: false, phase: 3, icon: '▦',
+    id: 'quattro', name: '콰트로', sub: 'QUATTRO', players: 4, playersLabel: '2~4인',
+    genres: ['전략', '보드'], roundLabel: '7×7 · 2~4인',
+    desc: '자유 4목(7×7)과 중력 4목(7×6)에서 2~4명이 서로의 줄을 끊으며 4개를 먼저 잇는 다인 전략 게임.',
+    playable: true, phase: 3, accent: 'gold', icon: '▦', rules: RULES_QUATTRO,
   },
 
   /* ---------- Phase 4 ---------- */

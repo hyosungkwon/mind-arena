@@ -153,6 +153,77 @@ export async function refillDailyWallet(pid = playerId()) {
   }
 }
 
+/** 다인 매치(2~4인) 시작 전 모든 인간 참가자 잔액 검증 */
+export async function verifyMultiStakeBalances({ participants = [], stake = 0 }) {
+  const s = Math.max(0, Math.round(Number(stake) || 0));
+  if (s <= 0) return { ok: true, stake: 0, balances: {} };
+  const balances = {};
+  for (const p of participants) {
+    if (!p || !p.pid) continue;
+    const w = await loadWallet(p.pid, p.name);
+    balances[p.seat] = w.balance;
+    if (w.balance < s) {
+      return { ok: false, reason: 'low', lowSeat: p.seat, lowName: p.name || p.seat, balances };
+    }
+  }
+  return { ok: true, stake: s, balances };
+}
+
+/**
+ * 다인(2~4인) 온라인 매치 포인트 정산 — 확정 정책: 1위 독식 100% (승자 독식)
+ * · AI 봇이 포함된 매치(hasBots=true)는 ROADMAP §4.2 원칙에 따라 포인트 정산 제외(0P)
+ */
+export async function settleMultiOnlinePoints({
+  room, gameId, winner, participants = [], hasBots = false, stake = 0, seasonId = 'S1',
+}) {
+  const rawStake = Math.max(0, Math.round(Number(stake) || 0));
+  const humans = participants.filter((p) => p && p.pid);
+  const effectiveStake = (hasBots || humans.length < 2) ? 0 : rawStake;
+  const deltas = {};
+  const balances = {};
+  humans.forEach((p) => { deltas[p.seat] = 0; });
+
+  try {
+    const { db, dbApi } = await ensureFirebase();
+    if (effectiveStake > 0 && winner && winner !== 'draw' && humans.some((p) => p.seat === winner)) {
+      const winGain = effectiveStake * (humans.length - 1); // 1위 독식 100% (총 풀 - 본인 판돈)
+      for (const p of humans) {
+        const d = p.seat === winner ? winGain : -effectiveStake;
+        deltas[p.seat] = d;
+        const w = await applyDeltaTx(p.pid, d);
+        balances[p.seat] = w.balance;
+      }
+    } else {
+      for (const p of humans) {
+        const w = await loadWallet(p.pid, p.name);
+        balances[p.seat] = w.balance;
+      }
+    }
+
+    if (humans.length >= 2) {
+      const seatsLog = {};
+      humans.forEach((p) => { seatsLog[p.seat] = { pid: p.pid, name: p.name || p.seat }; });
+      await dbApi.push(dbApi.ref(db, 'mind_arena/matches'), {
+        seasonId: seasonId || 'S1',
+        gameId,
+        roomCode: (room && room.code) || '',
+        stake: effectiveStake,
+        requestedStake: rawStake,
+        multi: true,
+        hasBots: !!hasBots,
+        seats: seatsLog,
+        result: { winner },
+        delta: deltas,
+        ts: serverNow(),
+      }).catch(() => {});
+    }
+    return { stake: effectiveStake, deltas, balances, hasBots: !!hasBots };
+  } catch (e) {
+    console.warn('[wallet] multi settle failed', e);
+    return { stake: 0, deltas, balances, hasBots: !!hasBots };
+  }
+}
+
 /** 매치 시작 전 양쪽 잔액 검증 */
 export async function verifyStakeBalances({ hostPid, guestPid, stake }) {
   const s = Math.max(0, Math.round(Number(stake) || 0));

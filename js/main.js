@@ -19,6 +19,7 @@ import { mountMathPuzzle } from './games/mathpuzzle.js';
 import { mountTwelve } from './games/twelve.js';
 import { mountBetRps } from './games/betrps.js';
 import { mountMonorail } from './games/monorail.js';
+import { mountQuattro } from './games/quattro.js';
 
 const screen = $('#screen');
 let current = null;
@@ -80,6 +81,7 @@ function render() {
       else if (id === 'twelve') current = mountTwelve(screen, params, gameCtx);
       else if (id === 'betrps') current = mountBetRps(screen, params, gameCtx);
       else if (id === 'monorail') current = mountMonorail(screen, params, gameCtx);
+      else if (id === 'quattro') current = mountQuattro(screen, params, gameCtx);
       else { go('#/lobby'); return; }
     } else {
       current = renderLobby(screen, params, { go, room: currentSession() });

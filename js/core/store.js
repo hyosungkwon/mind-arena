@@ -132,6 +132,7 @@ export const MATCH_DEFAULTS = {
   twelve: { timer: 30 },
   betrps: { timer: 30, chips: 15 },
   monorail: { timer: 45 },
+  quattro: { seats: 4, boardMode: 'free', fillAi: true, timer: 30 },
 };
 
 export function matchPrefs(gameId) {

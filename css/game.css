@@ -2057,3 +2057,219 @@ body.is-game .screen { padding-top: 10px; }
   margin-top: 10px;
 }
 .mr-btns .btn:last-child { flex: 1; }
+
+/* ==========================================================================
+   Phase 6 — 콰트로 2~4인 보드게임 (v2.2.0)
+   ========================================================================== */
+.qt-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.qt-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.qt-roster.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.qt-roster.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.qt-p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  min-width: 0;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.qt-p-sym {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  background: rgba(255, 255, 255, .06);
+}
+.qt-p.qt-a .qt-p-sym { color: var(--gold-hi); background: rgba(217, 182, 95, .18); }
+.qt-p.qt-b .qt-p-sym { color: var(--cyan); background: rgba(99, 230, 255, .16); }
+.qt-p.qt-c .qt-p-sym { color: var(--violet); background: rgba(180, 155, 255, .18); }
+.qt-p.qt-d .qt-p-sym { color: var(--red); background: rgba(255, 95, 109, .18); }
+.qt-p-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qt-bot {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 4px;
+  margin-left: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .1);
+  color: var(--ink-mute);
+}
+.qt-p-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-mute);
+  flex: none;
+}
+.qt-p.is-turn {
+  border-color: var(--gold);
+  background: rgba(217, 182, 95, .12);
+  box-shadow: 0 0 0 1px rgba(217, 182, 95, .32);
+}
+.qt-p.is-turn.qt-b { border-color: var(--cyan); background: rgba(99, 230, 255, .11); box-shadow: 0 0 0 1px rgba(99, 230, 255, .3); }
+.qt-p.is-turn.qt-c { border-color: var(--violet); background: rgba(180, 155, 255, .12); box-shadow: 0 0 0 1px rgba(180, 155, 255, .3); }
+.qt-p.is-turn.qt-d { border-color: var(--red); background: rgba(255, 95, 109, .12); box-shadow: 0 0 0 1px rgba(255, 95, 109, .3); }
+.qt-p.is-turn .qt-p-sub { color: var(--ink); }
+.qt-p.is-won {
+  border-color: var(--green);
+  background: rgba(63, 224, 161, .14);
+  box-shadow: 0 0 16px -6px rgba(63, 224, 161, .6);
+}
+.qt-p.is-won .qt-p-sub { color: var(--green); }
+
+.qt-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 13px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .035);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+.qt-status.is-my-turn {
+  border-color: rgba(217, 182, 95, .45);
+  background: rgba(217, 182, 95, .1);
+  color: var(--gold-hi);
+}
+.qt-status.is-end {
+  border-color: rgba(63, 224, 161, .45);
+  background: rgba(63, 224, 161, .1);
+  color: #c8fae6;
+}
+.qt-st-txt { min-width: 0; word-break: keep-all; }
+.qt-st-meta { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.qt-mv {
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .28);
+}
+
+.qt-board-wrap {
+  padding: 9px;
+  border-radius: var(--r-xl);
+  border: 1px solid rgba(217, 182, 95, .28);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(217, 182, 95, .12), transparent 60%),
+    linear-gradient(180deg, #161822, #0b0c11);
+  box-shadow: var(--shadow-2);
+  margin-bottom: 12px;
+  width: 100%;
+}
+.qt-board-wrap.is-gravity {
+  border-color: rgba(99, 230, 255, .3);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(99, 230, 255, .12), transparent 60%),
+    linear-gradient(180deg, #131a26, #090d14);
+}
+.qt-board {
+  display: grid;
+  gap: 5px;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.qt-cell {
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: rgba(255, 255, 255, .03);
+  display: grid;
+  place-items: center;
+  position: relative;
+  transition: transform .12s ease, border-color .15s ease, background .15s ease;
+}
+.qt-cell:not([disabled]):active { transform: scale(.93); }
+.qt-cell:not([disabled]):hover {
+  border-color: rgba(217, 182, 95, .5);
+  background: rgba(217, 182, 95, .09);
+}
+.qt-cell.is-drop {
+  border: 1px dashed rgba(99, 230, 255, .42);
+  background: rgba(99, 230, 255, .06);
+}
+.qt-ghost {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(99, 230, 255, .35);
+}
+.qt-stone {
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(13px, 3.8vw, 17px);
+  font-weight: 900;
+  box-shadow: 0 5px 12px -4px rgba(0, 0, 0, .85), inset 0 1px 1px rgba(255, 255, 255, .45);
+  animation: qt-pop .2s cubic-bezier(.25, 1.15, .45, 1);
+}
+.qt-stone.qt-a { background: linear-gradient(155deg, #fff1c2, #d9b65f 65%, #9f7929); color: #1b1305; }
+.qt-stone.qt-b { background: linear-gradient(155deg, #ccf8ff, #54d5f5 65%, #1f8fb0); color: #041d26; }
+.qt-stone.qt-c { background: linear-gradient(155deg, #ebe2ff, #a78bfa 65%, #6649b8); color: #130b29; }
+.qt-stone.qt-d { background: linear-gradient(155deg, #ffd1d7, #ff6b7c 65%, #b82d40); color: #24070c; }
+.qt-cell.is-last {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .65);
+}
+.qt-cell.is-win {
+  border-color: var(--green);
+  background: rgba(63, 224, 161, .2);
+  box-shadow: 0 0 0 2px var(--green), 0 0 18px rgba(63, 224, 161, .5);
+}
+.qt-cell.is-win .qt-stone {
+  animation: qt-win-pulse .9s ease-in-out infinite alternate;
+}
+@keyframes qt-pop {
+  from { transform: scale(.55); opacity: .4; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes qt-win-pulse {
+  from { transform: scale(.96); }
+  to { transform: scale(1.08); }
+}
+
+.qt-res { margin-bottom: 10px; }
+.qt-log {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .24);
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}

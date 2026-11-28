@@ -604,3 +604,32 @@
   color: var(--gold-hi);
   box-shadow: inset 0 0 0 1px rgba(217, 182, 95, .36);
 }
+
+/* ==========================================================================
+   Phase 6 — 다인(3~4인) 좌석 카드 · AI 봇 슬롯 (v2.2.0)
+   ========================================================================== */
+.room-players.multi {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.room-players.multi .rp {
+  padding: 10px 12px;
+}
+.rp.is-bot {
+  border-style: dashed;
+  border-color: rgba(180, 155, 255, .38);
+  background: rgba(180, 155, 255, .07);
+}
+.rp.is-bot .rp-dot {
+  background: var(--violet);
+  box-shadow: 0 0 8px rgba(180, 155, 255, .6);
+}
+.rp-sym {
+  font-style: normal;
+  margin-right: 5px;
+  font-size: 12px;
+}
+.rp.seat-a .rp-sym { color: var(--gold-hi); }
+.rp.seat-b .rp-sym { color: var(--cyan); }
+.rp.seat-c .rp-sym { color: var(--violet); }
+.rp.seat-d .rp-sym { color: var(--red); }

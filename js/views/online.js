@@ -5,13 +5,14 @@
    ========================================================================== */
 
 import {
+  SEAT_ORDER,
   nickname, setNickname, createRoom, joinRoom, resumeRoom, roomExists, normalizeCode,
   currentSession, patchMeta, startGame, backToLobby, closeRoom, settingsOf, inviteLink,
   fetchLeaderboard, playerId, closeSession,
 } from '../core/net.js';
 import {
   STAKES, START_POINTS, MIN_STAKE, REFILL_AMOUNT,
-  cachedWallet, loadWallet, refillDailyWallet, verifyStakeBalances, canRefill, formatPoints,
+  cachedWallet, loadWallet, refillDailyWallet, verifyStakeBalances, verifyMultiStakeBalances, canRefill, formatPoints,
 } from '../core/wallet.js';
 import {
   cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason,
@@ -22,7 +23,10 @@ import { GAMES, getGame, APP_VERSION } from '../data.js';
 import { esc, toast, icons, openModal } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail'];
+const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro'];
+
+const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆' };
+const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타' };
 
 const TIMER_OPTS = [[0, '무제한'], [15, '15초'], [30, '30초'], [60, '60초']];
 
@@ -62,6 +66,12 @@ export const SETTING_SCHEMA = {
   ],
   monorail: [
     { k: 'timer', label: '매 턴 제한시간', opts: [[0, '무제한'], [30, '30초'], [45, '45초'], [60, '60초']] },
+  ],
+  quattro: [
+    { k: 'seats', label: '참여 인원', opts: [[2, '2인'], [3, '3인'], [4, '4인']] },
+    { k: 'boardMode', label: '보드 규칙', opts: [['free', '자유 4목 (7×7)'], ['gravity', '중력 4목 (7×6)']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
   ],
 };
 
@@ -253,7 +263,7 @@ export function renderOnline(root, params, ctx) {
       const r = await joinRoom(code);
       if (!r.ok) {
         const msg = r.reason === 'not_found' ? '그 코드의 방이 없습니다'
-          : r.reason === 'full' ? '이미 두 명이 대전 중인 방입니다'
+          : r.reason === 'full' ? '방 정원이 가득 찼습니다'
             : r.reason === 'closed' ? '종료된 방입니다'
               : r.reason === 'same_browser' ? '같은 브라우저에서는 게스트로 입장할 수 없습니다. 시크릿 창이나 다른 기기를 써 주세요'
                 : '입장하지 못했습니다';
@@ -348,8 +358,7 @@ export function renderRoom(root, params, ctx) {
   let pickedGame = '';
   let settings = {};
   let stake = 0;
-  let hostBal = null;
-  let guestBal = null;
+  const seatBals = { A: null, B: null, C: null, D: null };
   let copied = false;
   let ready = false;
   const cleanups = [];
@@ -381,30 +390,60 @@ export function renderRoom(root, params, ctx) {
     pickedGame = meta0.gameId || pickedGame || 'blackwhite';
     settings = meta0.settings ? mergeSettings(pickedGame, settingsOf(meta0)) : storedSettings(pickedGame);
     stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
-    ready = isHost ? false : !!meta0.guestReady;
+
+    function maxSeatsOf() {
+      if (pickedGame === 'quattro') {
+        return Math.max(2, Math.min(4, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 4));
+      }
+      return 2;
+    }
+
+    function seatInfo(st) {
+      const m = session.meta || {};
+      const fromMap = m.seats && m.seats[st];
+      if (fromMap && fromMap.pid) return fromMap;
+      if (st === 'A' && m.hostPid) return { pid: m.hostPid, name: m.hostName || '호스트', ready: true };
+      if (st === 'B' && m.guestPid) return { pid: m.guestPid, name: m.guestName || '게스트', ready: !!m.guestReady };
+      return null;
+    }
+
+    function seatOnline(st) {
+      return st === session.seat || !!(session.peers && session.peers[st] && session.peers[st].online);
+    }
+
+    function myReadyFromMeta() {
+      if (isHost) return true;
+      const info = seatInfo(session.seat);
+      if (info && info.ready != null) return !!info.ready;
+      return session.seat === 'B' ? !!((session.meta || {}).guestReady) : false;
+    }
+
+    ready = myReadyFromMeta();
 
     if (isHost && meta0.code && (!meta0.gameId || !meta0.settings)) {
-      patchMeta({ gameId: pickedGame, settings: JSON.stringify(settings), stake }).catch(() => {});
+      patchMeta({
+        gameId: pickedGame,
+        settings: JSON.stringify(settings),
+        stake,
+        maxSeats: maxSeatsOf(),
+      }).catch(() => {});
     }
 
     let lastBalKey = '';
     function refreshWallets() {
-      const m = session.meta || {};
-      const key = `${m.hostPid || ''}|${m.guestPid || ''}`;
-      if (key === lastBalKey && hostBal != null && (!m.guestPid || guestBal != null)) return;
+      const activeSeats = SEAT_ORDER.slice(0, maxSeatsOf());
+      const entries = activeSeats.map((st) => [st, seatInfo(st)]);
+      const key = entries.map(([st, info]) => `${st}:${(info && info.pid) || ''}`).join('|');
+      const allLoaded = entries.every(([st, info]) => !info || !info.pid || seatBals[st] != null);
+      if (key === lastBalKey && allLoaded) return;
       lastBalKey = key;
-      if (m.hostPid) {
-        loadWallet(m.hostPid, m.hostName).then((w) => {
-          hostBal = w.balance;
+      entries.forEach(([st, info]) => {
+        if (!info || !info.pid) { seatBals[st] = null; return; }
+        loadWallet(info.pid, info.name).then((w) => {
+          seatBals[st] = w.balance;
           if (!destroyed) paint();
         }).catch(() => {});
-      }
-      if (m.guestPid) {
-        loadWallet(m.guestPid, m.guestName).then((w) => {
-          guestBal = w.balance;
-          if (!destroyed) paint();
-        }).catch(() => {});
-      }
+      });
     }
     refreshWallets();
 
@@ -426,16 +465,19 @@ export function renderRoom(root, params, ctx) {
         if (m.gameId) pickedGame = m.gameId;
         settings = mergeSettings(pickedGame, settingsOf(m));
         stake = Number.isFinite(Number(m.stake)) ? Number(m.stake) : 0;
-        ready = !!m.guestReady;
+        ready = myReadyFromMeta();
       }
       refreshWallets();
       paint();
     }));
 
     let lastPresence = null;
-    cleanups.push(session.onPresence((opp) => {
+    cleanups.push(session.onPresence(() => {
       if (destroyed || navigating) return;
-      const sig = `${opp.online}|${opp.left}|${opp.name}`;
+      const sig = SEAT_ORDER.map((st) => {
+        const p = (session.peers && session.peers[st]) || {};
+        return `${st}:${seatOnline(st)}:${p.left ? 1 : 0}:${p.name || ''}`;
+      }).join('|');
       if (sig === lastPresence) return;
       lastPresence = sig;
       paint();
@@ -448,8 +490,15 @@ export function renderRoom(root, params, ctx) {
       ctx.go('#/online');
     }));
 
-    function guestOnline() {
-      return !!session.opponent.online;
+    function onlineHumans(maxSeats) {
+      return SEAT_ORDER.slice(0, maxSeats)
+        .map((st) => {
+          const info = seatInfo(st);
+          if (!info || !info.pid) return null;
+          if (!seatOnline(st)) return null;
+          return { seat: st, pid: info.pid, name: info.name || `플레이어 ${st}`, ready: st === 'A' ? true : !!(info.ready || (st === 'B' && (session.meta || {}).guestReady)) };
+        })
+        .filter(Boolean);
     }
 
     function paint() {
@@ -458,13 +507,81 @@ export function renderRoom(root, params, ctx) {
       if (!isHost) {
         if (m.gameId) pickedGame = m.gameId;
         settings = mergeSettings(pickedGame, settingsOf(m));
-        ready = !!m.guestReady;
+        ready = myReadyFromMeta();
       }
       const schema = SETTING_SCHEMA[pickedGame] || [];
-      const leftName = m.hostName || '호스트';
-      const rightName = m.guestName || '게스트';
-      const oppHere = guestOnline();
-      const guestReady = !!m.guestReady;
+      const maxSeats = maxSeatsOf();
+      const isQuattro = pickedGame === 'quattro';
+      const fillAi = isQuattro && settings.fillAi !== false;
+      const humans = onlineHumans(maxSeats);
+      const onlineCount = humans.length;
+      const oppHere = onlineCount >= 2;
+      const willHaveBots = isQuattro && fillAi && onlineCount < maxSeats;
+      const allGuestsReady = humans.filter((h) => h.seat !== 'A').every((h) => h.ready);
+
+      const stakeSub = willHaveBots
+        ? 'AI 봇 포함 · 친선전 (0P · 랭킹 제외)'
+        : stake > 0
+          ? (maxSeats > 2
+            ? `1위 독식 100% · 패자 각 −${formatPoints(stake)}`
+            : `승자 +${formatPoints(stake)} · 패자 −${formatPoints(stake)}`)
+          : '친선전 (포인트 변동 없음)';
+
+      let playersHtml = '';
+      if (maxSeats > 2) {
+        playersHtml = `<div class="room-players multi">
+          ${SEAT_ORDER.slice(0, maxSeats).map((st) => {
+            const info = seatInfo(st);
+            const here = !!(info && info.pid && seatOnline(st));
+            const me = st === session.seat;
+            const botSlot = !here && fillAi;
+            const nm = here ? (info.name || `플레이어 ${st}`) : (botSlot ? BOT_LABEL[st] : `빈 좌석 ${st}`);
+            const seatReady = st === 'A' ? true : !!((info && info.ready) || (st === 'B' && m.guestReady));
+            const bal = here && seatBals[st] != null ? ` · <b>${formatPoints(seatBals[st])}</b>` : '';
+            const tag = st === 'A'
+              ? `호스트${bal}`
+              : here
+                ? `${seatReady ? '준비 완료' : '입장함'}${bal}`
+                : botSlot
+                  ? 'AI 봇 자동 참가'
+                  : '입장 대기 중';
+            return `<div class="rp seat-${st.toLowerCase()} ${me ? 'is-me' : ''} ${here ? 'is-here' : (botSlot ? 'is-bot' : 'is-away')}">
+              <span class="rp-dot"></span>
+              <span class="rp-name"><em class="rp-sym">${SEAT_SYM[st]}</em>${esc(nm)}${me ? '<i>나</i>' : ''}</span>
+              <span class="rp-tag">${tag}</span>
+            </div>`;
+          }).join('')}
+        </div>`;
+      } else {
+        const leftName = m.hostName || '호스트';
+        const bInfo = seatInfo('B');
+        const rightHere = !!(bInfo && bInfo.pid && seatOnline('B'));
+        const botSlot = !rightHere && fillAi;
+        const rightName = rightHere ? (bInfo.name || '게스트') : (botSlot ? BOT_LABEL.B : (m.guestName || '게스트'));
+        const guestReady = !!((bInfo && bInfo.ready) || m.guestReady);
+        playersHtml = `<div class="room-players">
+          <div class="rp ${isHost ? 'is-me' : ''} ${isHost ? 'is-here' : (seatOnline('A') ? 'is-here' : 'is-away')}">
+            <span class="rp-dot"></span>
+            <span class="rp-name">${esc(leftName)}${isHost ? '<i>나</i>' : ''}</span>
+            <span class="rp-tag">호스트${seatBals.A != null ? ` · <b>${formatPoints(seatBals.A)}</b>` : ''}</span>
+          </div>
+          <div class="rp right ${!isHost ? 'is-me' : ''} ${!isHost ? 'is-here' : (rightHere ? 'is-here' : (botSlot ? 'is-bot' : 'is-away'))}">
+            <span class="rp-dot"></span>
+            <span class="rp-name">${esc(rightName)}${!isHost ? '<i>나</i>' : ''}</span>
+            <span class="rp-tag">${isHost ? (rightHere ? (guestReady ? '준비 완료' : '입장함') : (botSlot ? 'AI 봇 자동 참가' : '기다리는 중')) : '게스트'}${rightHere && seatBals.B != null ? ` · <b>${formatPoints(seatBals.B)}</b>` : ''}</span>
+          </div>
+        </div>`;
+      }
+
+      const canHostStart = isQuattro ? (fillAi || onlineCount >= 2) : oppHere;
+      const startBtnLabel = canHostStart
+        ? (willHaveBots ? `게임 시작 (사람 ${onlineCount} + AI ${maxSeats - onlineCount})` : '게임 시작')
+        : '상대 입장을 기다리는 중';
+      const startNote = willHaveBots
+        ? `빈 좌석 ${maxSeats - onlineCount}곳에 AI 봇이 참가합니다. (AI 포함 경기는 0P 친선 처리)`
+        : oppHere
+          ? (allGuestsReady ? '모든 참가자가 준비되었습니다.' : '준비하지 않은 참가자가 있습니다.')
+          : '초대 링크를 보내 상대를 기다리세요.';
 
       root.innerHTML = `
         <div class="room-head">
@@ -473,7 +590,7 @@ export function renderRoom(root, params, ctx) {
             <span class="eyebrow">ONLINE ROOM</span>
             <h1>${esc(gameName(pickedGame))} <small>대기실</small></h1>
           </div>
-          <span class="badge ${oppHere ? 'badge-live' : 'badge-soon'}">${oppHere ? '2/2 접속' : '1/2 접속'}</span>
+          <span class="badge ${onlineCount >= 2 ? 'badge-live' : 'badge-soon'}">${onlineCount}/${maxSeats} 접속</span>
         </div>
 
         <div class="room-code-card">
@@ -485,23 +602,12 @@ export function renderRoom(root, params, ctx) {
             <button class="btn btn-gold btn-sm" data-act="copy" type="button">${copied ? '복사됨 ✓' : '초대 링크 복사'}</button>
             <button class="btn btn-ghost btn-sm" data-act="share" type="button">링크 공유</button>
           </div>
-          <p class="rc-note">6자리 코드를 알려주거나 초대 링크를 보내세요.</p>
+          <p class="rc-note">6자리 코드를 알려주거나 초대 링크를 보내세요.${maxSeats > 2 ? ` 최대 ${maxSeats}명까지 함께 입장할 수 있습니다.` : ''}</p>
         </div>
 
-        <div class="room-players">
-          <div class="rp ${isHost ? 'is-me' : ''} ${isHost ? 'is-here' : (oppHere ? 'is-here' : 'is-away')}">
-            <span class="rp-dot"></span>
-            <span class="rp-name">${esc(leftName)}${isHost ? '<i>나</i>' : ''}</span>
-            <span class="rp-tag">호스트${hostBal != null ? ` · <b>${formatPoints(hostBal)}</b>` : ''}</span>
-          </div>
-          <div class="rp right ${!isHost ? 'is-me' : ''} ${!isHost ? 'is-here' : (oppHere ? 'is-here' : 'is-away')}">
-            <span class="rp-dot"></span>
-            <span class="rp-name">${esc(rightName)}${!isHost ? '<i>나</i>' : ''}</span>
-            <span class="rp-tag">${isHost ? (oppHere ? (guestReady ? '준비 완료' : '입장함') : '기다리는 중') : '게스트'}${guestBal != null ? ` · <b>${formatPoints(guestBal)}</b>` : ''}</span>
-          </div>
-        </div>
+        ${playersHtml}
 
-        <div class="section-head"><h2>판돈 선택</h2><span class="sub">${stake > 0 ? `승자 +${formatPoints(stake)} · 패자 −${formatPoints(stake)}` : '친선전 (포인트 변동 없음)'}</span></div>
+        <div class="section-head"><h2>판돈 선택</h2><span class="sub">${stakeSub}</span></div>
         <div class="room-settings" style="margin-bottom:4px">
           <div class="rs-block">
             <div class="seg seg-3">
@@ -542,9 +648,9 @@ export function renderRoom(root, params, ctx) {
         ${isHost
           ? `<div class="room-foot">
               <button class="btn btn-gold btn-block btn-lg" data-act="start" type="button">
-                ${oppHere ? '게임 시작' : '상대 입장을 기다리는 중'}
+                ${startBtnLabel}
               </button>
-              <p class="rc-note">${oppHere ? (guestReady ? '상대가 준비되었습니다.' : '상대가 아직 준비 중입니다.') : '초대 링크를 보내 상대를 기다리세요.'}</p>
+              <p class="rc-note">${startNote}</p>
             </div>`
           : `<div class="room-foot">
               <button class="btn ${ready ? 'btn-ghost' : 'btn-gold'} btn-block btn-lg" data-act="ready" type="button">
@@ -583,7 +689,9 @@ export function renderRoom(root, params, ctx) {
         else if (raw !== '' && !Number.isNaN(Number(raw))) v = Number(raw);
         settings = { ...settings, [k]: v };
         sfx.tap();
-        patchMeta({ settings: JSON.stringify(settings) }).catch(() => {});
+        const patch = { settings: JSON.stringify(settings) };
+        if (pickedGame === 'quattro' && k === 'seats') patch.maxSeats = maxSeatsOf();
+        patchMeta(patch).catch(() => {});
         paint();
         return;
       }
@@ -598,7 +706,11 @@ export function renderRoom(root, params, ctx) {
         sfx.tap();
         pickedGame = id;
         settings = storedSettings(id);
-        await patchMeta({ gameId: id, settings: JSON.stringify(settings) }).catch(() => {});
+        await patchMeta({
+          gameId: id,
+          settings: JSON.stringify(settings),
+          maxSeats: maxSeatsOf(),
+        }).catch(() => {});
         paint();
         return;
       }
@@ -629,23 +741,51 @@ export function renderRoom(root, params, ctx) {
       }
       if (act === 'start') {
         if (session.seat !== 'A' || navigating) return;
-        if (!session.opponent.online) { toast('상대가 입장하기를 기다리는 중입니다', 2000); return; }
-        sfx.tap();
-        if (stake > 0) {
-          const m = session.meta || {};
-          const chk = await verifyStakeBalances({ hostPid: m.hostPid, guestPid: m.guestPid, stake });
-          if (chk.hostBal != null) hostBal = chk.hostBal;
-          if (chk.guestBal != null) guestBal = chk.guestBal;
-          if (!chk.ok) {
-            paint();
-            const who = chk.reason === 'host_low' ? (m.hostName || '호스트') : (m.guestName || '게스트');
-            toast(`${who}님의 포인트가 부족합니다 (필요 ${formatPoints(stake)})`, 2600);
+        const maxSeats = maxSeatsOf();
+        const isQuattro = pickedGame === 'quattro';
+        const fillAi = isQuattro && settings.fillAi !== false;
+        const humans = onlineHumans(maxSeats);
+        const willHaveBots = isQuattro && fillAi && humans.length < maxSeats;
+
+        if (isQuattro) {
+          if (!fillAi && humans.length < 2) {
+            toast('최소 2명 이상 입장해야 시작할 수 있습니다', 2000);
             return;
           }
+        } else if (!session.opponent.online) {
+          toast('상대가 입장하기를 기다리는 중입니다', 2000);
+          return;
         }
+
+        sfx.tap();
+        const effectiveStake = willHaveBots ? 0 : stake;
+        if (effectiveStake > 0) {
+          if (isQuattro && humans.length > 2) {
+            const chk = await verifyMultiStakeBalances({ participants: humans, stake: effectiveStake });
+            Object.entries(chk.balances || {}).forEach(([st, bal]) => { seatBals[st] = bal; });
+            if (!chk.ok) {
+              paint();
+              const lowP = humans.find((h) => h.seat === chk.lowSeat);
+              toast(`${(lowP && lowP.name) || '참가자'}님의 포인트가 부족합니다 (필요 ${formatPoints(effectiveStake)})`, 2600);
+              return;
+            }
+          } else {
+            const m = session.meta || {};
+            const chk = await verifyStakeBalances({ hostPid: m.hostPid, guestPid: m.guestPid, stake: effectiveStake });
+            if (chk.hostBal != null) seatBals.A = chk.hostBal;
+            if (chk.guestBal != null) seatBals.B = chk.guestBal;
+            if (!chk.ok) {
+              paint();
+              const who = chk.reason === 'host_low' ? (m.hostName || '호스트') : (m.guestName || '게스트');
+              toast(`${who}님의 포인트가 부족합니다 (필요 ${formatPoints(effectiveStake)})`, 2600);
+              return;
+            }
+          }
+        }
+
         navigating = true;
         try {
-          await startGame({ gameId: pickedGame, settings, stake });
+          await startGame({ gameId: pickedGame, settings, stake: effectiveStake, maxSeats });
           ctx.go(`#/game/${pickedGame}?mode=online&room=${code}`);
         } catch {
           navigating = false;
@@ -655,7 +795,9 @@ export function renderRoom(root, params, ctx) {
       if (act === 'ready') {
         sfx.tap();
         ready = !ready;
-        await patchMeta({ guestReady: ready }).catch(() => {});
+        const patch = { [`seats/${session.seat}/ready`]: ready };
+        if (session.seat === 'B') patch.guestReady = ready;
+        await patchMeta(patch).catch(() => {});
         paint();
         return;
       }

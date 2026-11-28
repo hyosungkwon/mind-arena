@@ -18,6 +18,7 @@ const FB_CONFIG = {
 const SDK = 'https://www.gstatic.com/firebasejs/10.8.0';
 const NET_KEY = 'mind_arena_net_v1';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 제외 32자
+export const SEAT_ORDER = ['A', 'B', 'C', 'D'];
 const HEARTBEAT_MS = 5000;
 const OFFLINE_MS = 45000;
 
@@ -203,11 +204,13 @@ export async function openSession({ code, seat, initialMeta = null }) {
     meta: initialMeta ? { ...initialMeta } : {},
     status: (initialMeta && initialMeta.status) || 'lobby',
     opponent: { name: '', online: false, left: false },
+    peers: {},
     _l: listeners(),
     _unsubs: [],
     _hb: 0,
     _closed: false,
   };
+  s.onlineSeats = () => SEAT_ORDER.filter((st) => st === seat || (s.peers[st] && s.peers[st].online));
 
   const sub = (arr, fn) => {
     arr.push(fn);
@@ -275,16 +278,27 @@ export async function openSession({ code, seat, initialMeta = null }) {
   });
   s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/beats`), (snap) => {
     const v = snap.val() || {};
-    const oppSeat = seat === 'A' ? 'B' : 'A';
-    const o = v[oppSeat] || {};
     const mine = v[seat] || {};
     const now = serverNow();
-    s.opponent = {
-      name: o.name || '',
-      online: !!o.ts && (now - o.ts) < OFFLINE_MS && o.pid !== mine.pid,
-      left: !!o.ts && (now - o.ts) >= OFFLINE_MS,
-      pid: o.pid || '',
-    };
+    const peers = {};
+    for (const st of SEAT_ORDER) {
+      const p = v[st] || {};
+      peers[st] = {
+        seat: st,
+        name: p.name || '',
+        online: !!p.ts && (now - p.ts) < OFFLINE_MS && (st === seat || p.pid !== mine.pid),
+        left: !!p.ts && (now - p.ts) >= OFFLINE_MS,
+        pid: p.pid || '',
+      };
+    }
+    s.peers = peers;
+    const oppSeat = seat === 'A' ? 'B' : 'A';
+    const o = peers[oppSeat] || { name: '', online: false, left: false, pid: '' };
+    const maxSeats = Number(s.meta && s.meta.maxSeats) || 2;
+    const otherOnline = SEAT_ORDER.some((st) => st !== seat && peers[st] && peers[st].online);
+    s.opponent = maxSeats > 2
+      ? { ...o, online: otherOnline }
+      : { name: o.name, online: o.online, left: o.left, pid: o.pid };
     emit(s._l.presence, s.opponent, s);
     paintNetStatus(s.opponent);
   }));
@@ -297,27 +311,29 @@ export async function openSession({ code, seat, initialMeta = null }) {
     if (data) emit(s._l.state, data, s);
   }));
 
-  /* --- 호스트가 받는 게스트 액션 --- */
-  const actsRef = dbApi.ref(db, `${base}/acts`);
-  s._unsubs.push(dbApi.onChildAdded(actsRef, (snap) => {
-    const v = snap.val() || {};
-    const key = snap.key;
-    if (key) dbApi.remove(dbApi.ref(db, `${base}/acts/${key}`)).catch(() => {});
-    if (!v || v.seat === seat) return;
-    if (v.ts && serverNow() - v.ts > 60000) return; // 오래된 액션 무시
-    // 재동기화 요청 — 게임별 처리 없이 마지막 스냅샷을 다시 보낸다
-    if (v.t === 'sync') {
-      if (s.isHost && lastSnapshot && session === s) {
-        dbApi.set(dbApi.ref(db, `${base}/stateB`), { d: JSON.stringify(lastSnapshot), t: serverNow() }).catch(() => {});
+  /* --- 호스트가 받는 게스트(B/C/D) 액션 (호스트만 구독·삭제해 다인 레이스 방지) --- */
+  if (s.isHost) {
+    const actsRef = dbApi.ref(db, `${base}/acts`);
+    s._unsubs.push(dbApi.onChildAdded(actsRef, (snap) => {
+      const v = snap.val() || {};
+      const key = snap.key;
+      if (key) dbApi.remove(dbApi.ref(db, `${base}/acts/${key}`)).catch(() => {});
+      if (!v || v.seat === seat) return;
+      if (v.ts && serverNow() - v.ts > 60000) return; // 오래된 액션 무시
+      // 재동기화 요청 — 게임별 처리 없이 마지막 스냅샷을 다시 보낸다
+      if (v.t === 'sync') {
+        if (s.isHost && lastSnapshot && session === s) {
+          dbApi.set(dbApi.ref(db, `${base}/stateB`), { d: JSON.stringify(lastSnapshot), t: serverNow() }).catch(() => {});
+        }
+        return;
       }
-      return;
-    }
-    emit(s._l.action, v, s);
-  }));
+      emit(s._l.action, v, s);
+    }));
+  }
 
   session = s;
-  if (seat === 'B') {
-    // 게스트: 늦게 붙었을 때 최신 상태를 다시 받도록 요청
+  if (!s.isHost) {
+    // 게스트(B/C/D): 늦게 붙었을 때 최신 상태를 다시 받도록 요청
     window.setTimeout(() => { if (session === s && !s._closed) sendAction({ t: 'sync' }); }, 700);
   }
   return s;
@@ -351,14 +367,17 @@ export async function createRoom({ gameId, seat = 'A' } = {}) {
     const ref = dbApi.ref(db, `mind_arena/rooms/${code}`);
     const snap = await dbApi.get(ref);
     if (snap.exists()) continue;
+    const maxSeats = gameId === 'quattro' ? 4 : 2;
     const meta = {
       code,
       gameId: gameId || '',
+      maxSeats,
       status: 'lobby',
       hostName: name,
       hostPid: pid,
       guestName: '',
       guestPid: '',
+      seats: { A: { pid, name, ready: true } },
       createdAt: serverNow(),
       updatedAt: serverNow(),
     };
@@ -386,25 +405,49 @@ export async function joinRoom(code) {
   const pid = playerId();
   const name = nickname() || '플레이어';
 
-  if (meta.guestPid && meta.guestPid !== pid && meta.guestName) {
-    // 이미 다른 게스트가 있다 → 재접속 허용 여부 판단(최근 접속이 끊긴 경우만)
-    const beat = await dbApi.get(dbApi.ref(db, `mind_arena/rooms/${code}/beats/B`));
-    const ts = beat.exists() ? (beat.val() || {}).ts || 0 : 0;
-    if (serverNow() - ts < OFFLINE_MS) return { ok: false, reason: 'full' };
-  }
-  if (meta.hostPid === pid) {
-    // 같은 브라우저에서 두 번째 창으로 들어온 경우 → 게스트로 참여 허용하지 않음
+  const seatsMap = { ...(meta.seats || {}) };
+  if (!seatsMap.A && meta.hostPid) seatsMap.A = { pid: meta.hostPid, name: meta.hostName || '호스트', ready: true };
+  if (!seatsMap.B && meta.guestPid) seatsMap.B = { pid: meta.guestPid, name: meta.guestName || '게스트', ready: !!meta.guestReady };
+
+  if (meta.hostPid === pid || (seatsMap.A && seatsMap.A.pid === pid)) {
     return { ok: false, reason: 'same_browser' };
   }
 
+  const maxSeats = Math.max(2, Math.min(4, Number(meta.maxSeats) || (meta.gameId === 'quattro' ? 4 : 2)));
+  const candidates = SEAT_ORDER.slice(1, maxSeats);
+  const beatsSnap = await dbApi.get(dbApi.ref(db, `mind_arena/rooms/${code}/beats`));
+  const beats = beatsSnap.exists() ? (beatsSnap.val() || {}) : {};
+  const now = serverNow();
+
+  // 1) 이미 내 pid가 차지한 좌석이 있으면 그대로 재입장
+  let assigned = candidates.find((st) => seatsMap[st] && seatsMap[st].pid === pid);
+  // 2) 빈 좌석 또는 오프라인(45초 초과) 좌석 탐색
+  if (!assigned) {
+    assigned = candidates.find((st) => {
+      const info = seatsMap[st];
+      if (!info || !info.pid) return true;
+      const ts = (beats[st] && beats[st].ts) || 0;
+      return (now - ts) >= OFFLINE_MS;
+    });
+  }
+  if (!assigned) return { ok: false, reason: 'full' };
+
+  const seatObj = { pid, name, ready: false };
   const patch = {
-    guestName: name,
-    guestPid: pid,
+    [`seats/${assigned}`]: seatObj,
     updatedAt: serverNow(),
   };
+  if (assigned === 'B') {
+    patch.guestName = name;
+    patch.guestPid = pid;
+  }
   await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${code}/meta`), patch);
-  const nextMeta = { ...meta, ...patch };
-  const s = await openSession({ code, seat: 'B', initialMeta: nextMeta });
+  const nextMeta = {
+    ...meta,
+    ...(assigned === 'B' ? { guestName: name, guestPid: pid } : {}),
+    seats: { ...seatsMap, [assigned]: seatObj },
+  };
+  const s = await openSession({ code, seat: assigned, initialMeta: nextMeta });
   return { ok: true, session: s, meta: nextMeta };
 }
 
@@ -414,6 +457,12 @@ export async function resumeRoom(code) {
   const pid = playerId();
   if (meta.hostPid === pid) return openSession({ code, seat: 'A', initialMeta: meta });
   if (meta.guestPid === pid) return openSession({ code, seat: 'B', initialMeta: meta });
+  const seatsMap = meta.seats || {};
+  for (const st of SEAT_ORDER) {
+    if (seatsMap[st] && seatsMap[st].pid === pid) {
+      return openSession({ code, seat: st, initialMeta: meta });
+    }
+  }
   return null;
 }
 
@@ -427,7 +476,7 @@ export async function patchMeta(patch) {
   });
 }
 
-export async function startGame({ gameId, settings, stake = 0 }) {
+export async function startGame({ gameId, settings, stake = 0, maxSeats = null }) {
   if (!session) return;
   resetPublishBuffer();
   const { db, dbApi } = await firebase();
@@ -436,7 +485,7 @@ export async function startGame({ gameId, settings, stake = 0 }) {
     dbApi.remove(dbApi.ref(db, `${base}/stateB`)).catch(() => {}),
     dbApi.remove(dbApi.ref(db, `${base}/acts`)).catch(() => {}),
   ]);
-  await dbApi.update(dbApi.ref(db, `${base}/meta`), {
+  const patch = {
     gameId: gameId || session.meta.gameId || '',
     settings: settings == null ? '' : JSON.stringify(settings),
     stake: Math.max(0, Math.round(Number(stake) || 0)),
@@ -445,7 +494,13 @@ export async function startGame({ gameId, settings, stake = 0 }) {
     result: '',
     startedAt: serverNow(),
     updatedAt: serverNow(),
-  });
+  };
+  if (maxSeats != null) patch.maxSeats = Math.max(2, Math.min(4, Number(maxSeats) || 2));
+  const seatsMap = (session.meta && session.meta.seats) || {};
+  for (const st of ['B', 'C', 'D']) {
+    if (seatsMap[st] && seatsMap[st].pid) patch[`seats/${st}/ready`] = false;
+  }
+  await dbApi.update(dbApi.ref(db, `${base}/meta`), patch);
 }
 
 export async function endGame(result) {
@@ -468,7 +523,12 @@ export async function backToLobby() {
     dbApi.remove(dbApi.ref(db, `${base}/stateB`)).catch(() => {}),
     dbApi.remove(dbApi.ref(db, `${base}/acts`)).catch(() => {}),
   ]);
-  await patchMeta({ status: 'lobby', result: '', guestReady: false });
+  const patch = { status: 'lobby', result: '', guestReady: false };
+  const seatsMap = (session.meta && session.meta.seats) || {};
+  for (const st of ['B', 'C', 'D']) {
+    if (seatsMap[st] && seatsMap[st].pid) patch[`seats/${st}/ready`] = false;
+  }
+  await patchMeta(patch);
 }
 
 export async function closeRoom() {
@@ -522,9 +582,21 @@ function resetPublishBuffer() {
 /** 상대 접속 상태 고정 배너 (게임 화면 공통) */
 function paintNetStatus(opp) {
   const old = document.getElementById('net-status');
-  const shouldShow = !!opp && !opp.online
-    && (!!opp.pid || (session && session.status === 'playing'))
-    && !!session;
+  let shouldShow = false;
+  if (session && opp) {
+    const maxSeats = Number(session.meta && session.meta.maxSeats) || 2;
+    if (maxSeats > 2) {
+      if (!session.isHost) {
+        shouldShow = !(session.peers && session.peers.A && session.peers.A.online);
+      } else {
+        const seatsMap = (session.meta && session.meta.seats) || {};
+        const hasOtherHuman = SEAT_ORDER.some((st) => st !== 'A' && seatsMap[st] && seatsMap[st].pid);
+        shouldShow = hasOtherHuman && !opp.online;
+      }
+    } else {
+      shouldShow = !opp.online && (!!opp.pid || session.status === 'playing');
+    }
+  }
   if (!shouldShow) {
     if (old) old.remove();
     return;
