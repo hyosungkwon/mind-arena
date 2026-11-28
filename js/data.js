@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '2.4.0';
+export const APP_VERSION = '2.5.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -339,6 +339,44 @@ const RULES_MINORITY = `
 </ul>
 `;
 
+const RULES_YUT = `
+<h4>한눈에</h4>
+<p><b>2~4명</b>이 정통 29칸 윷판에서 윷을 던져 자신의 말 <b>2~3개를 먼저 모두 완주</b>시키면 승리하는 전략 보드게임입니다.</p>
+<div class="kv"><span>인원</span><span>2~4인 (AI · 돌려쓰기 · 온라인)</span></div>
+<div class="kv"><span>윷 결과</span><span>빽도(−1) · 도(+1) · 개(+2) · 걸(+3) · 윷(+4) · 모(+5)</span></div>
+<div class="kv"><span>특수 규칙</span><span>지름길 분기 · 업기 · 잡기(+1회) · 윷/모(+1회)</span></div>
+
+<h4>핵심 전략</h4>
+<ul>
+  <li><b>지름길</b> — 우상(5번)·좌상(10번)·중앙(22번) 칸에 정확히 멈추면 다음 이동 때 대각선 지름길로 빠르게 골인할 수 있습니다.</li>
+  <li><b>잡기와 보너스</b> — 상대 말이 있는 칸에 도착하면 상대 말을 출발점으로 돌려보내고 <b>윷을 한 번 더</b> 던집니다.</li>
+  <li><b>업기</b> — 내 말이 있는 칸에 도착하면 말들이 하나로 합쳐져 동시에 이동하고 함께 완주합니다.</li>
+</ul>
+`;
+
+const RULES_SOCIETY = `
+<h4>한눈에</h4>
+<p><b>4~6명</b>이 각자 10코인으로 시작해 매 라운드 <b>공동 금고에 0~3코인을 비밀 기여</b>하는 협력·배신 심리전입니다.</p>
+<div class="kv"><span>인원</span><span>4~6인 (온라인 최대 6인 + AI 채우기)</span></div>
+<div class="kv"><span>라운드</span><span>4 · 5 · 6라운드</span></div>
+<div class="kv"><span>공동 목표</span><span>인원 × 1.5 코인 이상</span></div>
+
+<h4>정산 규칙</h4>
+<ul>
+  <li><b>목표 달성</b> — 공동 금고에 목표 이상이 모이면 <b>1.5배로 불어나 전원에게 균등 배당</b>됩니다.</li>
+  <li><b>목표 미달</b> — 배당 없이 <b>가장 적게 기여한 참가자(최소 기여자)에게 −2코인 벌금</b>이 부과됩니다.</li>
+  <li><b>심리전</b> — 남들이 채워줄 것 같으면 0코인으로 무임승차해 큰 수익을 얻을 수 있지만, 다들 배신하면 벌금을 맞습니다. 최종 코인이 가장 많은 사람이 우승!</li>
+</ul>
+`;
+
+const RULES_MEMENTO = `
+<h4>한눈에</h4>
+<p>4×4 또는 5×5 보드에 잠시 빛나는 <b>기억 조각 패턴</b>을 암기한 뒤, 숨겨진 보드에서 똑같이 복원하는 기억력 퍼즐입니다.</p>
+<div class="kv"><span>인원</span><span>1인 기록 · AI 대결 · 돌려쓰기 · 온라인 1:1</span></div>
+<div class="kv"><span>점수</span><span>조각 적중 +20 · 오답 −10 · 완벽 복원 +40 보너스</span></div>
+<div class="kv"><span>진행</span><span>라운드마다 조각이 1개씩 증가 (4~6라운드)</span></div>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -421,11 +459,12 @@ export const GAMES = [
     playable: true, phase: 3, accent: 'gold', icon: '▦', rules: RULES_QUATTRO,
   },
 
-  /* ---------- Phase 4 ---------- */
+  /* ---------- Phase 4 (완료) ---------- */
   {
-    id: 'yut', name: '서바이벌 윷놀이', sub: 'SURVIVAL YUT', players: 4, playersLabel: '3~4인',
-    genres: ['전략', '파티'], roundLabel: '예정', desc: '윷을 던져 진영을 옮기며 살아남는 다인 서바이벌.',
-    playable: false, phase: 4, icon: '🥢',
+    id: 'yut', name: '서바이벌 윷놀이', sub: 'SURVIVAL YUT', players: 4, playersLabel: '2~4인',
+    genres: ['전략', '파티'], roundLabel: '2~4인 · 말 2~3개',
+    desc: '29칸 정통 윷판에서 지름길·업기·잡기 보너스로 먼저 말을 완주시키는 다인 전략 윷놀이.',
+    playable: true, phase: 4, accent: 'gold', icon: '🥢', rules: RULES_YUT,
   },
   {
     id: 'minority', name: '마이너리티 게임', sub: 'MINORITY GAME', players: 6, playersLabel: '5~7인',
@@ -434,14 +473,16 @@ export const GAMES = [
     playable: true, phase: 4, accent: 'violet', icon: '🎭', rules: RULES_MINORITY,
   },
   {
-    id: 'society', name: '게임 오브 소사이어티', sub: 'SOCIETY', players: 6, playersLabel: '5인+',
-    genres: ['심리', '다인'], roundLabel: '예정', desc: '공동의 목표와 개인의 이익이 충돌하는 다인 협력 심리전.',
-    playable: false, phase: 4, icon: '🏛',
+    id: 'society', name: '게임 오브 소사이어티', sub: 'SOCIETY', players: 6, playersLabel: '4~6인',
+    genres: ['심리', '다인'], roundLabel: '5라운드 · 공공재',
+    desc: '공동 목표 달성과 무임승차(배신) 사이에서 매 라운드 0~3코인을 비밀 기여하는 다인 협력 심리전.',
+    playable: true, phase: 4, accent: 'cyan', icon: '🏛', rules: RULES_SOCIETY,
   },
   {
-    id: 'memento', name: '메멘토', sub: 'MEMENTO', players: 1, playersLabel: '1인',
-    genres: ['기억', '퍼즐'], roundLabel: '예정', desc: '기억을 조각해 그림을 복원하는 1인 퍼즐.',
-    playable: false, phase: 4, icon: '🧩',
+    id: 'memento', name: '메멘토', sub: 'MEMENTO', players: 1, playersLabel: '1~2인',
+    genres: ['기억', '퍼즐'], roundLabel: '4×4~5×5 · 5라운드',
+    desc: '잠시 빛나는 기억 조각 패턴을 암기해 똑같이 복원하는 두뇌 퍼즐. 1인 기록·AI·온라인 1:1 대결.',
+    playable: true, phase: 4, accent: 'green', icon: '🧩', rules: RULES_MEMENTO,
   },
 ];
 

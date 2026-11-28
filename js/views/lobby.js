@@ -143,6 +143,36 @@ function artFor(g) {
       <div class="art-vs">MINORITY SURVIVES · 5~7P</div>
     </div>`;
   }
+  if (g.id === 'yut') {
+    return `<div class="gc-art gc-art-yut">
+      <div class="art-glow"></div>
+      <div class="art-yut">
+        <span class="ay-s flat">✕</span><span class="ay-s flat">✕</span><span class="ay-s flat">✕</span><span class="ay-s flat">✕</span>
+      </div>
+      <div class="art-vs">SURVIVAL YUT · 2~4P</div>
+    </div>`;
+  }
+  if (g.id === 'society') {
+    return `<div class="gc-art gc-art-soc">
+      <div class="art-glow"></div>
+      <div class="art-soc">
+        <span class="as-vault">🏛 <b>×1.5</b></span>
+        <span class="as-coins">🪙 +3 · 0 · +2</span>
+      </div>
+      <div class="art-vs">COOP OR BETRAY · 4~6P</div>
+    </div>`;
+  }
+  if (g.id === 'memento') {
+    return `<div class="gc-art gc-art-mem">
+      <div class="art-glow"></div>
+      <div class="art-mem">
+        <i class="lit"></i><i></i><i class="lit"></i>
+        <i></i><i class="lit"></i><i></i>
+        <i class="lit"></i><i></i><i class="lit"></i>
+      </div>
+      <div class="art-vs">MEMORY SHARDS</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>
@@ -247,7 +277,7 @@ export function renderLobby(root, params, ctx) {
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>Phase 7 · 공개 준비</b> — 11종 두뇌·심리전 게임, <b>포인트 경제·시즌제·최대 6인 온라인 방</b>, 스튜디오 <b>BGM·승리 연출·전적 공유 카드</b>를 지원합니다.
+      <b>COMPLETE ARCADE</b> — 로비 카탈로그 <b>14종 100% 플레이 가능</b> · 포인트 경제 · 시즌제 · 최대 6인 온라인 방 · 스튜디오 BGM·승리 연출·전적 공유 카드를 지원합니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 비현금 게임 전용 포인트</span>
     </div>
   `;

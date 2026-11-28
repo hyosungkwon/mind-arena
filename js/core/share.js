@@ -85,7 +85,7 @@ export function buildProfileCardCanvas() {
 
   ctx.fillStyle = '#a3acc2';
   ctx.font = '600 16px system-ui, sans-serif';
-  ctx.fillText(`두뇌 · 심리전 아케이드  |  11종 플레이 가능`, 46, 156);
+  ctx.fillText(`두뇌 · 심리전 아케이드  |  14종 완성형 아케이드`, 46, 156);
 
   // 4개 지표 카드
   const stats = [

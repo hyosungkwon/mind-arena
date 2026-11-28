@@ -24,7 +24,7 @@ import { esc, toast, icons, openModal } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { openShareCardModal } from '../core/share.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority'];
+const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타' };
@@ -78,6 +78,23 @@ export const SETTING_SCHEMA = {
     { k: 'seats', label: '참여 인원', opts: [[5, '5인'], [6, '6인']] },
     { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
     { k: 'timer', label: '투표 제한시간', opts: [[0, '무제한'], [15, '15초'], [30, '30초'], [45, '45초']] },
+  ],
+  yut: [
+    { k: 'seats', label: '참여 인원', opts: [[2, '2인'], [3, '3인'], [4, '4인']] },
+    { k: 'tokens', label: '인당 말 개수', opts: [[2, '2개 (빠름)'], [3, '3개']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
+  ],
+  society: [
+    { k: 'seats', label: '참여 인원', opts: [[4, '4인'], [5, '5인'], [6, '6인']] },
+    { k: 'rounds', label: '라운드', opts: [[4, '4라운드'], [5, '5라운드'], [6, '6라운드']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '선택 제한시간', opts: [[0, '무제한'], [20, '20초'], [30, '30초'], [45, '45초']] },
+  ],
+  memento: [
+    { k: 'gridSize', label: '보드 크기', opts: [[4, '4×4 보통'], [5, '5×5 어려움']] },
+    { k: 'rounds', label: '라운드', opts: [[4, '4라운드'], [5, '5라운드'], [6, '6라운드']] },
+    { k: 'memMs', label: '암기 시간', opts: [[2500, '2.5초'], [3500, '3.5초'], [4500, '4.5초']] },
   ],
 };
 
@@ -399,14 +416,17 @@ export function renderRoom(root, params, ctx) {
     stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
 
     function isMultiGameId(id) {
-      return id === 'quattro' || id === 'minority';
+      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society';
     }
 
     function maxSeatsOf() {
       if (pickedGame === 'minority') {
         return Math.max(5, Math.min(6, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 6));
       }
-      if (pickedGame === 'quattro') {
+      if (pickedGame === 'society') {
+        return Math.max(4, Math.min(6, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 5));
+      }
+      if (pickedGame === 'quattro' || pickedGame === 'yut') {
         return Math.max(2, Math.min(4, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 4));
       }
       return 2;

@@ -135,6 +135,9 @@ export const MATCH_DEFAULTS = {
   monorail: { timer: 45 },
   quattro: { seats: 4, boardMode: 'free', fillAi: true, timer: 30 },
   minority: { seats: 6, fillAi: true, timer: 30 },
+  yut: { seats: 2, tokens: 2, fillAi: true, timer: 30 },
+  society: { seats: 5, rounds: 5, fillAi: true, timer: 30 },
+  memento: { subMode: 'solo', gridSize: 4, rounds: 5, memMs: 3500 },
 };
 
 export function matchPrefs(gameId) {

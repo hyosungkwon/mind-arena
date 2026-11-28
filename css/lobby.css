@@ -697,3 +697,72 @@
   opacity: .75;
 }
 .am-vs { font-family: var(--font-display); font-size: 13px; color: var(--ink-faint); letter-spacing: .12em; }
+
+/* 서바이벌 윷놀이 · 게임 오브 소사이어티 · 메멘토 아트 (v2.5.0) */
+.gc-art-yut::before {
+  background:
+    radial-gradient(85% 120% at 25% -10%, rgba(217, 182, 95, .3), transparent 65%),
+    radial-gradient(75% 110% at 85% 115%, rgba(255, 140, 82, .22), transparent 66%);
+}
+.art-yut { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; padding-bottom: 14px; }
+.ay-s {
+  width: 24px;
+  height: 58px;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #f6e7c4, #cfa962);
+  color: #2b1d08;
+  border: 1.5px solid rgba(255, 240, 200, .75);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 10px 18px -10px rgba(0, 0, 0, .95);
+}
+.ay-s:nth-child(2) { transform: translateY(-5px) rotate(-3deg); }
+.ay-s:nth-child(3) { transform: translateY(-3px) rotate(4deg); }
+
+.gc-art-soc::before {
+  background:
+    radial-gradient(85% 120% at 75% -10%, rgba(99, 230, 255, .28), transparent 65%),
+    radial-gradient(75% 110% at 20% 115%, rgba(217, 182, 95, .24), transparent 66%);
+}
+.art-soc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding-bottom: 14px; }
+.as-vault {
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(99, 230, 255, .45);
+  background: rgba(99, 230, 255, .12);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--gold-hi);
+}
+.as-vault b { font-family: var(--font-display); color: var(--cyan); margin-left: 4px; }
+.as-coins { font-size: 12.5px; font-weight: 800; color: var(--ink-dim); letter-spacing: .06em; }
+
+.gc-art-mem::before {
+  background:
+    radial-gradient(85% 120% at 25% -10%, rgba(63, 224, 161, .28), transparent 65%),
+    radial-gradient(75% 110% at 85% 115%, rgba(217, 182, 95, .24), transparent 66%);
+}
+.art-mem {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 24px);
+  gap: 5px;
+  align-content: center;
+  justify-content: center;
+  padding-bottom: 14px;
+}
+.art-mem i {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+.art-mem i.lit {
+  background: linear-gradient(155deg, #fff1c2, #d9b65f);
+  border-color: #fff6dc;
+  box-shadow: 0 0 12px -2px rgba(246, 225, 164, .75);
+}

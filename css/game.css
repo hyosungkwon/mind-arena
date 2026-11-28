@@ -2426,3 +2426,214 @@ body.is-game .screen { padding-top: 10px; }
 .mn-p-st.v-yes { color: var(--cyan); }
 .mn-p-st.v-no { color: #ff9ba6; }
 .mn-actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+
+/* ==========================================================================
+   v2.5.0 — 서바이벌 윷놀이 · 메멘토 · 게임 오브 소사이어티 (14종 완성)
+   ========================================================================== */
+.yt-board-wrap {
+  padding: 10px;
+  border-radius: var(--r-xl);
+  border: 1px solid rgba(217, 182, 95, .3);
+  background:
+    radial-gradient(85% 70% at 50% 50%, rgba(217, 182, 95, .1), transparent 65%),
+    linear-gradient(180deg, #161822, #0a0b10);
+  box-shadow: var(--shadow-2);
+  margin-bottom: 10px;
+}
+.yt-svg {
+  width: 100%;
+  max-width: 336px;
+  height: auto;
+  margin: 0 auto;
+  display: block;
+}
+.yt-node {
+  fill: #1b1e2b;
+  stroke: rgba(255, 255, 255, .22);
+  stroke-width: 1.8;
+}
+.yt-node.is-corner {
+  fill: #242117;
+  stroke: rgba(217, 182, 95, .62);
+  stroke-width: 2.2;
+}
+.yt-node.is-dest {
+  fill: rgba(63, 224, 161, .28);
+  stroke: var(--green);
+  stroke-width: 2.6;
+}
+.yt-nlbl {
+  font-size: 8.5px;
+  font-weight: 800;
+  fill: var(--gold-hi);
+  pointer-events: none;
+}
+.yt-tok.is-pickable { cursor: pointer; }
+.yt-tok.is-pickable circle {
+  stroke: #ffffff;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 6px rgba(246, 225, 164, .8));
+}
+
+.yt-roll {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.yt-roll.is-idle { justify-content: center; font-size: 13px; }
+.yt-sticks { display: flex; gap: 7px; }
+.yt-stick {
+  width: 22px;
+  height: 52px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+  border: 1.5px solid rgba(255, 255, 255, .18);
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .9);
+}
+.yt-stick.is-flat {
+  background: linear-gradient(160deg, #f6e7c4, #cfa962);
+  color: #2b1d08;
+  border-color: rgba(255, 240, 200, .75);
+}
+.yt-stick.is-back {
+  background: linear-gradient(160deg, #ff99a4, #d94154);
+  color: #24060b;
+  border-color: rgba(255, 190, 198, .75);
+}
+.yt-stick.is-round {
+  background: linear-gradient(160deg, #3c2e1c, #1e160d);
+  border-color: rgba(217, 182, 95, .28);
+}
+.yt-roll-name { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.yt-roll-name b { font-family: var(--font-display); font-size: 26px; line-height: 1; color: var(--gold-hi); }
+.yt-roll-name span { font-size: 12px; font-weight: 700; color: var(--ink-mute); }
+.yt-throw-btn { margin-bottom: 10px; }
+.yt-move-panel { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.yt-step-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.yt-step-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, .04);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-dim);
+}
+.yt-step-chip.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-hi);
+}
+.yt-piece-btns { display: flex; flex-wrap: wrap; gap: 7px; }
+.yt-piece-btns .btn { flex: 1 1 140px; }
+
+/* 메멘토 보드 */
+.mm-board-wrap {
+  padding: 12px;
+  border-radius: var(--r-xl);
+  border: 1px solid rgba(63, 224, 161, .28);
+  background:
+    radial-gradient(85% 70% at 50% 0%, rgba(63, 224, 161, .12), transparent 60%),
+    linear-gradient(180deg, #131c1a, #090d0c);
+  box-shadow: var(--shadow-2);
+  margin-bottom: 12px;
+}
+.mm-board-wrap.is-mem {
+  border-color: rgba(217, 182, 95, .55);
+  box-shadow: 0 0 28px -12px rgba(217, 182, 95, .45);
+}
+.mm-board {
+  display: grid;
+  gap: 8px;
+  max-width: 336px;
+  margin: 0 auto;
+}
+.mm-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .04);
+  transition: transform .12s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.mm-cell:not([disabled]):active { transform: scale(.93); }
+.mm-cell.is-lit {
+  background: linear-gradient(155deg, #fff1c2, #d9b65f 68%, #9e7826);
+  border-color: #fff6dc;
+  box-shadow: 0 0 18px -4px rgba(246, 225, 164, .75);
+}
+.mm-cell.is-pick {
+  background: linear-gradient(155deg, #a6f2ff, #42cbe8);
+  border-color: #d8fbff;
+  box-shadow: 0 0 14px -4px rgba(99, 230, 255, .7);
+}
+.mm-cell.is-hit {
+  background: linear-gradient(155deg, #a8f7d6, #3fe0a1);
+  border-color: #d8ffef;
+}
+.mm-cell.is-miss {
+  background: rgba(217, 182, 95, .28);
+  border: 2px dashed var(--gold-hi);
+}
+.mm-cell.is-wrong {
+  background: rgba(255, 95, 109, .35);
+  border-color: var(--red);
+}
+
+/* 게임 오브 소사이어티 */
+.soc-vault {
+  padding: 13px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(99, 230, 255, .32);
+  background: linear-gradient(160deg, rgba(99, 230, 255, .12), rgba(0, 0, 0, .28));
+}
+.soc-vault.is-ok {
+  border-color: rgba(63, 224, 161, .52);
+  background: linear-gradient(160deg, rgba(63, 224, 161, .16), rgba(0, 0, 0, .26));
+}
+.soc-vault.is-fail {
+  border-color: rgba(255, 95, 109, .5);
+  background: linear-gradient(160deg, rgba(255, 95, 109, .16), rgba(0, 0, 0, .26));
+}
+.sv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink-mute); font-weight: 700; }
+.sv-row b { font-family: var(--font-display); font-size: 22px; color: var(--gold-hi); letter-spacing: .02em; }
+.sv-sub { margin-top: 4px; font-size: 12px; color: var(--ink-dim); word-break: keep-all; }
+
+.soc-picks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.soc-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 76px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(217, 182, 95, .42);
+  background: linear-gradient(165deg, rgba(217, 182, 95, .16), rgba(18, 19, 25, .95));
+  transition: transform .12s ease, border-color .16s ease;
+}
+.soc-pick:not([disabled]):active { transform: scale(.95); }
+.soc-pick b { font-family: var(--font-display); font-size: 26px; line-height: 1; color: var(--gold-hi); }
+.soc-pick span { font-size: 11px; font-weight: 700; color: var(--ink-mute); }
+.soc-pick.is-zero {
+  border-color: rgba(255, 95, 109, .45);
+  background: linear-gradient(165deg, rgba(255, 95, 109, .16), rgba(24, 14, 18, .95));
+}
+.soc-pick.is-zero b { color: #ffadb6; }
+.soc-pick[disabled] { opacity: .35; cursor: not-allowed; }
+.soc-coin { font-family: var(--font-num); font-size: 13px; font-weight: 800; color: var(--gold-hi); white-space: nowrap; }
+.soc-p-sub { margin-top: 3px; font-size: 11px; color: var(--ink-mute); }

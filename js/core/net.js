@@ -367,7 +367,7 @@ export async function createRoom({ gameId, seat = 'A' } = {}) {
     const ref = dbApi.ref(db, `mind_arena/rooms/${code}`);
     const snap = await dbApi.get(ref);
     if (snap.exists()) continue;
-    const maxSeats = gameId === 'minority' ? 6 : (gameId === 'quattro' ? 4 : 2);
+    const maxSeats = (gameId === 'minority' || gameId === 'society') ? 6 : ((gameId === 'quattro' || gameId === 'yut') ? 4 : 2);
     const meta = {
       code,
       gameId: gameId || '',
@@ -413,7 +413,7 @@ export async function joinRoom(code) {
     return { ok: false, reason: 'same_browser' };
   }
 
-  const maxSeats = Math.max(2, Math.min(SEAT_ORDER.length, Number(meta.maxSeats) || (meta.gameId === 'minority' ? 6 : (meta.gameId === 'quattro' ? 4 : 2))));
+  const maxSeats = Math.max(2, Math.min(SEAT_ORDER.length, Number(meta.maxSeats) || ((meta.gameId === 'minority' || meta.gameId === 'society') ? 6 : ((meta.gameId === 'quattro' || meta.gameId === 'yut') ? 4 : 2))));
   const candidates = SEAT_ORDER.slice(1, maxSeats);
   const beatsSnap = await dbApi.get(dbApi.ref(db, `mind_arena/rooms/${code}/beats`));
   const beats = beatsSnap.exists() ? (beatsSnap.val() || {}) : {};
