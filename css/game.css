@@ -555,8 +555,8 @@
   transition: .18s ease;
 }
 .persona .p-ico { font-size: 21px; line-height: 1; margin-bottom: 7px; display: block; opacity: .95; }
-.persona .p-name { font-size: 13.5px; font-weight: 800; letter-spacing: -.01em; }
-.persona .p-desc { margin-top: 4px; font-size: 11px; color: var(--ink-mute); line-height: 1.4; letter-spacing: 0; }
+.persona .p-name { font-size: 13.5px; font-weight: 800; letter-spacing: -.01em; word-break: keep-all; }
+.persona .p-desc { margin-top: 4px; font-size: 11px; color: var(--ink-mute); line-height: 1.45; letter-spacing: 0; word-break: keep-all; }
 .persona.is-active {
   border-color: rgba(217, 182, 95, .6);
   background: linear-gradient(170deg, rgba(217, 182, 95, .16), rgba(217, 182, 95, .05));
