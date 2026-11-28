@@ -765,8 +765,9 @@ export function mountTwoSidePoker(root, params, ctx) {
     let battle = '';
     if (revealed && S.roundResult && S.roundResult.type === 'showdown') {
       const cmp = face === 'f' ? S.roundResult.frontCmp : S.roundResult.backCmp;
+      const higher = p === 'A' ? cmp > 0 : cmp < 0;
       battle = cmp === 0 ? '<span class="tp-battle tie" aria-hidden="true">=</span>'
-        : `<span class="tp-battle ${cmp > 0 ? 'a' : 'b'}" aria-hidden="true">${cmp > 0 ? '▲' : '▼'}</span>`;
+        : `<span class="tp-battle ${higher ? 'a' : 'b'}" aria-hidden="true">${higher ? '▲' : '▼'}</span>`;
     }
     return `<div class="tp-half ${face === 'f' ? 'front' : 'back'} ${shown == null ? 'is-hidden' : ''}">
       <span class="tp-face-lbl">${face === 'f' ? '앞면' : '뒷면'}</span>

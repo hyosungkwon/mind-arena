@@ -278,7 +278,22 @@ export function mountGyeolHap(root, params, ctx) {
       timer.start(S.soloSec);
     } else {
       feed(`${S.boardsTotal}판 승부 시작 — 각 판은 결!로 끝납니다`, 'hl');
+      if (S.mode === 'local') S.busy = true;
       paint();
+      if (S.mode === 'local') {
+        (async () => {
+          await showCurtain({
+            name: nameOf(S.turn),
+            tag: `BOARD ${S.boardIndex} · 첫 차례`,
+            text: '같은 판을 함께 봅니다.<br><b>합</b>은 세 장, <b>결</b>은 더 이상 합이 없을 때.',
+            hint: '화면을 터치해 시작하세요',
+          });
+          if (dead) return;
+          S.busy = false;
+          paint();
+        })();
+        return;
+      }
       if (S.mode === 'ai' && S.turn === 'B') aiTurn();
     }
   }

@@ -210,7 +210,22 @@ export function mountSamePicture(root, params, ctx) {
       timer.start(S.soloSec);
     } else {
       feed(`${totalPairs()}쌍 승부 시작 — 짝을 맞히면 한 번 더`, 'hl');
+      if (S.mode === 'local') S.busy = true;
       paint();
+      if (S.mode === 'local') {
+        (async () => {
+          await showCurtain({
+            name: nameOf(S.turn),
+            tag: '첫 차례',
+            text: '같은 그림 <b>두 장</b>을 뒤집으면 한 쌍입니다.<br>맞히면 한 번 더, 틀리면 턴이 넘어갑니다.',
+            hint: '화면을 터치해 시작하세요',
+          });
+          if (dead) return;
+          S.busy = false;
+          paint();
+        })();
+        return;
+      }
       if (S.mode === 'ai' && S.turn === 'B') aiTurn();
     }
   }
