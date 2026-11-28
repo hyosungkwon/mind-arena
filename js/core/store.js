@@ -1,0 +1,127 @@
+/* ==========================================================================
+   store.js — localStorage 상태 저장소
+   ========================================================================== */
+
+const KEY = 'mind_arena_v1';
+
+export const DEFAULT_STATE = {
+  version: 1,
+  players: {
+    me: '나',
+    p1: '플레이어 1',
+    p2: '플레이어 2',
+  },
+  history: [],
+  prefs: {
+    sound: true,
+    lastGame: 'blackwhite',
+    lastPersona: 'cautious',
+  },
+};
+
+function clone(v) {
+  return JSON.parse(JSON.stringify(v));
+}
+
+function storage() {
+  try {
+    const s = window.localStorage;
+    const probe = '__ma_probe__';
+    s.setItem(probe, '1');
+    s.removeItem(probe);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+let memo = null;
+
+export function loadState() {
+  if (memo) return memo;
+  const s = storage();
+  let parsed = null;
+  if (s) {
+    try {
+      const raw = s.getItem(KEY);
+      if (raw) parsed = JSON.parse(raw);
+    } catch {
+      parsed = null;
+    }
+  }
+  const base = clone(DEFAULT_STATE);
+  memo = normalize(parsed, base);
+  return memo;
+}
+
+function normalize(saved, base) {
+  if (!saved || typeof saved !== 'object') return base;
+  const out = { ...base, ...saved };
+  out.players = { ...base.players, ...(saved.players || {}) };
+  out.prefs = { ...base.prefs, ...(saved.prefs || {}) };
+  out.history = Array.isArray(saved.history) ? saved.history.filter(isMatch).slice(-300) : [];
+  out.version = 1;
+  return out;
+}
+
+function isMatch(m) {
+  return m && typeof m === 'object' && typeof m.gameId === 'string'
+    && (m.winner === 'A' || m.winner === 'B' || m.winner === 'draw');
+}
+
+export function saveState(state) {
+  memo = state;
+  const s = storage();
+  if (!s) return;
+  try {
+    s.setItem(KEY, JSON.stringify(state));
+  } catch {
+    /* 저장 공간 부족/차단 → 무시 */
+  }
+}
+
+export function update(fn) {
+  const state = loadState();
+  const next = fn(state) || state;
+  saveState(next);
+  return next;
+}
+
+export function addMatch(match) {
+  return update((state) => {
+    state.history.push({
+      id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6),
+      ts: Date.now(),
+      ...match,
+    });
+    if (state.history.length > 300) state.history = state.history.slice(-300);
+    return state;
+  });
+}
+
+export function clearHistory() {
+  return update((state) => {
+    state.history = [];
+    return state;
+  });
+}
+
+export function setPlayers(players) {
+  return update((state) => {
+    state.players = { ...state.players, ...players };
+    return state;
+  });
+}
+
+export function setPref(key, value) {
+  return update((state) => {
+    state.prefs = { ...state.prefs, [key]: value };
+    return state;
+  });
+}
+
+export function resetAll() {
+  const base = clone(DEFAULT_STATE);
+  saveState(base);
+  return base;
+}

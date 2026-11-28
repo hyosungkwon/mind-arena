@@ -1,0 +1,26 @@
+{
+  "name": "MIND ARENA — 두뇌·심리전 아케이드",
+  "short_name": "MIND ARENA",
+  "description": "더 지니어스·데블스플랜류 두뇌·심리전 게임 아케이드. AI 대전과 한 기기 돌려쓰기.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070a",
+  "theme_color": "#07070a",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

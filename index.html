@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#07070a">
+<meta name="color-scheme" content="dark">
+<title>MIND ARENA — 두뇌·심리전 아케이드</title>
+<meta name="description" content="더 지니어스·데블스플랜류 두뇌·심리전 게임 아케이드. AI 대전과 한 기기 돌려쓰기로 즐기는 1:1 심리전.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/lobby.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/stats.css">
+</head>
+<body>
+<div class="bg-fx" aria-hidden="true">
+  <div class="glow"></div>
+  <div class="grid"></div>
+  <div class="noise"></div>
+  <div class="beam"></div>
+</div>
+
+<div id="app">
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/lobby" aria-label="MIND ARENA 홈">
+      <span class="brand-mark">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24V8l10 9 10-9v16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-text"><b>MIND ARENA</b><i>두뇌 · 심리전 아케이드</i></span>
+    </a>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btn-sound" type="button" aria-label="효과음 켜기/끄기"></button>
+      <button class="icon-btn" id="btn-settings" type="button" aria-label="플레이어 설정"></button>
+    </div>
+  </header>
+
+  <main id="screen" class="screen" tabindex="-1"></main>
+
+  <nav class="tabbar" id="tabbar" aria-label="주요 메뉴">
+    <a href="#/lobby" data-tab="lobby">
+      <span class="tab-ico">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+      </span>
+      <span class="tab-label">아케이드</span>
+    </a>
+    <a href="#/stats" data-tab="stats">
+      <span class="tab-ico">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      </span>
+      <span class="tab-label">전적</span>
+    </a>
+  </nav>
+</div>
+
+<div id="layer" class="layer"></div>
+<div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

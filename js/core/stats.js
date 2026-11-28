@@ -1,0 +1,109 @@
+/* ==========================================================================
+   stats.js — 전적 집계 (history 기반 파생 계산)
+   ========================================================================== */
+
+import { loadState } from './store.js';
+import { getGame } from '../data.js';
+
+function emptyBucket() {
+  return { total: 0, wins: 0, losses: 0, draws: 0, winRate: 0, streak: 0, best: 0 };
+}
+
+function finish(b) {
+  b.winRate = b.total ? Math.round((b.wins / b.total) * 1000) / 10 : 0;
+  return b;
+}
+
+function resultOf(m) {
+  if (m.winner === 'draw') return 'draw';
+  return m.winner === 'A' ? 'win' : 'loss';
+}
+
+/** history(오래된 → 최신) 로부터 승/패/무 + 현재 연승/최고 연승 계산 */
+export function tally(list) {
+  const b = emptyBucket();
+  b.total = list.length;
+  let run = 0;
+  for (const m of list) {
+    const r = resultOf(m);
+    if (r === 'win') {
+      b.wins += 1;
+      run += 1;
+      if (run > b.best) b.best = run;
+    } else if (r === 'loss') {
+      b.losses += 1;
+      run = 0;
+    } else {
+      b.draws += 1;
+      run = 0;
+    }
+  }
+  b.streak = run;
+  return finish(b);
+}
+
+export function summarize() {
+  const state = loadState();
+  const history = state.history.slice();
+
+  const overall = tally(history);
+  const ai = tally(history.filter((m) => m.mode === 'ai'));
+  const local = tally(history.filter((m) => m.mode === 'local'));
+
+  // 돌려쓰기 모드는 누가 이겼는지도 함께 집계
+  const localNames = {};
+  for (const m of history) {
+    if (m.mode !== 'local') continue;
+    const key = (m.names && m.names.A) || 'P1';
+    localNames.wA = localNames.wA || 0;
+    if (m.winner === 'A') localNames.wA += 1;
+    if (m.winner === 'B') localNames.wB = (localNames.wB || 0) + 1;
+    localNames.p1 = key;
+    localNames.p2 = (m.names && m.names.B) || 'P2';
+  }
+
+  const byGame = new Map();
+  const gameIds = [];
+  for (const m of history) {
+    if (!byGame.has(m.gameId)) {
+      byGame.set(m.gameId, []);
+      gameIds.push(m.gameId);
+    }
+    byGame.get(m.gameId).push(m);
+  }
+  const games = gameIds
+    .map((id) => {
+      const list = byGame.get(id);
+      const meta = getGame(id);
+      return {
+        id,
+        name: meta ? meta.name : id,
+        lastPlayed: list[list.length - 1]?.ts || 0,
+        ...tally(list),
+      };
+    })
+    .sort((a, b) => b.lastPlayed - a.lastPlayed);
+
+  const recent = history.slice(-14).reverse();
+
+  return { overall, ai, local, localWins: localNames, games, recent, hasData: history.length > 0 };
+}
+
+export function matchLabel(m) {
+  if (m.winner === 'draw') return '무승부';
+  const name = (m.names && m.names[m.winner]) || (m.winner === 'A' ? 'P1' : 'P2');
+  return `${name} 승`;
+}
+
+export function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h}시간 전`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}일 전`;
+  const dt = new Date(ts);
+  return `${dt.getMonth() + 1}.${dt.getDate()}`;
+}
