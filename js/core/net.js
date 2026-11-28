@@ -183,7 +183,11 @@ export async function openSession({ code, seat }) {
   };
 
   s.onMetaChange = (fn) => { s._l.meta.push(fn); };
-  s.onSnapshot = (fn) => { s._l.state.push(fn); };
+  s.onSnapshot = (fn) => {
+    s._l.state.push(fn);
+    // 게스트가 화면을 새로 열었을 때 최신 상태를 즉시 요청 (초기 이벤트 누락 방지)
+    if (!s.isHost) sendAction({ t: 'sync' }).catch(() => {});
+  };
   s.onAction = (fn) => { s._l.action.push(fn); };
   s.onPresence = (fn) => { s._l.presence.push(fn); };
   s.onLeave = (fn) => { s._l.leave.push(fn); };
@@ -244,7 +248,10 @@ export async function openSession({ code, seat }) {
     const raw = snap.val();
     if (!raw) return;
     let data = null;
-    try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { data = null; }
+    try {
+      const body = (raw && typeof raw === 'object' && raw.d != null) ? raw.d : raw;
+      data = typeof body === 'string' ? JSON.parse(body) : body;
+    } catch { data = null; }
     if (data) emit(s._l.state, data, s);
   }));
 
@@ -259,7 +266,7 @@ export async function openSession({ code, seat }) {
     // 재동기화 요청 — 게임별 처리 없이 마지막 스냅샷을 다시 보낸다
     if (v.t === 'sync') {
       if (isHost && lastSnapshot && session === s) {
-        dbApi.set(dbApi.ref(db, `${base}/stateB`), JSON.stringify(lastSnapshot)).catch(() => {});
+        dbApi.set(dbApi.ref(db, `${base}/stateB`), { d: JSON.stringify(lastSnapshot), t: Date.now() }).catch(() => {});
       }
       return;
     }
@@ -475,7 +482,10 @@ export function publishState(snapshot) {
     lastPublish = Date.now();
     try {
       const { db, dbApi } = await firebase();
-      await dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/stateB`), JSON.stringify(data));
+      await dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/stateB`), {
+        d: JSON.stringify(data),
+        t: Date.now(),
+      });
     } catch (e) { console.warn('[net] publish failed', e); }
   }, wait);
 }
@@ -488,7 +498,7 @@ export function flushPublish() {
   pendingPublish = null;
   if (!session || !data) return;
   firebase().then(({ db, dbApi }) => {
-    dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/stateB`), JSON.stringify(data)).catch(() => {});
+    dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/stateB`), { d: JSON.stringify(data), t: Date.now() }).catch(() => {});
   });
 }
 
