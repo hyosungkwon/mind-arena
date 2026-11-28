@@ -45,13 +45,13 @@
 .hero-title span { display: block; }
 .hero-title .thin {
   font-family: var(--font);
-  font-weight: 200;
-  font-size: .34em;
-  letter-spacing: .5em;
+  font-weight: 300;
+  font-size: .3em;
+  letter-spacing: .16em;
   color: var(--ink-mute);
   -webkit-text-fill-color: var(--ink-mute);
-  margin-top: 12px;
-  text-indent: .5em;
+  margin-top: 14px;
+  text-indent: .16em;
 }
 .hero-sub {
   margin-top: 14px;
