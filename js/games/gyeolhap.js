@@ -318,24 +318,13 @@ export function mountGyeolHap(root, params, ctx) {
   }
 
   /* ---------- 합 판정 ---------- */
-  function replaceTiles(indices) {
-    for (const i of indices) {
-      S.board[i] = null;
-    }
-    for (const i of indices) {
-      S.board[i] = freshTile();
-    }
-    // 교체 과정에서 같은 타일이 두 번 들어가지 않도록 보정
-    const seen = new Set();
-    for (let i = 0; i < S.board.length; i += 1) {
-      const t = S.board[i];
-      if (t && seen.has(t.uid)) {
-        S.board[i] = null;
-        S.board[i] = freshTile();
-      }
-      if (S.board[i]) seen.add(S.board[i].uid);
-    }
+  function removeTiles(indices) {
+    for (const i of indices) S.board[i] = null;
     S.selected = [];
+  }
+
+  function boardEmpty() {
+    return S.board.every((t) => t == null);
   }
 
   function submitSet(p, indices, byAi = false) {
@@ -349,10 +338,22 @@ export function mountGyeolHap(root, params, ctx) {
       S.solvedCount += 1;
       sfx.point();
       feed(`${nameOf(p)}: 합! +1${byAi ? '' : ` (${indices.map((x) => x + 1).join('·')}번)`}`, 'green');
-      replaceTiles(indices);
+      removeTiles(indices);
       S.busy = false;
+      const cleared = boardEmpty();
+      if (cleared) feed(`보드 ${isSolo() ? '' : `${S.boardIndex} `}완전 정리 — 보너스 없이 새 판`, 'hl');
       paint();
-      if (isSolo()) return;
+      if (isSolo()) {
+        if (cleared) {
+          newBoard();
+          paint();
+        }
+        return;
+      }
+      if (cleared) {
+        advanceBoard(p);
+        return;
+      }
       passTurn(p, '합 성공');
       return;
     }
@@ -656,7 +657,7 @@ export function mountGyeolHap(root, params, ctx) {
           <div class="seg seg-3">
             ${BOARD_OPTIONS.map((b) => `<button type="button" data-boards="${b}" class="${S.boardsTotal === b ? 'is-active gold' : ''}">${b}판</button>`).join('')}
           </div>
-          <p class="seg-note">한 판은 누군가 <b>결!</b>을 맞힐 때까지 이어집니다. 합을 찾으면 그 자리에 새 타일 3장이 들어옵니다.</p>
+          <p class="seg-note">한 판은 누군가 <b>결!</b>을 맞힐 때까지 이어집니다. 합을 맞히면 그 세 장은 보드에서 빠지고, 남은 타일에서 합을 찾습니다.</p>
         </div>`}
 
       <div class="setup-block">

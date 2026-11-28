@@ -417,9 +417,11 @@ export function mountTwoSidePoker(root, params, ctx) {
 
     if (type === 'fold') {
       const winner = other(p);
-      S.stack[winner] += S.pot;
+      const potValue = S.pot;
+      S.stack[winner] += potValue;
       logAct(p, '다이', 'red');
-      S.roundResult = { type: 'fold', winner, folder: p, pot: S.pot };
+      S.pot = 0;
+      S.roundResult = { type: 'fold', winner, folder: p, pot: potValue };
       finishRound();
     }
   }
@@ -441,17 +443,19 @@ export function mountTwoSidePoker(root, params, ctx) {
     } else if (frontCmp > 0) winner = 'A';
     else if (frontCmp < 0) winner = 'B';
 
+    const potValue = S.pot;
     if (winner === 'draw') {
       S.stack.A += S.committed.A;
       S.stack.B += S.committed.B;
       feed(`쇼다운 앞면 ${a.f} : ${b.f} — 무승부, 건 칩 반환`, '');
     } else {
-      S.stack[winner] += S.pot;
-      logAct(winner, `쇼다운 팟 ${S.pot} 획득`, 'green');
+      S.stack[winner] += potValue;
+      logAct(winner, `쇼다운 팟 ${potValue} 획득`, 'green');
     }
+    S.pot = 0;
     S.roundResult = {
       type: 'showdown', winner, side, owner, frontCmp, backCmp,
-      aCard: a, bCard: b, pot: S.pot,
+      aCard: a, bCard: b, pot: potValue,
     };
     finishRound();
   }
@@ -760,12 +764,9 @@ export function mountTwoSidePoker(root, params, ctx) {
     const shown = revealed ? card[face] : face === 'b' ? (mine ? card.b : null) : (mine ? null : card.f);
     let battle = '';
     if (revealed && S.roundResult && S.roundResult.type === 'showdown') {
-      const fcmp = S.roundResult.frontCmp;
-      const bcmp = S.roundResult.backCmp;
-      const cmp = face === 'f' ? fcmp : bcmp;
-      const label = face === 'f' ? '앞면' : '뒷면';
-      const cls = cmp === 0 ? 'tie' : (cmp > 0 ? 'a' : 'b');
-      battle = `<span class="tp-battle ${cls}">${label} ${card[face]}</span>`;
+      const cmp = face === 'f' ? S.roundResult.frontCmp : S.roundResult.backCmp;
+      battle = cmp === 0 ? '<span class="tp-battle tie" aria-hidden="true">=</span>'
+        : `<span class="tp-battle ${cmp > 0 ? 'a' : 'b'}" aria-hidden="true">${cmp > 0 ? '▲' : '▼'}</span>`;
     }
     return `<div class="tp-half ${face === 'f' ? 'front' : 'back'} ${shown == null ? 'is-hidden' : ''}">
       <span class="tp-face-lbl">${face === 'f' ? '앞면' : '뒷면'}</span>
@@ -910,7 +911,7 @@ export function mountTwoSidePoker(root, params, ctx) {
               <span class="s-name">${esc(nameOf('A'))}</span>
               <span class="s-stack">${S.stack.A}<small>칩</small></span>
             </div>
-            <div class="pot-pill"><span class="p-lbl">POT</span><span class="p-val">${S.pot}</span></div>
+            <div class="pot-pill"><span class="p-lbl">POT</span><span class="p-val">${S.roundResult ? '—' : S.pot}</span></div>
             <div class="seat right ${S.turn === 'B' && S.phase === 'act' && !S.roundResult ? 'is-turn' : ''}">
               <span class="s-name">${esc(nameOf('B'))}</span>
               <span class="s-stack">${S.stack.B}<small>칩</small></span>
