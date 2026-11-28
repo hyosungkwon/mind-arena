@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '2.2.0';
+export const APP_VERSION = '2.3.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -316,6 +316,29 @@ const RULES_QUATTRO = `
 </ul>
 `;
 
+const RULES_MINORITY = `
+<h4>한눈에</h4>
+<p><b>5~7명</b>의 참가자가 매 라운드 <b>YES / NO</b> 중 하나에 비밀 투표합니다. <b>더 적은 표를 받은 쪽(소수)만 생존</b>하고, 다수 쪽은 전원 탈락하는 심리 생존 게임입니다.</p>
+<div class="kv"><span>인원</span><span>5~7인 (온라인 최대 6인 + AI 채우기)</span></div>
+<div class="kv"><span>투표</span><span>매 라운드 YES / NO 동시 비밀 투표</span></div>
+<div class="kv"><span>재투표</span><span>동률 또는 만장일치 시 전원 생존 후 재투표</span></div>
+<div class="kv"><span>종료</span><span>최후 1~2인 생존 시 즉시 종료</span></div>
+
+<h4>진행</h4>
+<ul>
+  <li>매 라운드 테이블의 심리 발언과 직전 라운드 표 분포를 참고해 <b>YES</b> 또는 <b>NO</b>에 비밀 투표합니다.</li>
+  <li>생존자 전원이 투표하면 동시에 개표합니다.</li>
+  <li><b>소수 측 생존 · 다수 측 탈락</b> — 예: YES 2표 vs NO 4표면 YES 2명만 생존합니다.</li>
+  <li><b>동률(예: 3:3) 또는 만장일치(예: 6:0)</b>가 나오면 탈락자 없이 바로 다음 라운드 재투표로 넘어갑니다.</li>
+</ul>
+
+<h4>승리와 다인 정산</h4>
+<ul>
+  <li>생존자가 <b>1명</b> 남으면 단독 우승, <b>2명</b>이 동시에 남으면 공동 생존 우승입니다.</li>
+  <li>사람만 참여한 온라인 판돈 경기는 단독 우승 시 <b>1위 독식 100%</b>, 공동 생존 시 <b>0P 반환</b>으로 정산됩니다. AI 봇이 포함된 경기는 자동으로 친선(0P · 랭킹 제외) 처리됩니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -405,9 +428,10 @@ export const GAMES = [
     playable: false, phase: 4, icon: '🥢',
   },
   {
-    id: 'minority', name: '마이너리티 게임', sub: 'MINORITY GAME', players: 6, playersLabel: '5인+',
-    genres: ['심리', '다인'], roundLabel: '예정', desc: '소수에 투표한 사람만 살아남는 다인 심리 게임.',
-    playable: false, phase: 4, icon: '🎭',
+    id: 'minority', name: '마이너리티 게임', sub: 'MINORITY GAME', players: 6, playersLabel: '5~7인',
+    genres: ['심리', '다인'], roundLabel: '소수결 · 생존전',
+    desc: '매 라운드 YES/NO 비밀 투표에서 적은 쪽(소수)만 살아남는 5~7인 심리 생존 게임. 빈 좌석 AI 채우기 지원.',
+    playable: true, phase: 4, accent: 'violet', icon: '🎭', rules: RULES_MINORITY,
   },
   {
     id: 'society', name: '게임 오브 소사이어티', sub: 'SOCIETY', players: 6, playersLabel: '5인+',

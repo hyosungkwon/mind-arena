@@ -99,17 +99,7 @@ function artFor(g) {
     </div>`;
   }
   if (g.id === 'betrps') {
-    if (g.id === 'quattro') {
-    return `<div class="gc-art gc-art-qt">
-      <div class="art-glow"></div>
-      <div class="art-qt">
-        <span class="aq-c a">●</span><span class="aq-c b">▲</span><span class="aq-c c">■</span><span class="aq-c d">◆</span>
-        <span class="aq-c b">▲</span><span class="aq-c a hot">●</span><span class="aq-c a hot">●</span><span class="aq-c a hot">●</span>
-      </div>
-      <div class="art-vs">FOUR IN A ROW · 2~4P</div>
-    </div>`;
-  }
-  return `<div class="gc-art gc-art-poker">
+    return `<div class="gc-art gc-art-poker">
       <div class="art-glow"></div>
       <div class="art-rps">
         <span class="art-rps-c">✌️</span>
@@ -140,6 +130,17 @@ function artFor(g) {
         <span class="aq-c b">▲</span><span class="aq-c a hot">●</span><span class="aq-c a hot">●</span><span class="aq-c a hot">●</span>
       </div>
       <div class="art-vs">FOUR IN A ROW · 2~4P</div>
+    </div>`;
+  }
+  if (g.id === 'minority') {
+    return `<div class="gc-art gc-art-mn">
+      <div class="art-glow"></div>
+      <div class="art-mn">
+        <span class="am-pill yes"><b>YES</b><i>2</i></span>
+        <span class="am-vs">VS</span>
+        <span class="am-pill no"><b>NO</b><i>4</i></span>
+      </div>
+      <div class="art-vs">MINORITY SURVIVES · 5~7P</div>
     </div>`;
   }
   return `<div class="gc-art gc-art-poker">
@@ -246,7 +247,7 @@ export function renderLobby(root, params, ctx) {
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>Phase 6</b> — 흑과 백 · 인디언 포커 · 양면 포커 · 결! 합! · 같은 그림 찾기 · 산수 퍼즐 · 십이장기 · 베팅 가위바위보 · 모노레일 · <b>콰트로(2~4인)</b>까지 <b>10종</b>과 <b>포인트 지갑·시즌제·다인 온라인 방</b>을 지원합니다.
+      <b>Phase 6</b> — 흑과 백 · 인디언 포커 · 양면 포커 · 결! 합! · 같은 그림 찾기 · 산수 퍼즐 · 십이장기 · 베팅 가위바위보 · 모노레일 · 콰트로(2~4인) · <b>마이너리티 게임(5~7인)</b>까지 <b>11종</b>과 <b>포인트 경제·시즌제·최대 6인 온라인 방</b>을 지원합니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 비현금 게임 전용 포인트</span>
     </div>
   `;

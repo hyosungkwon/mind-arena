@@ -655,3 +655,45 @@
 .aq-c.c { background: linear-gradient(155deg, #ebe2ff, #a78bfa); color: #130b29; }
 .aq-c.d { background: linear-gradient(155deg, #ffd1d7, #ff6b7c); color: #24070c; }
 .aq-c.hot { box-shadow: 0 0 0 2px var(--green), 0 0 14px rgba(63, 224, 161, .55); }
+
+/* 마이너리티 게임 아트 (v2.3.0) */
+.gc-art-mn::before {
+  background:
+    radial-gradient(85% 120% at 22% -10%, rgba(99, 230, 255, .26), transparent 65%),
+    radial-gradient(75% 110% at 85% 115%, rgba(255, 95, 109, .24), transparent 66%);
+}
+.art-mn {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+.am-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 58px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, .2);
+  box-shadow: 0 12px 22px -12px rgba(0, 0, 0, .95);
+}
+.am-pill b { font-family: var(--font-display); font-size: 17px; letter-spacing: .06em; line-height: 1; }
+.am-pill i { font-style: normal; font-family: var(--font-num); font-size: 13px; font-weight: 800; margin-top: 4px; }
+.am-pill.yes {
+  background: linear-gradient(160deg, rgba(63, 224, 161, .22), rgba(16, 36, 36, .95));
+  border-color: var(--green);
+  color: #c8fae6;
+  transform: translateY(-4px);
+}
+.am-pill.no {
+  background: linear-gradient(160deg, rgba(255, 95, 109, .18), rgba(32, 16, 22, .95));
+  border-color: rgba(255, 95, 109, .45);
+  color: #ffc8cf;
+  opacity: .75;
+}
+.am-vs { font-family: var(--font-display); font-size: 13px; color: var(--ink-faint); letter-spacing: .12em; }

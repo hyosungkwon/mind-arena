@@ -18,7 +18,7 @@ const FB_CONFIG = {
 const SDK = 'https://www.gstatic.com/firebasejs/10.8.0';
 const NET_KEY = 'mind_arena_net_v1';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 제외 32자
-export const SEAT_ORDER = ['A', 'B', 'C', 'D'];
+export const SEAT_ORDER = ['A', 'B', 'C', 'D', 'E', 'F'];
 const HEARTBEAT_MS = 5000;
 const OFFLINE_MS = 45000;
 
@@ -367,7 +367,7 @@ export async function createRoom({ gameId, seat = 'A' } = {}) {
     const ref = dbApi.ref(db, `mind_arena/rooms/${code}`);
     const snap = await dbApi.get(ref);
     if (snap.exists()) continue;
-    const maxSeats = gameId === 'quattro' ? 4 : 2;
+    const maxSeats = gameId === 'minority' ? 6 : (gameId === 'quattro' ? 4 : 2);
     const meta = {
       code,
       gameId: gameId || '',
@@ -413,7 +413,7 @@ export async function joinRoom(code) {
     return { ok: false, reason: 'same_browser' };
   }
 
-  const maxSeats = Math.max(2, Math.min(4, Number(meta.maxSeats) || (meta.gameId === 'quattro' ? 4 : 2)));
+  const maxSeats = Math.max(2, Math.min(SEAT_ORDER.length, Number(meta.maxSeats) || (meta.gameId === 'minority' ? 6 : (meta.gameId === 'quattro' ? 4 : 2))));
   const candidates = SEAT_ORDER.slice(1, maxSeats);
   const beatsSnap = await dbApi.get(dbApi.ref(db, `mind_arena/rooms/${code}/beats`));
   const beats = beatsSnap.exists() ? (beatsSnap.val() || {}) : {};
@@ -495,9 +495,9 @@ export async function startGame({ gameId, settings, stake = 0, maxSeats = null }
     startedAt: serverNow(),
     updatedAt: serverNow(),
   };
-  if (maxSeats != null) patch.maxSeats = Math.max(2, Math.min(4, Number(maxSeats) || 2));
+  if (maxSeats != null) patch.maxSeats = Math.max(2, Math.min(SEAT_ORDER.length, Number(maxSeats) || 2));
   const seatsMap = (session.meta && session.meta.seats) || {};
-  for (const st of ['B', 'C', 'D']) {
+  for (const st of SEAT_ORDER.slice(1)) {
     if (seatsMap[st] && seatsMap[st].pid) patch[`seats/${st}/ready`] = false;
   }
   await dbApi.update(dbApi.ref(db, `${base}/meta`), patch);
@@ -525,7 +525,7 @@ export async function backToLobby() {
   ]);
   const patch = { status: 'lobby', result: '', guestReady: false };
   const seatsMap = (session.meta && session.meta.seats) || {};
-  for (const st of ['B', 'C', 'D']) {
+  for (const st of SEAT_ORDER.slice(1)) {
     if (seatsMap[st] && seatsMap[st].pid) patch[`seats/${st}/ready`] = false;
   }
   await patchMeta(patch);

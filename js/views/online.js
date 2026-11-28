@@ -23,10 +23,10 @@ import { GAMES, getGame, APP_VERSION } from '../data.js';
 import { esc, toast, icons, openModal } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro'];
+const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority'];
 
-const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆' };
-const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타' };
+const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢' };
+const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타' };
 
 const TIMER_OPTS = [[0, '무제한'], [15, '15초'], [30, '30초'], [60, '60초']];
 
@@ -72,6 +72,11 @@ export const SETTING_SCHEMA = {
     { k: 'boardMode', label: '보드 규칙', opts: [['free', '자유 4목 (7×7)'], ['gravity', '중력 4목 (7×6)']] },
     { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
     { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
+  ],
+  minority: [
+    { k: 'seats', label: '참여 인원', opts: [[5, '5인'], [6, '6인']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '투표 제한시간', opts: [[0, '무제한'], [15, '15초'], [30, '30초'], [45, '45초']] },
   ],
 };
 
@@ -358,7 +363,7 @@ export function renderRoom(root, params, ctx) {
   let pickedGame = '';
   let settings = {};
   let stake = 0;
-  const seatBals = { A: null, B: null, C: null, D: null };
+  const seatBals = { A: null, B: null, C: null, D: null, E: null, F: null };
   let copied = false;
   let ready = false;
   const cleanups = [];
@@ -391,7 +396,14 @@ export function renderRoom(root, params, ctx) {
     settings = meta0.settings ? mergeSettings(pickedGame, settingsOf(meta0)) : storedSettings(pickedGame);
     stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
 
+    function isMultiGameId(id) {
+      return id === 'quattro' || id === 'minority';
+    }
+
     function maxSeatsOf() {
+      if (pickedGame === 'minority') {
+        return Math.max(5, Math.min(6, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 6));
+      }
       if (pickedGame === 'quattro') {
         return Math.max(2, Math.min(4, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 4));
       }
@@ -511,12 +523,12 @@ export function renderRoom(root, params, ctx) {
       }
       const schema = SETTING_SCHEMA[pickedGame] || [];
       const maxSeats = maxSeatsOf();
-      const isQuattro = pickedGame === 'quattro';
-      const fillAi = isQuattro && settings.fillAi !== false;
+      const isMulti = isMultiGameId(pickedGame);
+      const fillAi = isMulti && settings.fillAi !== false;
       const humans = onlineHumans(maxSeats);
       const onlineCount = humans.length;
       const oppHere = onlineCount >= 2;
-      const willHaveBots = isQuattro && fillAi && onlineCount < maxSeats;
+      const willHaveBots = isMulti && fillAi && onlineCount < maxSeats;
       const allGuestsReady = humans.filter((h) => h.seat !== 'A').every((h) => h.ready);
 
       const stakeSub = willHaveBots
@@ -573,7 +585,8 @@ export function renderRoom(root, params, ctx) {
         </div>`;
       }
 
-      const canHostStart = isQuattro ? (fillAi || onlineCount >= 2) : oppHere;
+      const minHumans = pickedGame === 'minority' ? 3 : 2;
+      const canHostStart = isMulti ? (fillAi || onlineCount >= minHumans) : oppHere;
       const startBtnLabel = canHostStart
         ? (willHaveBots ? `게임 시작 (사람 ${onlineCount} + AI ${maxSeats - onlineCount})` : '게임 시작')
         : '상대 입장을 기다리는 중';
@@ -690,7 +703,7 @@ export function renderRoom(root, params, ctx) {
         settings = { ...settings, [k]: v };
         sfx.tap();
         const patch = { settings: JSON.stringify(settings) };
-        if (pickedGame === 'quattro' && k === 'seats') patch.maxSeats = maxSeatsOf();
+        if (isMultiGameId(pickedGame) && k === 'seats') patch.maxSeats = maxSeatsOf();
         patchMeta(patch).catch(() => {});
         paint();
         return;
@@ -742,14 +755,15 @@ export function renderRoom(root, params, ctx) {
       if (act === 'start') {
         if (session.seat !== 'A' || navigating) return;
         const maxSeats = maxSeatsOf();
-        const isQuattro = pickedGame === 'quattro';
-        const fillAi = isQuattro && settings.fillAi !== false;
+        const isMulti = isMultiGameId(pickedGame);
+        const fillAi = isMulti && settings.fillAi !== false;
         const humans = onlineHumans(maxSeats);
-        const willHaveBots = isQuattro && fillAi && humans.length < maxSeats;
+        const willHaveBots = isMulti && fillAi && humans.length < maxSeats;
+        const minHumans = pickedGame === 'minority' ? 3 : 2;
 
-        if (isQuattro) {
-          if (!fillAi && humans.length < 2) {
-            toast('최소 2명 이상 입장해야 시작할 수 있습니다', 2000);
+        if (isMulti) {
+          if (!fillAi && humans.length < minHumans) {
+            toast(`최소 ${minHumans}명 이상 입장해야 시작할 수 있습니다`, 2000);
             return;
           }
         } else if (!session.opponent.online) {
@@ -760,7 +774,7 @@ export function renderRoom(root, params, ctx) {
         sfx.tap();
         const effectiveStake = willHaveBots ? 0 : stake;
         if (effectiveStake > 0) {
-          if (isQuattro && humans.length > 2) {
+          if (isMulti && humans.length > 2) {
             const chk = await verifyMultiStakeBalances({ participants: humans, stake: effectiveStake });
             Object.entries(chk.balances || {}).forEach(([st, bal]) => { seatBals[st] = bal; });
             if (!chk.ok) {

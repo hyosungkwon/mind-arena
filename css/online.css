@@ -633,3 +633,5 @@
 .rp.seat-b .rp-sym { color: var(--cyan); }
 .rp.seat-c .rp-sym { color: var(--violet); }
 .rp.seat-d .rp-sym { color: var(--red); }
+.rp.seat-e .rp-sym { color: var(--green); }
+.rp.seat-f .rp-sym { color: #ffae5c; }
