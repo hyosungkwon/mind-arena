@@ -149,7 +149,10 @@ export function mountMinority(root, params, ctx) {
   }
 
   const turnTimer = createTurnTimer({
-    root,
+    onTick: (leftMs) => {
+      const el = root.querySelector('[data-turn-timer]');
+      if (el) el.textContent = `${secLeft(leftMs)}s`;
+    },
     onTimeout: () => {
       if (dead || S.phase !== 'vote') return;
       if (isOnline && !isHost) return;
@@ -170,6 +173,12 @@ export function mountMinority(root, params, ctx) {
       resolveRound();
     },
   });
+  const onModal = (e) => {
+    if (dead) return;
+    if (e.detail && e.detail.open) turnTimer.pause();
+    else turnTimer.resume();
+  };
+  window.addEventListener('ma:modal', onModal);
 
   function syncTimer() {
     if (dead || S.phase !== 'vote' || !S.timerSec) {
@@ -653,7 +662,7 @@ export function mountMinority(root, params, ctx) {
       <div class="qt-status ${canVote ? 'is-my-turn' : ''} ${isEnd ? 'is-end' : ''}">
         <span class="qt-st-txt">${esc(headline)}</span>
         <span class="qt-st-meta">
-          <span class="turn-timer" data-turn-timer style="${S.timerSec && isVote ? '' : 'display:none'}">${S.timerSec ? secLeft(S.timerSec) : ''}</span>
+          <span class="turn-timer" data-turn-timer style="${S.timerSec && isVote ? '' : 'display:none'}">${S.timerSec ? `${S.timerSec}s` : ''}</span>
           <span class="qt-mv">R${S.round}</span>
         </span>
       </div>
@@ -771,6 +780,7 @@ export function mountMinority(root, params, ctx) {
       renderConnecting(root, '마이너리티 게임 연결 중', '호스트의 라운드를 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'minority') return;
+        const wasEnd = S.phase === 'end';
         S.remoteSnap = snap;
         S.phase = snap.phase || 'vote';
         S.round = snap.round || 1;
@@ -782,12 +792,13 @@ export function mountMinority(root, params, ctx) {
         S.history = Array.isArray(snap.history) ? snap.history : [];
         S.winners = Array.isArray(snap.winners) ? snap.winners : [];
         S.timerSec = snap.timerSec || 0;
+        if (wasEnd && S.phase === 'vote') resetOnlineRecord(S);
         paint();
-        if (S.phase === 'end' && S.winners.length) {
+        if (S.phase === 'end' && !wasEnd && S.winners.length) {
           const soleWinner = S.winners.length === 1 ? S.winners[0] : 'draw';
           if (S.winners.includes(mySeat)) sfx.win();
           else sfx.lose();
-          recordMultiOnlineMatchOnce(snap, {
+          recordMultiOnlineMatchOnce(S, {
             gameId: 'minority',
             winner: soleWinner,
             mySeat,
@@ -807,7 +818,8 @@ export function mountMinority(root, params, ctx) {
   return {
     destroy() {
       dead = true;
-      turnTimer.stop();
+      turnTimer.destroy();
+      window.removeEventListener('ma:modal', onModal);
       root.removeEventListener('click', onClick);
       unsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
     },

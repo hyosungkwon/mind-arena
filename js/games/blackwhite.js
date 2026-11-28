@@ -10,6 +10,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { bwCrest, cardBackOrnament } from '../core/art.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
@@ -342,9 +343,9 @@ export function mountBlackWhite(root, params, ctx) {
     S.phase = 'round-end';
     decideEnd();
     paint();
-    if (S.mode === 'ai' && !S.settle) {
+    if (S.mode === 'ai' && !S.settle && !S.forcedEnd) {
       advanceTimer = window.setTimeout(() => {
-        if (!dead && S.phase === 'round-end' && !S.settle) nextRound();
+        if (!dead && S.phase === 'round-end' && !S.settle && !S.forcedEnd) nextRound();
       }, 2000);
     }
   }
@@ -540,14 +541,14 @@ export function mountBlackWhite(root, params, ctx) {
       phase: S.phase,
       score: { ...S.score },
       picks: {
-        A: S.picks.A == null ? null : (reveal ? S.picks.A : maskTile(S.picks.A)),
+        A: S.picks.A == null ? null : (reveal ? S.picks.A : (S.leader === 'A' ? maskTile(S.picks.A) : -1)),
         B: S.picks.B,
       },
       remaining: { A: [], B: [...S.remaining.B] },
       history: S.history.map((h) => ({
         round: h.round,
         leader: h.leader,
-        aTile: reveal ? h.aTile : maskTile(h.aTile),
+        aTile: reveal ? h.aTile : (h.leader === 'A' ? maskTile(h.aTile) : -1),
         bTile: h.bTile,
         leaderTile: reveal || h.leader === 'B' ? h.leaderTile : maskTile(h.leaderTile),
         winner: h.winner,
@@ -556,7 +557,7 @@ export function mountBlackWhite(root, params, ctx) {
         winner: lr.winner,
         leader: lr.leader,
         lt: reveal || lr.leader === 'B' ? lr.lt : maskTile(lr.lt),
-        ft: reveal || lr.leader === 'A' ? lr.ft : maskTile(lr.ft),
+        ft: reveal || lr.leader === 'A' ? lr.ft : -1,
       } : null,
       names: { ...S.names },
       thinking: false,
@@ -802,20 +803,24 @@ export function mountBlackWhite(root, params, ctx) {
     const showNumber = isMe || S.revealOpp || S.screen === 'result';
     const col = colorOf(tile);
     if (showNumber) {
-      return `<div class="slot"><div class="tile ${col} flip">
+      return `<div class="slot"><div class="tile ${col} has-art flip">
+        ${bwCrest(col === 'black')}
         <span class="t-corn">${COLOR_KO[col]}</span>
         <span class="t-num">${tile}</span>
+        <span class="t-corn-br">${tile}</span>
       </div></div>`;
     }
-    /* 선공 타일은 색만 공개 — 카드 전체를 흑/백 테마로 보여준다 */
+    /* 선공 타일은 색만 공개 — 카드 전체를 흑/백 문양 테마로 보여준다 */
     if (isLeader) {
-      return `<div class="slot is-${col}"><div class="tile facedown ${col} flip">
+      return `<div class="slot is-${col}"><div class="tile facedown ${col} has-art flip">
+        ${bwCrest(col === 'black')}
         <span class="fc-pill">${COLOR_KO[col]}</span>
         <span class="q">?</span>
         <span class="fc-cap">숫자 비공개</span>
       </div></div>`;
     }
-    return `<div class="slot"><div class="tile back flip">
+    return `<div class="slot"><div class="tile back has-art flip">
+      ${cardBackOrnament('gold')}
       <span class="q">?</span>
     </div></div>`;
   }
@@ -845,9 +850,11 @@ export function mountBlackWhite(root, params, ctx) {
     return `<div class="hand">
       ${TILES.map((t) => {
         const used = !hand.includes(t);
-        return `<button class="tile ${colorOf(t)} ${used ? 'used' : ''} ${!used && !can ? 'dim' : ''}"
+        const col = colorOf(t);
+        return `<button class="tile ${col} has-art ${used ? 'used' : ''} ${!used && !can ? 'dim' : ''}"
           type="button" data-tile="${t}" ${used || !can ? 'disabled' : ''}>
-          <span class="t-corn">${COLOR_KO[colorOf(t)]}</span>
+          ${bwCrest(col === 'black')}
+          <span class="t-corn">${COLOR_KO[col]}</span>
           <span class="t-num">${t}</span>
         </button>`;
       }).join('')}

@@ -23,6 +23,8 @@ import { GAMES, getGame, APP_VERSION } from '../data.js';
 import { esc, toast, icons, openModal } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { openShareCardModal } from '../core/share.js';
+import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
+import { mountGameSocial } from '../core/social.js';
 
 const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento'];
 
@@ -524,6 +526,9 @@ export function renderRoom(root, params, ctx) {
       ctx.go('#/online');
     }));
 
+    const roomSocial = mountGameSocial({ mode: 'online', room: session });
+    cleanups.push(() => roomSocial.destroy());
+
     function onlineHumans(maxSeats) {
       return SEAT_ORDER.slice(0, maxSeats)
         .map((st) => {
@@ -579,10 +584,18 @@ export function renderRoom(root, params, ctx) {
                 : botSlot
                   ? 'AI 봇 자동 참가'
                   : '입장 대기 중';
+            const av = here
+              ? (me ? myAvatar() : normalizeAvatar(info.avatar || (st === 'A' ? m.hostAvatar : (st === 'B' ? m.guestAvatar : null))))
+              : avatarForBot(`bot${st}`);
             return `<div class="rp seat-${st.toLowerCase()} ${me ? 'is-me' : ''} ${here ? 'is-here' : (botSlot ? 'is-bot' : 'is-away')}">
               <span class="rp-dot"></span>
-              <span class="rp-name"><em class="rp-sym">${SEAT_SYM[st]}</em>${esc(nm)}${me ? '<i>나</i>' : ''}</span>
-              <span class="rp-tag">${tag}</span>
+              <div class="rp-row">
+                ${renderAvatarSVG(av, { size: 30, cls: 'rp-av' })}
+                <div class="rp-info">
+                  <span class="rp-name"><em class="rp-sym">${SEAT_SYM[st]}</em>${esc(nm)}${me ? '<i>나</i>' : ''}</span>
+                  <span class="rp-tag">${tag}</span>
+                </div>
+              </div>
             </div>`;
           }).join('')}
         </div>`;
@@ -593,16 +606,28 @@ export function renderRoom(root, params, ctx) {
         const botSlot = !rightHere && fillAi;
         const rightName = rightHere ? (bInfo.name || '게스트') : (botSlot ? BOT_LABEL.B : (m.guestName || '게스트'));
         const guestReady = !!((bInfo && bInfo.ready) || m.guestReady);
+        const hostAv = isHost ? myAvatar() : normalizeAvatar((seatInfo('A') && seatInfo('A').avatar) || m.hostAvatar);
+        const guestAv = !isHost ? myAvatar() : (rightHere ? normalizeAvatar((bInfo && bInfo.avatar) || m.guestAvatar) : avatarForBot('botB'));
         playersHtml = `<div class="room-players">
           <div class="rp ${isHost ? 'is-me' : ''} ${isHost ? 'is-here' : (seatOnline('A') ? 'is-here' : 'is-away')}">
             <span class="rp-dot"></span>
-            <span class="rp-name">${esc(leftName)}${isHost ? '<i>나</i>' : ''}</span>
-            <span class="rp-tag">호스트${seatBals.A != null ? ` · <b>${formatPoints(seatBals.A)}</b>` : ''}</span>
+            <div class="rp-row">
+              ${renderAvatarSVG(hostAv, { size: 32, cls: 'rp-av' })}
+              <div class="rp-info">
+                <span class="rp-name">${esc(leftName)}${isHost ? '<i>나</i>' : ''}</span>
+                <span class="rp-tag">호스트${seatBals.A != null ? ` · <b>${formatPoints(seatBals.A)}</b>` : ''}</span>
+              </div>
+            </div>
           </div>
           <div class="rp right ${!isHost ? 'is-me' : ''} ${!isHost ? 'is-here' : (rightHere ? 'is-here' : (botSlot ? 'is-bot' : 'is-away'))}">
             <span class="rp-dot"></span>
-            <span class="rp-name">${esc(rightName)}${!isHost ? '<i>나</i>' : ''}</span>
-            <span class="rp-tag">${isHost ? (rightHere ? (guestReady ? '준비 완료' : '입장함') : (botSlot ? 'AI 봇 자동 참가' : '기다리는 중')) : '게스트'}${rightHere && seatBals.B != null ? ` · <b>${formatPoints(seatBals.B)}</b>` : ''}</span>
+            <div class="rp-row" style="padding-left:0;padding-right:10px;flex-direction:row-reverse">
+              ${renderAvatarSVG(guestAv, { size: 32, cls: 'rp-av' })}
+              <div class="rp-info" style="align-items:flex-end">
+                <span class="rp-name">${esc(rightName)}${!isHost ? '<i>나</i>' : ''}</span>
+                <span class="rp-tag">${isHost ? (rightHere ? (guestReady ? '준비 완료' : '입장함') : (botSlot ? 'AI 봇 자동 참가' : '기다리는 중')) : '게스트'}${rightHere && seatBals.B != null ? ` · <b>${formatPoints(seatBals.B)}</b>` : ''}</span>
+              </div>
+            </div>
           </div>
         </div>`;
       }

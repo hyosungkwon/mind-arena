@@ -558,8 +558,10 @@ export function mountGyeolHap(root, params, ctx) {
       if (rnd < findP + (1 - findP) * 0.5) {
         // 못 찾은 척하며 엉뚱한 세 장을 부른다
         const wrong = randomTriple();
-        submitSet('B', wrong, true);
-        return;
+        if (wrong) {
+          submitSet('B', wrong, true);
+          return;
+        }
       }
       passTurn('B', '한참 고민하다 턴을 넘겼습니다');
       return;
@@ -569,16 +571,21 @@ export function mountGyeolHap(root, params, ctx) {
   }
 
   function randomTriple() {
-    const idx = shuffle(S.board.map((_, i) => i)).slice(0, 3);
+    const live = S.board.map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
+    if (live.length < 3) return null;
+    const idx = shuffle(live).slice(0, 3);
     if (isSet(S.board[idx[0]], S.board[idx[1]], S.board[idx[2]])) {
-      // 우연히 정답이 되면 다른 조합으로 교체
-      for (let a = 0; a < 9; a += 1) {
-        for (let b = a + 1; b < 9; b += 1) {
-          for (let c = b + 1; c < 9; c += 1) {
+      for (let i = 0; i < live.length; i += 1) {
+        for (let j = i + 1; j < live.length; j += 1) {
+          for (let k = j + 1; k < live.length; k += 1) {
+            const a = live[i];
+            const b = live[j];
+            const c = live[k];
             if (!isSet(S.board[a], S.board[b], S.board[c])) return [a, b, c];
           }
         }
       }
+      return null;
     }
     return idx;
   }

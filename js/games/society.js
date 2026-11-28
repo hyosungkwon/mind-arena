@@ -124,7 +124,10 @@ export function mountSociety(root, params, ctx) {
   }
 
   const turnTimer = createTurnTimer({
-    root,
+    onTick: (leftMs) => {
+      const el = root.querySelector('[data-turn-timer]');
+      if (el) el.textContent = `${secLeft(leftMs)}s`;
+    },
     onTimeout: () => {
       if (dead || S.phase !== 'commit' || (isOnline && !isHost)) return;
       if (S.mode === 'local') {
@@ -143,6 +146,12 @@ export function mountSociety(root, params, ctx) {
       resolveRound();
     },
   });
+  const onModal = (e) => {
+    if (dead) return;
+    if (e.detail && e.detail.open) turnTimer.pause();
+    else turnTimer.resume();
+  };
+  window.addEventListener('ma:modal', onModal);
 
   function syncTimer() {
     if (dead || S.phase !== 'commit' || !S.timerSec || (isOnline && !isHost)) {
@@ -540,7 +549,7 @@ export function mountSociety(root, params, ctx) {
       <div class="qt-status ${canCommit ? 'is-my-turn' : ''} ${isEnd ? 'is-end' : ''}">
         <span class="qt-st-txt">${esc(headline)}</span>
         <span class="qt-st-meta">
-          <span class="turn-timer" data-turn-timer style="${S.timerSec && isCommit ? '' : 'display:none'}">${S.timerSec ? secLeft(S.timerSec) : ''}</span>
+          <span class="turn-timer" data-turn-timer style="${S.timerSec && isCommit ? '' : 'display:none'}">${S.timerSec ? `${S.timerSec}s` : ''}</span>
           <span class="qt-mv">R${S.round}/${S.rounds}</span>
         </span>
       </div>
@@ -628,6 +637,7 @@ export function mountSociety(root, params, ctx) {
       renderConnecting(root, '게임 오브 소사이어티 연결 중', '호스트의 라운드를 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'society') return;
+        const wasEnd = S.phase === 'end';
         S.remoteSnap = snap;
         S.phase = snap.phase || 'commit';
         S.rounds = snap.rounds || 5;
@@ -640,12 +650,13 @@ export function mountSociety(root, params, ctx) {
         S.history = Array.isArray(snap.history) ? snap.history : [];
         S.winners = Array.isArray(snap.winners) ? snap.winners : [];
         S.timerSec = snap.timerSec || 0;
+        if (wasEnd && S.phase === 'commit') resetOnlineRecord(S);
         paint();
-        if (S.phase === 'end' && S.winners.length) {
+        if (S.phase === 'end' && !wasEnd && S.winners.length) {
           const soleWinner = S.winners.length === 1 ? S.winners[0] : 'draw';
           if (S.winners.includes(mySeat)) sfx.win();
           else sfx.lose();
-          recordMultiOnlineMatchOnce(snap, {
+          recordMultiOnlineMatchOnce(S, {
             gameId: 'society',
             winner: soleWinner,
             mySeat,
@@ -664,7 +675,8 @@ export function mountSociety(root, params, ctx) {
   return {
     destroy() {
       dead = true;
-      turnTimer.stop();
+      turnTimer.destroy();
+      window.removeEventListener('ma:modal', onModal);
       root.removeEventListener('click', onClick);
       unsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
     },

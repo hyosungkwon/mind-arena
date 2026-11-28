@@ -5,6 +5,8 @@
    · Firebase SDK는 온라인 모드를 처음 쓸 때만 불러온다(나머지 모드는 오프라인 동작).
    ========================================================================== */
 
+import { myAvatar } from './avatar.js';
+
 const FB_CONFIG = {
   apiKey: 'AIzaSyBuNpR-J_BrDQ0-kzG239QAY6IbqG6huz4',
   authDomain: 'korea-land-4e0c2.firebaseapp.com',
@@ -368,6 +370,7 @@ export async function createRoom({ gameId, seat = 'A' } = {}) {
     const snap = await dbApi.get(ref);
     if (snap.exists()) continue;
     const maxSeats = (gameId === 'minority' || gameId === 'society') ? 6 : ((gameId === 'quattro' || gameId === 'yut') ? 4 : 2);
+    const av = myAvatar();
     const meta = {
       code,
       gameId: gameId || '',
@@ -375,9 +378,10 @@ export async function createRoom({ gameId, seat = 'A' } = {}) {
       status: 'lobby',
       hostName: name,
       hostPid: pid,
+      hostAvatar: av,
       guestName: '',
       guestPid: '',
-      seats: { A: { pid, name, ready: true } },
+      seats: { A: { pid, name, ready: true, avatar: av } },
       createdAt: serverNow(),
       updatedAt: serverNow(),
     };
@@ -432,7 +436,8 @@ export async function joinRoom(code) {
   }
   if (!assigned) return { ok: false, reason: 'full' };
 
-  const seatObj = { pid, name, ready: false };
+  const av = myAvatar();
+  const seatObj = { pid, name, ready: false, avatar: av };
   const patch = {
     [`seats/${assigned}`]: seatObj,
     updatedAt: serverNow(),
@@ -440,6 +445,7 @@ export async function joinRoom(code) {
   if (assigned === 'B') {
     patch.guestName = name;
     patch.guestPid = pid;
+    patch.guestAvatar = av;
   }
   await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${code}/meta`), patch);
   const nextMeta = {
@@ -662,6 +668,48 @@ export async function sendAction(action) {
   } catch (e) {
     console.warn('[net] action failed', e);
   }
+}
+
+/* ---------- 방 실시간 채팅 · 이모티콘 ---------- */
+export async function sendRoomChat({ kind = 'text', text = '', avatar = null } = {}) {
+  if (!session) return;
+  const clean = String(text || '').trim().slice(0, 60);
+  if (!clean) return;
+  try {
+    const { db, dbApi } = await firebase();
+    await dbApi.push(dbApi.ref(db, `mind_arena/rooms/${session.code}/chat`), {
+      seat: session.seat,
+      name: session.name || '플레이어',
+      avatar: avatar || myAvatar(),
+      kind: kind === 'emote' ? 'emote' : 'text',
+      text: clean,
+      ts: serverNow(),
+    });
+  } catch (e) {
+    console.warn('[net] chat send failed', e);
+  }
+}
+
+export function watchRoomChat(fn) {
+  const s = session;
+  if (!s || typeof fn !== 'function') return () => {};
+  let dead = false;
+  let off = null;
+  firebase().then(({ db, dbApi }) => {
+    if (dead || session !== s) return;
+    const chatRef = dbApi.ref(db, `mind_arena/rooms/${s.code}/chat`);
+    off = dbApi.onChildAdded(chatRef, (snap) => {
+      if (dead) return;
+      const v = snap.val();
+      if (v) {
+        try { fn(v, snap.key); } catch (e) { console.warn('[net] chat cb', e); }
+      }
+    });
+  }).catch(() => {});
+  return () => {
+    dead = true;
+    if (typeof off === 'function') { try { off(); } catch { /* noop */ } }
+  };
 }
 
 /* ---------- 온라인 랭킹 ---------- */

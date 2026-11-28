@@ -276,7 +276,10 @@ export function mountQuattro(root, params, ctx) {
   }
 
   const turnTimer = createTurnTimer({
-    root,
+    onTick: (leftMs) => {
+      const el = root.querySelector('[data-turn-timer]');
+      if (el) el.textContent = `${secLeft(leftMs)}s`;
+    },
     onTimeout: () => {
       if (dead || S.phase !== 'play') return;
       if (isOnline && !isHost) return;
@@ -290,6 +293,12 @@ export function mountQuattro(root, params, ctx) {
       }
     },
   });
+  const onModal = (e) => {
+    if (dead) return;
+    if (e.detail && e.detail.open) turnTimer.pause();
+    else turnTimer.resume();
+  };
+  window.addEventListener('ma:modal', onModal);
 
   function syncTimer() {
     if (dead || S.phase !== 'play' || !S.timerSec) {
@@ -694,7 +703,7 @@ export function mountQuattro(root, params, ctx) {
       <div class="qt-status ${myTurn ? 'is-my-turn' : ''} ${isEnd ? 'is-end' : ''}">
         <span class="qt-st-txt">${esc(statusText)}</span>
         <span class="qt-st-meta">
-          <span class="turn-timer" data-turn-timer style="${S.timerSec && !isEnd ? '' : 'display:none'}">${S.timerSec ? secLeft(S.timerSec) : ''}</span>
+          <span class="turn-timer" data-turn-timer style="${S.timerSec && !isEnd ? '' : 'display:none'}">${S.timerSec ? `${S.timerSec}s` : ''}</span>
           <span class="qt-mv">${S.moves}수</span>
         </span>
       </div>
@@ -809,6 +818,7 @@ export function mountQuattro(root, params, ctx) {
       renderConnecting(root, '콰트로 연결 중', '호스트의 보드를 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'quattro') return;
+        const wasEnd = S.phase === 'end';
         S.remoteSnap = snap;
         S.phase = snap.phase || 'play';
         S.boardMode = snap.boardMode || 'free';
@@ -824,12 +834,13 @@ export function mountQuattro(root, params, ctx) {
         S.winner = snap.winner || '';
         S.log = Array.isArray(snap.log) ? snap.log : [];
         S.timerSec = snap.timerSec || 0;
+        if (wasEnd && S.phase === 'play') resetOnlineRecord(S);
         paint();
-        if (S.phase === 'end' && S.winner) {
+        if (S.phase === 'end' && !wasEnd && S.winner) {
           if (S.winner === mySeat) sfx.win();
           else if (S.winner === 'draw') sfx.draw();
           else sfx.lose();
-          recordMultiOnlineMatchOnce(snap, {
+          recordMultiOnlineMatchOnce(S, {
             gameId: 'quattro',
             winner: S.winner,
             mySeat,
@@ -850,7 +861,8 @@ export function mountQuattro(root, params, ctx) {
     destroy() {
       dead = true;
       clearAiTimer();
-      turnTimer.stop();
+      turnTimer.destroy();
+      window.removeEventListener('ma:modal', onModal);
       root.removeEventListener('click', onClick);
       unsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
     },

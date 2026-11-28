@@ -68,7 +68,7 @@ const GOAL = 99;
 const BASE = -1;
 
 // 다음 노드 계산 (출발 지점에 따른 정통 지름길 반영)
-function stepForward(pos, fromStart) {
+function stepForward(pos, fromStart, prev = null) {
   if (pos === BASE) return 1;
   if (pos === GOAL) return GOAL;
   if (fromStart) {
@@ -80,7 +80,7 @@ function stepForward(pos, fromStart) {
   if (pos === 0) return GOAL;
   if (pos === 20) return 21;
   if (pos === 21) return 22;
-  if (pos === 22) return 23; // 5에서 지나쳐 내려오는 경로
+  if (pos === 22) return prev === 26 ? 27 : 23; // 10→25→26에서 왔으면 27로 직진, 5→20→21에서 왔으면 23으로 직진
   if (pos === 23) return 24;
   if (pos === 24) return 15;
   if (pos === 25) return 26;
@@ -112,6 +112,7 @@ function calcDestination(startPos, steps) {
     return stepBackward(startPos);
   }
   let cur = startPos;
+  let prev = null;
   for (let i = 0; i < steps; i += 1) {
     if (cur === GOAL) break;
     // 0을 '출발점'이 아니라 밟고 지나가는 경우 골인
@@ -123,7 +124,9 @@ function calcDestination(startPos, steps) {
       cur = GOAL;
       break;
     }
-    cur = stepForward(cur, i === 0);
+    const nxt = stepForward(cur, i === 0, prev);
+    prev = cur;
+    cur = nxt;
   }
   return cur;
 }
@@ -221,7 +224,10 @@ export function mountYut(root, params, ctx) {
   }
 
   const turnTimer = createTurnTimer({
-    root,
+    onTick: (leftMs) => {
+      const el = root.querySelector('[data-turn-timer]');
+      if (el) el.textContent = `${secLeft(leftMs)}s`;
+    },
     onTimeout: () => {
       if (dead || S.phase !== 'play') return;
       if (isOnline && !isHost) return;
@@ -232,6 +238,12 @@ export function mountYut(root, params, ctx) {
       else autoPickMove(cur.seat);
     },
   });
+  const onModal = (e) => {
+    if (dead) return;
+    if (e.detail && e.detail.open) turnTimer.pause();
+    else turnTimer.resume();
+  };
+  window.addEventListener('ma:modal', onModal);
 
   function syncTimer() {
     if (dead || S.phase !== 'play' || !S.timerSec || (isOnline && !isHost) || currentP().isBot) {
@@ -780,7 +792,7 @@ export function mountYut(root, params, ctx) {
       <div class="qt-status ${myTurn ? 'is-my-turn' : ''} ${isEnd ? 'is-end' : ''}">
         <span class="qt-st-txt">${esc(statusTxt)}</span>
         <span class="qt-st-meta">
-          <span class="turn-timer" data-turn-timer style="${S.timerSec && !isEnd ? '' : 'display:none'}">${S.timerSec ? secLeft(S.timerSec) : ''}</span>
+          <span class="turn-timer" data-turn-timer style="${S.timerSec && !isEnd ? '' : 'display:none'}">${S.timerSec ? `${S.timerSec}s` : ''}</span>
         </span>
       </div>
 
@@ -887,6 +899,7 @@ export function mountYut(root, params, ctx) {
       renderConnecting(root, '서바이벌 윷놀이 연결 중', '호스트의 윷판을 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'yut') return;
+        const wasEnd = S.phase === 'end';
         S.remoteSnap = snap;
         S.phase = snap.phase || 'play';
         S.tokensPerPlayer = snap.tokensPerPlayer || 2;
@@ -901,11 +914,12 @@ export function mountYut(root, params, ctx) {
         S.winner = snap.winner || '';
         S.log = Array.isArray(snap.log) ? snap.log : [];
         S.timerSec = snap.timerSec || 0;
+        if (wasEnd && S.phase === 'play') resetOnlineRecord(S);
         paint();
-        if (S.phase === 'end' && S.winner) {
+        if (S.phase === 'end' && !wasEnd && S.winner) {
           if (S.winner === mySeat) sfx.win();
           else sfx.lose();
-          recordMultiOnlineMatchOnce(snap, {
+          recordMultiOnlineMatchOnce(S, {
             gameId: 'yut',
             winner: S.winner,
             mySeat,
@@ -925,7 +939,8 @@ export function mountYut(root, params, ctx) {
     destroy() {
       dead = true;
       clearAiTimer();
-      turnTimer.stop();
+      turnTimer.destroy();
+      window.removeEventListener('ma:modal', onModal);
       root.removeEventListener('click', onClick);
       unsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
     },

@@ -389,7 +389,11 @@ export function mountMonorail(root, params, ctx) {
     else {
       const st = move.steps[0];
       placeOne(S.viewer, st.r, st.c, st.shape);
-      if (S.screen === 'play' && S.pending.length) commitTurn(S.viewer);
+      if (online && !isHost) {
+        sendAction({ t: 'commit' });
+      } else if (S.screen === 'play' && S.pending.length) {
+        commitTurn(S.viewer);
+      }
     }
   }
 

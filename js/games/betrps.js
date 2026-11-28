@@ -11,6 +11,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { rpsEmblem, cardBackOrnament } from '../core/art.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 
@@ -772,15 +773,17 @@ export function mountBetRps(root, params, ctx) {
         <span class="round-pill">R${S.round}/${TOTAL_ROUNDS}</span>
       </div>
       <div class="rps-vs">
-        <div class="rps-card ${cHand ? 'is-face' : ''} ${r ? (r.outcome === 'win' ? 'win-glow' : r.outcome === 'lose' ? 'lose-glow' : '') : ''}">
+        <div class="rps-card has-art ${cHand ? 'is-face' : ''} ${r ? (r.outcome === 'win' ? 'win-glow' : r.outcome === 'lose' ? 'lose-glow' : '') : ''}">
+          ${!cHand ? cardBackOrnament('gold') : ''}
           <span class="rc-tag">${esc(nameOf(S.challenger))}</span>
-          <span class="rc-ico">${cHand ? cHand.ico : (S.phase === 'bet' ? '🔒' : '?')}</span>
+          <span class="rc-ico">${cHand ? rpsEmblem(cHand.id === 'S' ? 'scissors' : (cHand.id === 'R' ? 'rock' : 'paper')) : (S.phase === 'bet' ? '🔒' : '?')}</span>
           <span class="rc-lbl">${cHand ? cHand.ko : (S.phase === 'bet' ? '선택 완료' : '고르는 중')}</span>
         </div>
         <span class="vs-mark">VS</span>
-        <div class="rps-card aud ${aHand ? 'is-face' : ''}">
+        <div class="rps-card aud has-art ${aHand ? 'is-face' : ''}">
+          ${!aHand ? cardBackOrnament('violet') : ''}
           <span class="rc-tag">관전자 · ${esc(aud.name)}</span>
-          <span class="rc-ico">${aHand ? aHand.ico : '🎭'}</span>
+          <span class="rc-ico">${aHand ? rpsEmblem(aHand.id === 'S' ? 'scissors' : (aHand.id === 'R' ? 'rock' : 'paper')) : '?'}</span>
           <span class="rc-lbl">${aHand ? aHand.ko : '비공개 표식'}</span>
         </div>
       </div>
@@ -814,7 +817,7 @@ export function mountBetRps(root, params, ctx) {
         <div class="ip-ctl-head"><span>${esc(nameOf(v))} · 도전자 패 선택</span><span class="to-call zero">승 +2 · 패 −1</span></div>
         <div class="rps-picks">
           ${HANDS.map((h) => `<button class="rps-pick-btn" data-hand="${h.id}" type="button">
-            <span class="rp-ico">${h.ico}</span>
+            <span class="rp-ico">${rpsEmblem(h.id === 'S' ? 'scissors' : (h.id === 'R' ? 'rock' : 'paper'))}</span>
             <span class="rp-ko">${h.ko}</span>
           </button>`).join('')}
         </div>

@@ -9,6 +9,8 @@ import { openModal, esc, toast, icons } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { cachedWallet, loadWallet, formatPoints } from '../core/wallet.js';
 import { cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason, daysLeftLabel, tierOf } from '../core/season.js';
+import { myAvatar, renderAvatarSVG, openAvatarModal } from '../core/avatar.js';
+import { bwCrest, renderMemoryCrest, rpsEmblem } from '../core/art.js';
 
 export function openRules(gameId, opts = {}) {
   const g = getGame(gameId);
@@ -38,10 +40,10 @@ function artFor(g) {
     return `<div class="gc-art">
       <div class="art-glow"></div>
       <div class="art-tiles">
-        <div class="art-tile t-white"><span>?</span></div>
-        <div class="art-tile t-black"><span>?</span></div>
+        <div class="art-tile t-white has-art">${bwCrest(false)}<span>7</span></div>
+        <div class="art-tile t-black has-art">${bwCrest(true)}<span>8</span></div>
       </div>
-      <div class="art-vs">HIDDEN NUMBERS</div>
+      <div class="art-vs">OBSIDIAN · IVORY</div>
     </div>`;
   }
   if (g.id === 'twosidepoker') {
@@ -69,12 +71,12 @@ function artFor(g) {
     return `<div class="gc-art">
       <div class="art-glow"></div>
       <div class="art-mm">
-        <span class="art-mm-t">?</span>
-        <span class="art-mm-t up">🦊</span>
-        <span class="art-mm-t up">🦊</span>
-        <span class="art-mm-t">?</span>
+        <span class="art-mm-t">M</span>
+        <span class="art-mm-t up">${renderMemoryCrest(1)}</span>
+        <span class="art-mm-t up">${renderMemoryCrest(1)}</span>
+        <span class="art-mm-t">M</span>
       </div>
-      <div class="art-vs">MEMORY DUEL</div>
+      <div class="art-vs">CREST MEMORY</div>
     </div>`;
   }
   if (g.id === 'mathpuzzle') {
@@ -102,9 +104,9 @@ function artFor(g) {
     return `<div class="gc-art gc-art-poker">
       <div class="art-glow"></div>
       <div class="art-rps">
-        <span class="art-rps-c">✌️</span>
-        <span class="art-rps-c hot">✊</span>
-        <span class="art-rps-c">🖐️</span>
+        <span class="art-rps-c">${rpsEmblem('scissors')}</span>
+        <span class="art-rps-c hot">${rpsEmblem('rock')}</span>
+        <span class="art-rps-c">${rpsEmblem('paper')}</span>
       </div>
       <div class="art-chips"><i class="art-chip a"></i><i class="art-chip b"></i><i class="art-chip c"></i></div>
       <div class="art-vs">BETTING RPS</div>
@@ -236,7 +238,13 @@ export function renderLobby(root, params, ctx) {
 
   root.innerHTML = `
     <section class="hero">
-      <span class="hero-kicker" id="lb-season"><i class="dot"></i>${esc(season0.name)} · ${esc(daysLeftLabel(season0))}</span>
+      <div class="hero-top-row">
+        <span class="hero-kicker" id="lb-season"><i class="dot"></i>${esc(season0.name)} · ${esc(daysLeftLabel(season0))}</span>
+        <button class="hero-av-btn" data-act="avatar" type="button" aria-label="아바타 꾸미기">
+          <span id="lb-av-slot">${renderAvatarSVG(myAvatar(), { size: 30 })}</span>
+          <span>아바타</span>
+        </button>
+      </div>
       <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
       <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI와, 혹은 온라인 방에서 포인트를 걸고 겨뤄보세요.</p>
 
@@ -310,8 +318,18 @@ export function renderLobby(root, params, ctx) {
   }
 
   function onClick(e) {
-    const t = e.target.closest('[data-go], [data-rule], [data-soon], [data-filter]');
+    const t = e.target.closest('[data-go], [data-rule], [data-soon], [data-filter], [data-act="avatar"]');
     if (!t) return;
+    if (t.dataset.act === 'avatar') {
+      sfx.tap();
+      openAvatarModal({
+        onSave: (av) => {
+          const slot = root.querySelector('#lb-av-slot');
+          if (slot) slot.innerHTML = renderAvatarSVG(av, { size: 30 });
+        },
+      });
+      return;
+    }
     if (t.dataset.filter) {
       filter = t.dataset.filter;
       sfx.tap();

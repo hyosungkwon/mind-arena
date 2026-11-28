@@ -10,6 +10,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { cardBackOrnament, pokerRankCrest } from '../core/art.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
@@ -212,26 +213,37 @@ export function mountTwoSidePoker(root, params, ctx) {
     }
     const myBack = myCard.b;
     const oppFront = oppCard.f;
-    const pairs = [];
-    for (const x of avail) {
-      if (x.b !== myBack) continue;
-      for (const y of avail) {
-        if (y === x || y.f !== oppFront) continue;
-        pairs.push({ f: x.f, b: y.b });
-      }
+    // 비공개 정보 누설 방지: 남은 덱의 실제 (앞,뒤) 짝이 아니라 공개된 값만 제외한 독립 풀 분포로 계산
+    const unseenFronts = avail.map((c) => c.f);
+    const fi = unseenFronts.indexOf(oppFront);
+    if (fi >= 0) unseenFronts.splice(fi, 1);
+    const unseenBacks = avail.map((c) => c.b);
+    const bi = unseenBacks.indexOf(myBack);
+    if (bi >= 0) unseenBacks.splice(bi, 1);
+
+    const nf = unseenFronts.length || 1;
+    const nb = unseenBacks.length || 1;
+    let fWin = 0;
+    let fTie = 0;
+    let fLose = 0;
+    for (const f of unseenFronts) {
+      if (f > oppFront) fWin += 1;
+      else if (f === oppFront) fTie += 1;
+      else fLose += 1;
     }
-    const n = pairs.length || 1;
-    let front = 0;
-    let back = 0;
-    let both = 0;
-    let oppBoth = 0;
-    for (const pr of pairs) {
-      front += pr.f > oppFront ? 1 : pr.f === oppFront ? 0.5 : 0;
-      back += myBack > pr.b ? 1 : myBack === pr.b ? 0.5 : 0;
-      if (pr.f > oppFront && myBack > pr.b) both += 1;
-      if (pr.f < oppFront && pr.b > myBack) oppBoth += 1;
+    let bWin = 0;
+    let bTie = 0;
+    let bLose = 0;
+    for (const b of unseenBacks) {
+      if (myBack > b) bWin += 1;
+      else if (myBack === b) bTie += 1;
+      else bLose += 1;
     }
-    return { front: front / n, back: back / n, both: both / n, oppBoth: oppBoth / n, n };
+    const front = (fWin + fTie * 0.5) / nf;
+    const back = (bWin + bTie * 0.5) / nb;
+    const both = (fWin / nf) * (bWin / nb);
+    const oppBoth = (fLose / nf) * (bLose / nb);
+    return { front, back, both, oppBoth, n: nf * nb };
   }
 
   /* ======================================================================
@@ -401,7 +413,8 @@ export function mountTwoSidePoker(root, params, ctx) {
 
     if (type === 'bet') {
       if (tc > 0) return;
-      const amt = Math.min(Math.max(1, amount), S.stack[p]);
+      const opp = other(p);
+      const amt = Math.min(Math.max(1, amount), S.stack[p], S.stack[opp]);
       if (amt < 1) return;
       putIn(p, amt);
       S.bet = S.committed[p];
@@ -417,6 +430,13 @@ export function mountTwoSidePoker(root, params, ctx) {
     if (type === 'call') {
       if (tc <= 0) return;
       const paid = putIn(p, tc);
+      if (paid < tc) {
+        const opp = other(p);
+        const refund = tc - paid;
+        S.stack[opp] += refund;
+        S.committed[opp] -= refund;
+        S.pot -= refund;
+      }
       logAct(p, `${paid}칩 콜`, 'green');
       sfx.chip();
       showdown();
@@ -426,7 +446,8 @@ export function mountTwoSidePoker(root, params, ctx) {
     if (type === 'raise') {
       if (tc <= 0) return;
       if (S.raises >= MAX_RAISES) return;
-      const extra = Math.min(Math.max(1, amount), Math.max(0, S.stack[p] - tc));
+      const opp = other(p);
+      const extra = Math.min(Math.max(1, amount), Math.max(0, S.stack[p] - tc), S.stack[opp]);
       if (extra < 1) return;
       const paid = putIn(p, tc + extra);
       S.bet = S.committed[p];
@@ -886,7 +907,8 @@ export function mountTwoSidePoker(root, params, ctx) {
       battle = cmp === 0 ? '<span class="tp-battle tie" aria-hidden="true">=</span>'
         : `<span class="tp-battle ${higher ? 'a' : 'b'}" aria-hidden="true">${higher ? '▲' : '▼'}</span>`;
     }
-    return `<div class="tp-half ${face === 'f' ? 'front' : 'back'} ${shown == null ? 'is-hidden' : ''}">
+    return `<div class="tp-half ${face === 'f' ? 'front' : 'back'} has-art ${shown == null ? 'is-hidden' : ''}">
+      ${shown == null ? cardBackOrnament(face === 'f' ? 'cyan' : 'gold') : pokerRankCrest(shown)}
       <span class="tp-face-lbl">${face === 'f' ? '앞면' : '뒷면'}</span>
       <span class="tp-num">${shown == null ? '?' : shown}</span>
       <span class="tp-tag">${shown == null ? (mine ? '내 눈에 안 보임' : '상대만 봄') : face === 'b' ? (mine ? '내 패' : '상대 패') : (mine ? '상대에게 보임' : '내가 봄')}</span>

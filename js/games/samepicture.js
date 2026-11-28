@@ -10,6 +10,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { renderMemoryCrest, cardBackOrnament } from '../core/art.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
@@ -247,6 +248,7 @@ export function mountSamePicture(root, params, ctx) {
   }
 
   function beginTurn(p) {
+    S.tiles.forEach((t) => { if (t && !t.matched) t.flipped = false; });
     S.turn = p;
     S.flipped = [];
     S.lock = false;
@@ -817,13 +819,15 @@ export function mountSamePicture(root, params, ctx) {
   function gridHTML() {
     const cols = sizeCfg().cols;
     return `<div class="mm-grid" style="--cols:${cols}">
-      ${S.tiles.map((t, i) => `
-        <button class="mm-tile ${t.matched ? 'is-matched' : ''} ${t.flipped || t.matched ? 'is-open' : ''}"
+      ${S.tiles.map((t, i) => {
+        const sIdx = Math.max(0, SYMBOLS.indexOf(t.sym));
+        return `<button class="mm-tile has-art ${t.matched ? 'is-matched' : ''} ${t.flipped || t.matched ? 'is-open' : ''}"
           data-tile="${i}" type="button" aria-label="${i + 1}번 타일"
           ${t.matched ? 'disabled' : ''}>
-          <span class="mm-face mm-back"><span class="mm-idx">${i + 1}</span><span class="mm-q">?</span></span>
-          <span class="mm-face mm-front"><span class="mm-sym">${t.sym}</span></span>
-        </button>`).join('')}
+          <span class="mm-face mm-back">${cardBackOrnament('gold')}<span class="mm-idx">${i + 1}</span></span>
+          <span class="mm-face mm-front"><span class="mm-sym">${renderMemoryCrest(sIdx)}</span></span>
+        </button>`;
+      }).join('')}
     </div>`;
   }
 

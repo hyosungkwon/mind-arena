@@ -9,6 +9,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { cardBackOrnament, pokerRankCrest } from '../core/art.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
@@ -347,7 +348,8 @@ export function mountIndianPoker(root, params, ctx) {
 
     if (type === 'bet') {
       if (tc > 0) return;
-      const amt = Math.min(Math.max(1, amount), S.stack[p]);
+      const opp = other(p);
+      const amt = Math.min(Math.max(1, amount), S.stack[p], S.stack[opp]);
       if (amt < 1) return;
       putIn(p, amt);
       S.bet = S.committed[p];
@@ -361,17 +363,24 @@ export function mountIndianPoker(root, params, ctx) {
     if (type === 'call') {
       if (tc <= 0) return;
       const paid = putIn(p, tc);
+      if (paid < tc) {
+        const opp = other(p);
+        const refund = tc - paid;
+        S.stack[opp] += refund;
+        S.committed[opp] -= refund;
+        S.pot -= refund;
+      }
       logAct(p, `${paid}칩 콜`, 'green');
       sfx.chip();
-      if (S.raises > 0 || S.bet > 0) showdown();
-      else showdown();
+      showdown();
       return;
     }
 
     if (type === 'raise') {
       if (tc <= 0) return;
       if (S.raises >= MAX_RAISES) return;
-      const extra = Math.min(Math.max(1, amount), Math.max(0, S.stack[p] - tc));
+      const opp = other(p);
+      const extra = Math.min(Math.max(1, amount), Math.max(0, S.stack[p] - tc), S.stack[opp]);
       if (extra < 1) return;
       const paid = putIn(p, tc + extra);
       S.bet = S.committed[p];
@@ -830,9 +839,9 @@ export function mountIndianPoker(root, params, ctx) {
   function cardHTML(p) {
     const card = S.cards[p];
     const known = S.reveal || S.phase === 'round-end' ? true : p !== S.viewer;
-    if (card == null) return '<div class="pcard hidden"><span class="pc-q">?</span></div>';
+    if (card == null) return `<div class="pcard hidden has-art">${cardBackOrnament('gold')}<span class="pc-q">?</span></div>`;
     if (!known) {
-      return `<div class="pcard hidden"><span class="pc-q">?</span><span class="pc-tag">MY CARD</span></div>`;
+      return `<div class="pcard hidden has-art">${cardBackOrnament('violet')}<span class="pc-q">?</span><span class="pc-tag">MY CARD</span></div>`;
     }
     const res = S.roundResult;
     let glow = '';
@@ -844,7 +853,14 @@ export function mountIndianPoker(root, params, ctx) {
         glow = res.folder === p ? 'lose-glow' : 'win-glow';
       }
     }
-    return `<div class="pcard face flip ${glow}"><span class="pc-num">${card}</span><span class="pc-suit">/10</span></div>`;
+    const tierCls = card >= 10 ? 'is-ten' : card >= 8 ? 'is-high' : '';
+    return `<div class="pcard face has-art flip ${tierCls} ${glow}">
+      ${pokerRankCrest(card)}
+      <span class="pc-pip-tl">${card}</span>
+      <span class="pc-num">${card}</span>
+      <span class="pc-suit">${card === 10 ? 'ROYAL' : '/10'}</span>
+      <span class="pc-pip-br">${card}</span>
+    </div>`;
   }
 
   function controlsHTML() {
@@ -871,17 +887,21 @@ export function mountIndianPoker(root, params, ctx) {
     const amounts = [1, 2, 3, 5].filter((a) => a <= Math.max(1, stack));
 
     if (tc === 0) {
+      const canBet = stack >= 1 && S.stack[other(v)] >= 1;
+      const maxBet = Math.min(stack, S.stack[other(v)]);
+      const betAmts = [1, 2, 3, 5].filter((a) => a <= Math.max(1, maxBet));
+      if (canBet && S.betAmount > maxBet) S.betAmount = maxBet;
       return `<div class="ip-controls">
-        <div class="ip-ctl-head"><span>${esc(nameOf(v))} · 베팅</span><span class="to-call zero">체크 가능</span></div>
-        <div class="bet-amount">
+        <div class="ip-ctl-head"><span>${esc(nameOf(v))} · 베팅</span><span class="to-call zero">${canBet ? '체크 가능' : '올인 상태 · 체크만 가능'}</span></div>
+        ${canBet ? `<div class="bet-amount">
           <span class="lbl">베팅</span>
           <div class="bet-chips">
-            ${amounts.map((a) => `<button class="bet-chip ${a === S.betAmount ? 'is-active' : ''}" data-amt="${a}" type="button">${a}</button>`).join('')}
+            ${betAmts.map((a) => `<button class="bet-chip ${a === S.betAmount ? 'is-active' : ''}" data-amt="${a}" type="button">${a}</button>`).join('')}
           </div>
-        </div>
+        </div>` : ''}
         <div class="ip-btns">
           <button class="btn btn-ghost" data-act="check" type="button">체크</button>
-          <button class="btn btn-gold" data-act="bet" type="button">${S.betAmount}칩 베팅</button>
+          <button class="btn btn-gold" data-act="bet" type="button" ${canBet ? '' : 'disabled'}>${S.betAmount}칩 베팅</button>
         </div>
       </div>`;
     }

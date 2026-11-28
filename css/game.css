@@ -2637,3 +2637,106 @@ body.is-game .screen { padding-top: 10px; }
 .soc-pick[disabled] { opacity: .35; cursor: not-allowed; }
 .soc-coin { font-family: var(--font-num); font-size: 13px; font-weight: 800; color: var(--gold-hi); white-space: nowrap; }
 .soc-p-sub { margin-top: 3px; font-size: 11px; color: var(--ink-mute); }
+
+/* ==========================================================================
+   v2.6.0 — MIND ARENA 오리지널 카드 · 타일 문양 SVG 오버레이
+   ========================================================================== */
+.has-art { position: relative; overflow: hidden; }
+.art-orn-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .72;
+}
+.bw-crest {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+  pointer-events: none;
+  opacity: .68;
+}
+.tile.has-art .t-num,
+.tile.has-art .t-corn,
+.tile.has-art .fc-pill,
+.tile.has-art .q,
+.tile.has-art .fc-cap {
+  position: relative;
+  z-index: 2;
+}
+.tile.has-art .t-corn-br {
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 800;
+  opacity: .55;
+  z-index: 2;
+}
+.pk-crest {
+  position: absolute;
+  inset: 14% 12%;
+  width: 76%;
+  height: 72%;
+  pointer-events: none;
+  opacity: .55;
+}
+.pcard.has-art .pc-num,
+.pcard.has-art .pc-suit,
+.pcard.has-art .pc-q,
+.pcard.has-art .pc-tag,
+.tp-half.has-art .tp-num,
+.tp-half.has-art .tp-face-lbl,
+.tp-half.has-art .tp-tag,
+.rps-card.has-art .rc-tag,
+.rps-card.has-art .rc-ico,
+.rps-card.has-art .rc-lbl {
+  position: relative;
+  z-index: 2;
+}
+.pcard.is-ten {
+  border-color: rgba(246, 225, 164, .88) !important;
+  box-shadow: 0 0 24px -6px rgba(217, 182, 95, .65), inset 0 0 18px rgba(246, 225, 164, .18);
+}
+.pcard.is-high {
+  border-color: rgba(180, 155, 255, .65) !important;
+}
+.pc-pip-tl, .pc-pip-br {
+  position: absolute;
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--gold-hi);
+  opacity: .72;
+  z-index: 2;
+}
+.pc-pip-tl { top: 7px; left: 9px; }
+.pc-pip-br { bottom: 7px; right: 9px; transform: rotate(180deg); }
+
+.rps-emblem {
+  width: 46px;
+  height: 46px;
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .65));
+}
+.rps-pick-btn .rps-emblem { width: 38px; height: 38px; }
+
+.mm-crest-svg {
+  width: 72%;
+  height: 72%;
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .55));
+}
+.mm-tile.has-art .mm-back .mm-idx {
+  position: relative;
+  z-index: 2;
+  background: rgba(12, 13, 20, .75);
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(217, 182, 95, .32);
+}

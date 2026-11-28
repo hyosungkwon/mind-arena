@@ -76,8 +76,8 @@ export function mountMemento(root, params, ctx) {
   const unsubs = [];
 
   const S = {
-    mode: isOnline ? 'online' : (modeParam === 'local' ? 'local' : (modeParam === 'solo' ? 'solo' : 'solo')), // 기본 1인 기록(설정에서 AI/돌려쓰기 전환 가능)
-    subMode: isOnline ? 'online' : (modeParam === 'local' ? 'local' : (savedPrefs.subMode || 'solo')), // 'solo' | 'ai' | 'local' | 'online'
+    mode: isOnline ? 'online' : (modeParam === 'local' ? 'local' : (modeParam === 'ai' ? 'ai' : 'solo')),
+    subMode: isOnline ? 'online' : (modeParam === 'local' ? 'local' : (modeParam === 'ai' ? 'ai' : (savedPrefs.subMode || 'solo'))),
     phase: isOnline ? 'memorize' : 'setup', // 'setup' | 'memorize' | 'recall' | 'reveal' | 'end'
     gridSize: Number(isOnline ? (netSet.gridSize || 4) : (savedPrefs.gridSize || 4)),
     rounds: Number(isOnline ? (netSet.rounds || 5) : (savedPrefs.rounds || 5)),
@@ -136,7 +136,7 @@ export function mountMemento(root, params, ctx) {
     if (isOnline && isHost) publishState(makeSnapshot());
   }
 
-  function startRound() {
+  function startRound(withCurtain = false) {
     clearMemTimer();
     S.pattern = generatePattern(S.gridSize, shardCountForRound(S.round));
     S.picked = [];
@@ -145,18 +145,33 @@ export function mountMemento(root, params, ctx) {
     S.localTurn = 'A';
     S.onlineSubmits = { A: null, B: null };
     S.phase = 'memorize';
-    sfx.flip();
-    paint();
-    pushSnap();
 
-    memTimerId = window.setTimeout(() => {
-      memTimerId = 0;
-      if (dead || S.phase !== 'memorize') return;
-      S.phase = 'recall';
-      sfx.tap();
+    const beginCountdown = () => {
+      if (dead) return;
+      sfx.flip();
       paint();
       pushSnap();
-    }, S.memMs);
+      memTimerId = window.setTimeout(() => {
+        memTimerId = 0;
+        if (dead || S.phase !== 'memorize') return;
+        S.phase = 'recall';
+        sfx.tap();
+        paint();
+        pushSnap();
+      }, S.memMs);
+    };
+
+    if (withCurtain && S.subMode === 'local') {
+      paint();
+      showCurtain({
+        name: S.names.A,
+        tag: `ROUND ${S.round} · 기억 복원`,
+        text: `${S.names.A}님 차례입니다. 터치하면 ${S.memMs / 1000}초간 조각이 공개됩니다.`,
+      }).then(beginCountdown);
+      return;
+    }
+
+    beginCountdown();
   }
 
   function startMatch() {
@@ -166,10 +181,18 @@ export function mountMemento(root, params, ctx) {
     S.scoreB = 0;
     S.perfectsA = 0;
     S.recorded = false;
-    if (S.subMode === 'ai') S.names.B = `AI · ${personaById(S.persona).name}`;
-    if (S.remoteSnap) resetOnlineRecord(S.remoteSnap);
+    if (!isOnline) {
+      if (S.subMode === 'local') {
+        S.names = { A: saved.players.p1 || '플레이어 1', B: saved.players.p2 || '플레이어 2' };
+      } else if (S.subMode === 'ai') {
+        S.names = { A: saved.players.me || '나', B: `AI · ${personaById(S.persona).name}` };
+      } else {
+        S.names = { A: saved.players.me || '나', B: '목표 점수' };
+      }
+    }
+    if (S.remoteSnap) resetOnlineRecord(S);
     sfx.deal();
-    startRound();
+    startRound(false);
   }
 
   function finishRound() {
@@ -369,8 +392,12 @@ export function mountMemento(root, params, ctx) {
       if (mySubmitted) statusTxt = '제출 완료! 상대방의 복원을 기다리는 중…';
       else statusTxt = `${S.subMode === 'local' ? `${S.names[S.localTurn]} 차례 — ` : ''}기억한 위치 ${S.picked.length}/${targetCount}개를 탭하세요`;
     } else if (isReveal) {
-      const myRes = isOnline && mySeat === 'B' ? S.lastB : S.lastA;
-      statusTxt = myRes ? `${myRes.perfect ? '완벽 복원!' : `${myRes.hits}/${myRes.total} 적중`} (+${myRes.pts}점)` : '라운드 결과';
+      if (S.subMode === 'local' && S.lastA && S.lastB) {
+        statusTxt = `${S.names.A} +${S.lastA.pts}점 · ${S.names.B} +${S.lastB.pts}점`;
+      } else {
+        const myRes = isOnline && mySeat === 'B' ? S.lastB : S.lastA;
+        statusTxt = myRes ? `${myRes.perfect ? '완벽 복원!' : `${myRes.hits}/${myRes.total} 적중`} (+${myRes.pts}점)` : '라운드 결과';
+      }
     } else {
       statusTxt = S.subMode === 'solo'
         ? `최종 ${S.scoreA}점 (완벽 복원 ${S.perfectsA}/${S.rounds}회)`
@@ -487,7 +514,7 @@ export function mountMemento(root, params, ctx) {
     if (act === 'room') { sfx.tap(); backToRoom(ctx, room); return; }
     if (act === 'setup') { sfx.tap(); clearMemTimer(); S.phase = 'setup'; paint(); return; }
     if (act === 'submit') { submitCurrentRecall(); return; }
-    if (act === 'next') { sfx.tap(); S.round += 1; startRound(); return; }
+    if (act === 'next') { sfx.tap(); S.round += 1; startRound(S.subMode === 'local'); return; }
     if (act === 'start' || act === 'rematch') startMatch();
   }
 
@@ -519,6 +546,7 @@ export function mountMemento(root, params, ctx) {
       renderConnecting(root, '메멘토 연결 중', '호스트의 조각 패턴을 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'memento') return;
+        const wasEnd = S.phase === 'end';
         const roundChanged = snap.round !== S.round || (snap.phase === 'memorize' && S.phase !== 'memorize');
         S.remoteSnap = snap;
         S.phase = snap.phase || 'memorize';
@@ -537,13 +565,14 @@ export function mountMemento(root, params, ctx) {
         S.lastA = snap.lastA || null;
         S.lastB = snap.lastB || null;
         if (snap.names) S.names = snap.names;
+        if (wasEnd && S.phase === 'memorize') resetOnlineRecord(S);
         paint();
-        if (S.phase === 'end') {
+        if (S.phase === 'end' && !wasEnd) {
           const winner = S.scoreA > S.scoreB ? 'A' : (S.scoreB > S.scoreA ? 'B' : 'draw');
           if (winner === 'B') sfx.win();
           else if (winner === 'draw') sfx.draw();
           else sfx.lose();
-          recordOnlineMatchOnce(snap, {
+          recordOnlineMatchOnce(S, {
             gameId: 'memento',
             winner,
             scoreA: S.scoreA,

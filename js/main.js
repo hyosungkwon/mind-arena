@@ -6,6 +6,8 @@ import { $, esc, openModal, toast, icons } from './core/ui.js';
 import { loadState, setPlayers, setPref } from './core/store.js';
 import { setSound, soundOn, setBgm, bgmOn, sfx } from './core/sfx.js';
 import { initFx } from './core/fx.js';
+import { myAvatar, renderAvatarSVG, openAvatarModal } from './core/avatar.js';
+import { mountGameSocial } from './core/social.js';
 import { APP_VERSION } from './data.js';
 import { renderLobby } from './views/lobby.js';
 import { renderStats } from './views/stats.js';
@@ -28,6 +30,7 @@ import { mountMemento } from './games/memento.js';
 
 const screen = $('#screen');
 let current = null;
+let socialOverlay = null;
 let rafPending = false;
 
 function parseHash() {
@@ -38,6 +41,10 @@ function parseHash() {
 }
 
 function teardown() {
+  if (socialOverlay && typeof socialOverlay.destroy === 'function') {
+    try { socialOverlay.destroy(); } catch { /* noop */ }
+  }
+  socialOverlay = null;
   if (current && typeof current.destroy === 'function') {
     try { current.destroy(); } catch { /* noop */ }
   }
@@ -95,6 +102,12 @@ function render() {
       else if (id === 'society') current = mountSociety(screen, params, gameCtx);
       else if (id === 'memento') current = mountMemento(screen, params, gameCtx);
       else { go('#/lobby'); return; }
+      const st = loadState();
+      socialOverlay = mountGameSocial({
+        mode: params.get('mode') || 'ai',
+        room: gameCtx.room,
+        persona: (st.prefs && st.prefs.lastPersona) || 'cautious',
+      });
     } else {
       current = renderLobby(screen, params, { go, room: currentSession() });
     }
@@ -189,6 +202,11 @@ function openSettings() {
     title: '플레이어 설정',
     body: `
       <div style="display:flex;flex-direction:column;gap:12px">
+        <button class="av-settings-btn" id="st-avatar" type="button">
+          ${renderAvatarSVG(myAvatar(), { size: 46 })}
+          <span><b>내 아바타 꾸미기</b><i>문양 · 배경 · 프레임 · 오라 커스텀</i></span>
+          <em>변경 ›</em>
+        </button>
         <div class="field">
           <label for="st-me">AI 대전에서 부를 이름</label>
           <input class="input" id="st-me" maxlength="10" value="${esc(state.players.me)}" placeholder="나">
@@ -220,6 +238,11 @@ function openSettings() {
   });
 
   api.foot.querySelector('[data-act="close"]').addEventListener('click', () => api.close());
+  api.body.querySelector('#st-avatar').addEventListener('click', () => {
+    sfx.tap();
+    api.close();
+    openAvatarModal();
+  });
   api.body.querySelector('#st-sound').addEventListener('click', (e) => {
     const next = !soundOn();
     setSound(next);
