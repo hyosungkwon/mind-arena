@@ -5,8 +5,8 @@
 import { loadState, setPlayers, clearHistory } from '../core/store.js';
 import { summarize, timeAgo, matchLabel } from '../core/stats.js';
 import { getGame } from '../data.js';
-import { esc, toast, confirmSheet, sfx } from '../core/ui.js';
-import { sfx as sounds } from '../core/sfx.js';
+import { esc, toast, confirmSheet } from '../core/ui.js';
+import { sfx } from '../core/sfx.js';
 
 const CIRC = 2 * Math.PI * 46;
 
@@ -182,7 +182,7 @@ export function renderStats(root, params) {
     });
 
     body.querySelector('#reset-btn').addEventListener('click', async () => {
-      sounds.tap();
+      sfx.tap();
       const ok = await confirmSheet({
         title: '전적을 초기화할까요?',
         text: `총 <b>${o.total}경기</b>의 기록과 연승·승률이 모두 삭제됩니다. 이 작업은 되돌릴 수 없습니다.`,
