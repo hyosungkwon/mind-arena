@@ -7,6 +7,7 @@ import { summarize } from '../core/stats.js';
 import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame } from '../data.js';
 import { openModal, esc, toast, icons } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
+import { cachedWallet, loadWallet, formatPoints } from '../core/wallet.js';
 
 export function openRules(gameId, opts = {}) {
   const g = getGame(gameId);
@@ -96,6 +97,30 @@ function artFor(g) {
       <div class="art-vs">3×4 STRATEGY</div>
     </div>`;
   }
+  if (g.id === 'betrps') {
+    return `<div class="gc-art gc-art-poker">
+      <div class="art-glow"></div>
+      <div class="art-rps">
+        <span class="art-rps-c">✌️</span>
+        <span class="art-rps-c hot">✊</span>
+        <span class="art-rps-c">🖐️</span>
+      </div>
+      <div class="art-chips"><i class="art-chip a"></i><i class="art-chip b"></i><i class="art-chip c"></i></div>
+      <div class="art-vs">BETTING RPS</div>
+    </div>`;
+  }
+  if (g.id === 'monorail') {
+    return `<div class="gc-art gc-art-rail">
+      <div class="art-glow"></div>
+      <div class="art-rail">
+        <svg viewBox="0 0 120 72" aria-hidden="true">
+          <rect x="14" y="12" width="92" height="48" rx="22" fill="none" stroke="rgba(99,230,255,0.85)" stroke-width="5"/>
+          <rect x="44" y="8" width="32" height="10" rx="4" fill="#d9b65f"/>
+        </svg>
+      </div>
+      <div class="art-vs">LOOP RAIL</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>
@@ -152,12 +177,14 @@ export function renderLobby(root, params, ctx) {
   const total = sum.overall.total;
   const rate = sum.overall.winRate;
   const streak = sum.overall.streak;
+  const wallet0 = cachedWallet();
+  let destroyed = false;
 
   root.innerHTML = `
     <section class="hero">
-      <span class="hero-kicker"><i class="dot"></i>SEASON 1 · PHASE 3</span>
+      <span class="hero-kicker"><i class="dot"></i>SEASON 1 · PHASE 4</span>
       <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
-      <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI와, 혹은 한 기기로 친구와 겨뤄보세요.</p>
+      <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI와, 혹은 온라인 방에서 포인트를 걸고 겨뤄보세요.</p>
 
       <div class="record-strip">
         <a href="#/stats">
@@ -168,9 +195,9 @@ export function renderLobby(root, params, ctx) {
           <span class="k">승률</span>
           <span class="v gold">${total ? rate + '%' : '—'}</span>
         </a>
-        <a href="#/stats">
-          <span class="k">현재 연승</span>
-          <span class="v ${streak > 0 ? 'green' : ''}">${streak > 0 ? streak + '연승' : '—'}</span>
+        <a href="#/online">
+          <span class="k">내 지갑</span>
+          <span class="v green" id="lb-wallet">${formatPoints(wallet0.balance)}</span>
         </a>
       </div>
     </section>
@@ -178,10 +205,10 @@ export function renderLobby(root, params, ctx) {
     <a class="online-strip" href="#/online">
       <span class="os-badge">LIVE</span>
       <span class="os-main">
-        <b>온라인 방 · 실시간 대전</b>
-        <span class="os-sub">6자리 방 코드나 초대 링크로 친구와 바로 겨루기</span>
+        <b>온라인 방 · 포인트 대전</b>
+        <span class="os-sub">친선 0P · 일반 50P · 하이롤러 200P 실시간 매치</span>
       </span>
-      <span class="os-go">방 만들기 / 입장 ›</span>
+      <span class="os-go">입장 ›</span>
     </a>
 
     <div class="filter-wrap">
@@ -196,8 +223,8 @@ export function renderLobby(root, params, ctx) {
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>Phase 3</b> — 흑과 백, 인디언 포커, 양면 포커, 결! 합!, 같은 그림 찾기, 산수 퍼즐, <b>십이장기</b>까지 7종을 AI·돌려쓰기·온라인 실시간 대전으로 즐길 수 있습니다.
-      <span class="ver">MIND ARENA v${APP_VERSION} · 전적은 이 기기에 저장됩니다</span>
+      <b>Phase 4</b> — 흑과 백 · 인디언 포커 · 양면 포커 · 결! 합! · 같은 그림 찾기 · 산수 퍼즐 · 십이장기 · <b>베팅 가위바위보</b> · <b>모노레일</b>까지 <b>9종</b>과 <b>포인트 지갑·판돈·정산</b>을 지원합니다.
+      <span class="ver">MIND ARENA v${APP_VERSION} · 비현금 게임 전용 포인트</span>
     </div>
   `;
 
@@ -257,8 +284,14 @@ export function renderLobby(root, params, ctx) {
   root.addEventListener('click', onClick);
 
   paint();
+  loadWallet().then((w) => {
+    if (destroyed) return;
+    const el = root.querySelector('#lb-wallet');
+    if (el) el.textContent = formatPoints(w.balance);
+  }).catch(() => {});
   return {
     destroy() {
+      destroyed = true;
       root.removeEventListener('click', onClick);
     },
   };

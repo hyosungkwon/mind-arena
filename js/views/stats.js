@@ -82,8 +82,8 @@ export function renderStats(root, params) {
   function paintRanking() {
     body.innerHTML = `
       <div class="rank-intro">
-        <b>온라인 랭킹</b>
-        <span>온라인 대전에서 거둔 승/패와 연승입니다. 닉네임 기준으로 모든 참가자가 같은 순위표를 봅니다.</span>
+        <b>온라인 포인트 랭킹</b>
+        <span>보유 포인트 → 승률 → 경기 수 순으로 집계됩니다. 판돈 대결에서 승리해 상위권에 도전하세요.</span>
         <span class="my-nick">내 닉네임 — <b>${esc(nickname() || '아직 없음')}</b></span>
       </div>
       <div id="stats-rank" class="rank-box"><div class="rank-empty">랭킹을 불러오는 중…</div></div>

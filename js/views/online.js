@@ -9,12 +9,16 @@ import {
   currentSession, patchMeta, startGame, backToLobby, closeRoom, settingsOf, inviteLink,
   fetchLeaderboard, playerId, closeSession,
 } from '../core/net.js';
+import {
+  STAKES, START_POINTS, MIN_STAKE, REFILL_AMOUNT,
+  cachedWallet, loadWallet, refillDailyWallet, verifyStakeBalances, canRefill, formatPoints,
+} from '../core/wallet.js';
 import { MATCH_DEFAULTS, matchPrefs, loadState } from '../core/store.js';
 import { GAMES, getGame, APP_VERSION } from '../data.js';
 import { esc, toast, icons, openModal } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve'];
+const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail'];
 
 const TIMER_OPTS = [[0, '무제한'], [15, '15초'], [30, '30초'], [60, '60초']];
 
@@ -48,6 +52,13 @@ export const SETTING_SCHEMA = {
   twelve: [
     { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
   ],
+  betrps: [
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
+    { k: 'chips', label: '시작 칩', opts: [[10, '10칩'], [15, '15칩'], [20, '20칩']] },
+  ],
+  monorail: [
+    { k: 'timer', label: '매 턴 제한시간', opts: [[0, '무제한'], [30, '30초'], [45, '45초'], [60, '60초']] },
+  ],
 };
 
 function defaultsFor(gameId) {
@@ -75,6 +86,26 @@ export function renderOnline(root, params, ctx) {
   const preGame = params.get('game') || '';
   const preGameInfo = preGame ? getGame(preGame) : null;
   let name = nickname() || loadState().players.me || '';
+  let wallet = cachedWallet();
+  let destroyed = false;
+
+  function walletHTML(w) {
+    const refillable = canRefill(w);
+    const low = (w.balance || 0) < MIN_STAKE;
+    return `<div class="wallet-card" id="on-wallet">
+      <div class="wc-top">
+        <span class="wc-k">내 포인트 지갑</span>
+        <span class="wc-peak">최고 ${formatPoints(w.peak || START_POINTS)}</span>
+      </div>
+      <div class="wc-main">
+        <b class="wc-bal">${formatPoints(w.balance)}</b>
+        ${refillable
+          ? `<button class="btn btn-gold btn-sm" data-act="refill" type="button">무료 리필 +${REFILL_AMOUNT}P</button>`
+          : `<span class="wc-tag">${low ? '오늘 리필 완료' : '게임 전용 포인트'}</span>`}
+      </div>
+      <p class="wc-note">시작 1,000P · 일반 50P / 하이롤러 200P 판돈 대결. 잔액이 50P 미만이면 하루 1회 100P를 무료 리필할 수 있습니다. (현금 환전 불가)</p>
+    </div>`;
+  }
 
   root.innerHTML = `
     <section class="online-hero">
@@ -82,6 +113,8 @@ export function renderOnline(root, params, ctx) {
       <h1 class="oh-title">온라인 방</h1>
       <p class="oh-sub">6자리 코드나 초대 링크로 친구와 <b>실시간 대전</b>.<br>로그인 없이 닉네임만 있으면 바로 시작합니다.</p>
     </section>
+
+    ${walletHTML(wallet)}
 
     <div class="on-card">
       <div class="on-field">
@@ -108,15 +141,26 @@ export function renderOnline(root, params, ctx) {
       <button class="btn btn-gold btn-sm" data-act="join" type="button">이 방으로 입장</button>
     </div>` : ''}
 
-    <div class="section-head"><h2>온라인 랭킹</h2><span class="sub">닉네임별 승/패</span></div>
+    <div class="section-head"><h2>포인트 랭킹</h2><span class="sub">보유 포인트 · 승률</span></div>
     <div id="on-rank" class="rank-box"><div class="rank-empty">불러오는 중…</div></div>
 
     <div class="lobby-note">
       온라인 대전은 Firebase 실시간 데이터베이스로 동기화됩니다. 방 코드를 아는 사람만 들어올 수 있고,
-      대전 기록은 닉네임 기준으로 랭킹에 남습니다.
-      <span class="ver">MIND ARENA v${APP_VERSION} · 익명 로그인 사용</span>
+      대전 결과와 포인트 정산은 닉네임 기준으로 랭킹에 남습니다.
+      <span class="ver">MIND ARENA v${APP_VERSION} · 익명 로그인 · 비현금 게임 포인트</span>
     </div>
   `;
+
+  function paintWallet() {
+    if (destroyed) return;
+    const host = root.querySelector('#on-wallet');
+    if (host) host.outerHTML = walletHTML(wallet);
+  }
+
+  loadWallet(playerId(), name).then((w) => {
+    wallet = w;
+    paintWallet();
+  }).catch(() => {});
 
   const nickEl = root.querySelector('#on-nick');
   const codeEl = root.querySelector('#on-code');
@@ -126,6 +170,23 @@ export function renderOnline(root, params, ctx) {
     const saved = setNickname(v || '플레이어');
     nickEl.value = saved;
     return saved;
+  }
+
+  async function doRefill() {
+    sfx.tap();
+    const res = await refillDailyWallet(playerId());
+    wallet = res.wallet;
+    paintWallet();
+    if (res.ok) {
+      sfx.point();
+      toast(`+${REFILL_AMOUNT}P 무료 리필 완료! (잔액 ${formatPoints(wallet.balance)})`, 2200);
+    } else if (res.reason === 'already') {
+      toast('오늘은 이미 무료 리필을 받았습니다 (내일 자정 이후 가능)', 2200);
+    } else if (res.reason === 'enough') {
+      toast(`잔액이 ${MIN_STAKE}P 이상이라 리필이 필요하지 않습니다`, 2000);
+    } else {
+      toast('리필하지 못했습니다. 연결을 확인해 주세요', 2200);
+    }
   }
 
   async function doCreate() {
@@ -171,6 +232,7 @@ export function renderOnline(root, params, ctx) {
     if (!btn) return;
     if (btn.dataset.act === 'create') doCreate();
     if (btn.dataset.act === 'join') doJoin();
+    if (btn.dataset.act === 'refill') doRefill();
   }
   function onCodeInput() {
     codeEl.value = normalizeCode(codeEl.value);
@@ -182,6 +244,7 @@ export function renderOnline(root, params, ctx) {
 
   return {
     destroy() {
+      destroyed = true;
       root.removeEventListener('click', onClick);
       codeEl.removeEventListener('input', onCodeInput);
     },
@@ -204,11 +267,12 @@ export async function renderRankList(host, limit = 20) {
       ${rows.map((r, i) => {
         const winRate = r.games ? Math.round((r.wins / r.games) * 100) : 0;
         const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+        const pts = r.points != null ? r.points : START_POINTS;
         return `<div class="rank-row ${r.pid === me ? 'is-me' : ''}">
           <span class="rk-n">${medal}</span>
           <span class="rk-name">${esc(r.name || '플레이어')}${r.pid === me ? '<i class="rk-me">나</i>' : ''}</span>
-          <span class="rk-rec">${r.wins || 0}승 ${r.losses || 0}패</span>
-          <span class="rk-rate">${winRate}%</span>
+          <span class="rk-pts">${formatPoints(pts)}</span>
+          <span class="rk-rec">${r.wins || 0}승 ${r.losses || 0}패 · ${winRate}%</span>
           <span class="rk-streak">${r.streak ? `🔥${r.streak}` : ''}</span>
         </div>`;
       }).join('')}
@@ -231,6 +295,9 @@ export function renderRoom(root, params, ctx) {
   let navigating = false;
   let pickedGame = '';
   let settings = {};
+  let stake = 0;
+  let hostBal = null;
+  let guestBal = null;
   let copied = false;
   let ready = false;
   const cleanups = [];
@@ -261,11 +328,33 @@ export function renderRoom(root, params, ctx) {
     const meta0 = session.meta || {};
     pickedGame = meta0.gameId || pickedGame || 'blackwhite';
     settings = meta0.settings ? mergeSettings(pickedGame, settingsOf(meta0)) : storedSettings(pickedGame);
+    stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
     ready = isHost ? false : !!meta0.guestReady;
 
     if (isHost && meta0.code && (!meta0.gameId || !meta0.settings)) {
-      patchMeta({ gameId: pickedGame, settings: JSON.stringify(settings) }).catch(() => {});
+      patchMeta({ gameId: pickedGame, settings: JSON.stringify(settings), stake }).catch(() => {});
     }
+
+    let lastBalKey = '';
+    function refreshWallets() {
+      const m = session.meta || {};
+      const key = `${m.hostPid || ''}|${m.guestPid || ''}`;
+      if (key === lastBalKey && hostBal != null && (!m.guestPid || guestBal != null)) return;
+      lastBalKey = key;
+      if (m.hostPid) {
+        loadWallet(m.hostPid, m.hostName).then((w) => {
+          hostBal = w.balance;
+          if (!destroyed) paint();
+        }).catch(() => {});
+      }
+      if (m.guestPid) {
+        loadWallet(m.guestPid, m.guestName).then((w) => {
+          guestBal = w.balance;
+          if (!destroyed) paint();
+        }).catch(() => {});
+      }
+    }
+    refreshWallets();
 
     cleanups.push(session.onMetaChange(() => {
       if (destroyed || navigating) return;
@@ -284,8 +373,10 @@ export function renderRoom(root, params, ctx) {
       if (!isHost) {
         if (m.gameId) pickedGame = m.gameId;
         settings = mergeSettings(pickedGame, settingsOf(m));
+        stake = Number.isFinite(Number(m.stake)) ? Number(m.stake) : 0;
         ready = !!m.guestReady;
       }
+      refreshWallets();
       paint();
     }));
 
@@ -349,12 +440,24 @@ export function renderRoom(root, params, ctx) {
           <div class="rp ${isHost ? 'is-me' : ''} ${isHost ? 'is-here' : (oppHere ? 'is-here' : 'is-away')}">
             <span class="rp-dot"></span>
             <span class="rp-name">${esc(leftName)}${isHost ? '<i>나</i>' : ''}</span>
-            <span class="rp-tag">호스트</span>
+            <span class="rp-tag">호스트${hostBal != null ? ` · <b>${formatPoints(hostBal)}</b>` : ''}</span>
           </div>
           <div class="rp right ${!isHost ? 'is-me' : ''} ${!isHost ? 'is-here' : (oppHere ? 'is-here' : 'is-away')}">
             <span class="rp-dot"></span>
             <span class="rp-name">${esc(rightName)}${!isHost ? '<i>나</i>' : ''}</span>
-            <span class="rp-tag">${isHost ? (oppHere ? (guestReady ? '준비 완료' : '입장함') : '기다리는 중') : '게스트'}</span>
+            <span class="rp-tag">${isHost ? (oppHere ? (guestReady ? '준비 완료' : '입장함') : '기다리는 중') : '게스트'}${guestBal != null ? ` · <b>${formatPoints(guestBal)}</b>` : ''}</span>
+          </div>
+        </div>
+
+        <div class="section-head"><h2>판돈 선택</h2><span class="sub">${stake > 0 ? `승자 +${formatPoints(stake)} · 패자 −${formatPoints(stake)}` : '친선전 (포인트 변동 없음)'}</span></div>
+        <div class="room-settings" style="margin-bottom:4px">
+          <div class="rs-block">
+            <div class="seg seg-3">
+              ${STAKES.map((st) => `
+                <button type="button" data-stake="${st.val}"
+                  class="${stake === st.val ? 'is-active gold' : ''}"
+                  ${isHost ? '' : 'disabled'}>${esc(st.label)}</button>`).join('')}
+            </div>
           </div>
         </div>
 
@@ -405,6 +508,18 @@ export function renderRoom(root, params, ctx) {
     }
 
     async function onRoomClick(e) {
+      const stakeBtn = e.target.closest('[data-stake]');
+      if (stakeBtn) {
+        if (!isHost) return;
+        const nextStake = Math.max(0, Number(stakeBtn.dataset.stake) || 0);
+        if (nextStake === stake) return;
+        stake = nextStake;
+        sfx.tap();
+        patchMeta({ stake }).catch(() => {});
+        paint();
+        return;
+      }
+
       const setBtn = e.target.closest('[data-set]');
       if (setBtn) {
         if (!isHost) return;
@@ -464,9 +579,21 @@ export function renderRoom(root, params, ctx) {
         if (session.seat !== 'A' || navigating) return;
         if (!session.opponent.online) { toast('상대가 입장하기를 기다리는 중입니다', 2000); return; }
         sfx.tap();
+        if (stake > 0) {
+          const m = session.meta || {};
+          const chk = await verifyStakeBalances({ hostPid: m.hostPid, guestPid: m.guestPid, stake });
+          if (chk.hostBal != null) hostBal = chk.hostBal;
+          if (chk.guestBal != null) guestBal = chk.guestBal;
+          if (!chk.ok) {
+            paint();
+            const who = chk.reason === 'host_low' ? (m.hostName || '호스트') : (m.guestName || '게스트');
+            toast(`${who}님의 포인트가 부족합니다 (필요 ${formatPoints(stake)})`, 2600);
+            return;
+          }
+        }
         navigating = true;
         try {
-          await startGame({ gameId: pickedGame, settings });
+          await startGame({ gameId: pickedGame, settings, stake });
           ctx.go(`#/game/${pickedGame}?mode=online&room=${code}`);
         } catch {
           navigating = false;

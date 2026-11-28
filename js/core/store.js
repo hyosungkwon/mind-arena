@@ -130,6 +130,8 @@ export const MATCH_DEFAULTS = {
   samepicture: { soloSec: 90, turnSec: 30, size: 16 },
   mathpuzzle: { timer: 90, tiles: 5, rounds: 8 },
   twelve: { timer: 30 },
+  betrps: { timer: 30, chips: 15 },
+  monorail: { timer: 45 },
 };
 
 export function matchPrefs(gameId) {

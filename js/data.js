@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '2.0.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -250,6 +250,51 @@ const RULES_TWELVE = `
 </ul>
 `;
 
+const RULES_BETRPS = `
+<h4>한눈에</h4>
+<p>관전자 9명(<b>가위·바위·보 각 3장</b>)의 숨겨진 표식을 상대로, 매 라운드 <b>도전자(승부)</b>와 <b>베팅자(승/무/패 예측 베팅)</b>가 번갈아 겨루는 심리 베팅 게임입니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
+<div class="kv"><span>관전자 덱</span><span>9명 (가위 3 · 바위 3 · 보 3)</span></div>
+<div class="kv"><span>시작 칩</span><span>각 15칩 (설정 10 · 15 · 20)</span></div>
+<div class="kv"><span>라운드</span><span>9라운드 (또는 칩 소진까지)</span></div>
+
+<h4>진행</h4>
+<ul>
+  <li><b>1단계 · 도전자 패 선택</b> — 도전자가 이번 라운드 관전자와 겨룰 가위·바위·보를 비밀로 고릅니다.</li>
+  <li><b>2단계 · 베팅자 예측</b> — 베팅자는 도전자의 패를 모르는 상태에서 <b>도전자 승 / 무승부 / 도전자 패</b> 중 하나를 고르고 1~5칩을 베팅합니다.</li>
+  <li><b>공개 및 정산</b> — 관전자와 도전자의 패를 동시에 공개하고 칩을 정산합니다.</li>
+</ul>
+
+<h4>칩 정산</h4>
+<ul>
+  <li><b>도전자</b> — 승리 <b>+2칩</b>, 무승부 0칩, 패배 <b>−1칩</b>.</li>
+  <li><b>베팅자</b> — 승/패 적중 <b>+베팅액(×1)</b>, <b>무승부 적중 +베팅액×2</b>, 예측 실패 시 <b>−베팅액</b>.</li>
+</ul>
+<div class="callout">공개된 관전자의 패는 상단 카운터에서 줄어듭니다. 남은 패를 세어 유리한 승부를 걸거나, 일부러 비겨 베팅자의 예측을 흔들어 보세요.</div>
+`;
+
+const RULES_MONORAIL = `
+<h4>한눈에</h4>
+<p><b>6×6 보드</b> 중앙의 기차역에서 출발해, 공용 양면 레일 타일 <b>16장(직선/곡선)</b>을 차례로 놓아 <b>하나의 닫힌 순환선</b>을 완성하는 마지막 사람이 승리합니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
+<div class="kv"><span>보드 · 타일</span><span>6×6 격자 · 양면 레일 16장</span></div>
+<div class="kv"><span>매 턴 배치</span><span>일렬(같은 행 또는 열) 연속 1~3장</span></div>
+
+<h4>배치 규칙</h4>
+<ul>
+  <li>차례가 되면 레일 모양(직선 2종 · 곡선 4종)을 골라 기존 타일에 연결되도록 <b>1~3장</b>을 놓습니다.</li>
+  <li>같은 턴에 2장 이상 놓을 때는 <b>한 직선(같은 행 또는 같은 열)으로 연속</b>해서 놓아야 합니다.</li>
+  <li>레일이 보드 바깥으로 뚫리거나 인접 타일과 어긋나게 놓을 수 없습니다.</li>
+</ul>
+
+<h4>승리와 불가능 선언</h4>
+<ul>
+  <li><b>순환선 완성</b> — 내 차례에 기차역을 포함한 모든 타일이 열린 끝 없이 한 고리로 닫히면 <b>즉시 승리</b>.</li>
+  <li><b>불가능 선언</b> — 남은 타일로 더 이상 순환선을 만들 수 없다고 판단되면 차례 시작 시 <b>불가능!</b>을 외칠 수 있습니다.</li>
+  <li>불가능이 선언되면 상대가 남은 타일로 <b>직접 순환선을 완성해 증명</b>해야 합니다. 완성하면 상대 승, 못하거나 포기하면 선언자 승리!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -315,13 +360,15 @@ export const GAMES = [
   },
   {
     id: 'betrps', name: '베팅 가위바위보', sub: 'BETTING RPS', players: 2, playersLabel: '2인 (1:1)',
-    genres: ['베팅', '심리'], roundLabel: '예정', desc: '가위바위보에 칩을 걸어 판을 키우는 심리 베팅.',
-    playable: false, phase: 3, icon: '✌',
+    genres: ['베팅', '심리'], roundLabel: '15칩 · 9라운드',
+    desc: '숨겨진 관전자 9명의 패를 카운팅하며 승부 패 선택과 승·무·패 베팅을 번갈아 겨루는 심리전.',
+    playable: true, phase: 3, accent: 'violet', icon: '✌', rules: RULES_BETRPS,
   },
   {
     id: 'monorail', name: '모노레일', sub: 'MONORAIL', players: 2, playersLabel: '2인 (1:1)',
-    genres: ['전략', '계산'], roundLabel: '예정', desc: '칸을 지나며 자원을 모으고 상대를 견제하는 경로 전략 게임.',
-    playable: false, phase: 3, icon: '🚝',
+    genres: ['전략', '계산'], roundLabel: '6×6 보드 · 16타일',
+    desc: '직선·곡선 레일 타일을 일렬로 1~3장 놓아 순환선을 닫거나, 불가능 선언으로 상대를 몰아넣는 전략 게임.',
+    playable: true, phase: 3, accent: 'cyan', icon: '🚝', rules: RULES_MONORAIL,
   },
   {
     id: 'quattro', name: '콰트로', sub: 'QUATTRO', players: 4, playersLabel: '3~4인',

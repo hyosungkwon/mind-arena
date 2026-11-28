@@ -78,8 +78,12 @@ let fbPromise = null;
 let fb = null;
 let serverOffset = 0;
 
-function serverNow() {
+export function serverNow() {
   return Date.now() + serverOffset;
+}
+
+export async function ensureFirebase() {
+  return firebase();
 }
 
 async function firebase() {
@@ -423,7 +427,7 @@ export async function patchMeta(patch) {
   });
 }
 
-export async function startGame({ gameId, settings }) {
+export async function startGame({ gameId, settings, stake = 0 }) {
   if (!session) return;
   resetPublishBuffer();
   const { db, dbApi } = await firebase();
@@ -435,6 +439,7 @@ export async function startGame({ gameId, settings }) {
   await dbApi.update(dbApi.ref(db, `${base}/meta`), {
     gameId: gameId || session.meta.gameId || '',
     settings: settings == null ? '' : JSON.stringify(settings),
+    stake: Math.max(0, Math.round(Number(stake) || 0)),
     status: 'playing',
     guestReady: false,
     result: '',
@@ -580,13 +585,16 @@ export async function sendAction(action) {
 }
 
 /* ---------- 온라인 랭킹 ---------- */
-export async function recordLeaderboard({ pid, name, win, loss, draw }) {
+export async function recordLeaderboard({ pid, name, win, loss, draw, points = null, delta = 0 }) {
   if (!pid) return;
   try {
     const { db, dbApi } = await firebase();
     await dbApi.runTransaction(dbApi.ref(db, `mind_arena/leaderboard/${pid}`), (cur) => {
       const e = cur && typeof cur === 'object' ? cur : {};
       const streak = win ? ((e.streak || 0) + 1) : (draw ? (e.streak || 0) : 0);
+      const nextPoints = points != null && Number.isFinite(Number(points))
+        ? Math.max(0, Math.round(Number(points)))
+        : Math.max(0, (e.points != null ? e.points : 1000) + (Number(delta) || 0));
       return {
         name: String(name || e.name || '플레이어').slice(0, 10),
         wins: (e.wins || 0) + (win ? 1 : 0),
@@ -595,7 +603,9 @@ export async function recordLeaderboard({ pid, name, win, loss, draw }) {
         games: (e.games || 0) + 1,
         streak,
         best: Math.max(e.best || 0, streak),
-        updatedAt: Date.now(),
+        points: nextPoints,
+        netPoints: (e.netPoints || 0) + (Number(delta) || 0),
+        updatedAt: serverNow(),
       };
     });
   } catch (e) {
@@ -609,10 +619,20 @@ export async function fetchLeaderboard(limit = 20) {
   const rows = [];
   snap.forEach((child) => {
     const v = child.val() || {};
-    rows.push({ pid: child.key, ...v });
+    const games = v.games || 0;
+    const wins = v.wins || 0;
+    rows.push({
+      pid: child.key,
+      ...v,
+      points: v.points != null ? v.points : 1000,
+      winRate: games ? wins / games : 0,
+    });
   });
   return rows
-    .sort((a, b) => (b.wins - a.wins) || ((b.games || 0) - (a.games || 0)) || ((a.updatedAt || 0) - (b.updatedAt || 0)))
+    .sort((a, b) => (b.points - a.points)
+      || (b.winRate - a.winRate)
+      || ((b.games || 0) - (a.games || 0))
+      || ((a.updatedAt || 0) - (b.updatedAt || 0)))
     .slice(0, limit);
 }
 

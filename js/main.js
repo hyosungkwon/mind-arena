@@ -17,6 +17,8 @@ import { mountGyeolHap } from './games/gyeolhap.js';
 import { mountSamePicture } from './games/samepicture.js';
 import { mountMathPuzzle } from './games/mathpuzzle.js';
 import { mountTwelve } from './games/twelve.js';
+import { mountBetRps } from './games/betrps.js';
+import { mountMonorail } from './games/monorail.js';
 
 const screen = $('#screen');
 let current = null;
@@ -76,6 +78,8 @@ function render() {
       else if (id === 'samepicture') current = mountSamePicture(screen, params, gameCtx);
       else if (id === 'mathpuzzle') current = mountMathPuzzle(screen, params, gameCtx);
       else if (id === 'twelve') current = mountTwelve(screen, params, gameCtx);
+      else if (id === 'betrps') current = mountBetRps(screen, params, gameCtx);
+      else if (id === 'monorail') current = mountMonorail(screen, params, gameCtx);
       else { go('#/lobby'); return; }
     } else {
       current = renderLobby(screen, params, { go, room: currentSession() });

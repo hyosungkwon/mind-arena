@@ -5,7 +5,8 @@
    ========================================================================== */
 
 import { addMatch } from './store.js';
-import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby } from './net.js';
+import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession } from './net.js';
+import { settleOnlinePoints, loadWallet, formatPoints } from './wallet.js';
 import { toast } from './ui.js';
 
 export function roomOf(ctx) {
@@ -70,6 +71,8 @@ export function recordOnlineMatchOnce(state, { gameId, winner, scoreA, scoreB, n
   recorded.add(state);
   const myWinner = winner === 'draw' ? 'draw' : winner === 'B' ? 'A' : 'B';
   const myNames = names ? { A: names.B || '게스트', B: names.A || '호스트' } : { A: '나', B: '상대' };
+  const s = currentSession();
+  const stake = Math.max(0, Math.round(Number(s && s.meta && s.meta.stake) || 0));
   addMatch({
     gameId,
     mode: 'online',
@@ -77,23 +80,47 @@ export function recordOnlineMatchOnce(state, { gameId, winner, scoreA, scoreB, n
     scoreA: scoreB,
     scoreB: scoreA,
     names: myNames,
-    meta: { online: true, seat: 'B', roomCode: code || '', ...(extra || {}) },
+    meta: { online: true, seat: 'B', stake, roomCode: code || '', ...(extra || {}) },
   });
+  if (stake > 0) {
+    window.setTimeout(() => {
+      loadWallet().then((w) => {
+        if (winner === 'draw') toast(`무승부 · 판돈 ${formatPoints(stake)} 반환`, 2400);
+        else if (winner === 'B') toast(`+${formatPoints(stake)} 획득! (잔액 ${formatPoints(w.balance)})`, 2600);
+        else toast(`-${formatPoints(stake)} 정산 (잔액 ${formatPoints(w.balance)})`, 2600);
+      }).catch(() => {});
+    }, 600);
+  }
 }
 
 export function resetOnlineRecord(state) {
   if (state && recorded.has(state)) recorded.delete(state);
 }
 
-/** 호스트: 경기 종료 → 방 상태 + 로컬 전적 + 온라인 랭킹(양쪽) */
+/** 호스트: 경기 종료 → 포인트 정산 + 방 상태 + 로컬 전적 + 온라인 랭킹(양쪽) */
 export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, names, extra }) {
   const m = (room && room.meta) || {};
+  const stake = Math.max(0, Math.round(Number(m.stake) || 0));
+
+  const settled = await settleOnlinePoints({
+    room,
+    gameId,
+    winner,
+    scoreA,
+    scoreB,
+    names,
+    stake,
+  });
+
   const result = {
     gameId,
     winner,
     scoreA,
     scoreB,
     names,
+    stake: settled.stake,
+    delta: settled.delta,
+    capped: settled.capped,
     at: Date.now(),
     ...(extra || {}),
   };
@@ -105,8 +132,20 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
     scoreA,
     scoreB,
     names,
-    meta: { online: true, roomCode: room ? room.code : '', ...(extra || {}) },
+    meta: { online: true, stake: settled.stake, delta: settled.delta.A, roomCode: room ? room.code : '', ...(extra || {}) },
   });
+
+  if (stake > 0) {
+    if (settled.capped) {
+      toast('같은 상대 일일 포인트 상한(5판) 도달 · 친선으로 처리됨', 2800);
+    } else if (winner === 'draw') {
+      toast(`무승부 · 판돈 ${formatPoints(settled.stake)} 반환`, 2400);
+    } else if (winner === 'A') {
+      toast(`+${formatPoints(settled.stake)} 획득!${settled.balA != null ? ` (잔액 ${formatPoints(settled.balA)})` : ''}`, 2600);
+    } else {
+      toast(`-${formatPoints(settled.stake)} 정산${settled.balA != null ? ` (잔액 ${formatPoints(settled.balA)})` : ''}`, 2600);
+    }
+  }
 
   try {
     await netEndGame(result);
@@ -119,7 +158,27 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
   const guestWin = winner === 'B';
 
   try {
-    if (hostPid) await recordLeaderboard({ pid: hostPid, name: names.A, win: hostWin, loss: guestWin, draw });
-    if (guestPid) await recordLeaderboard({ pid: guestPid, name: names.B, win: guestWin, loss: hostWin, draw });
+    if (hostPid) {
+      await recordLeaderboard({
+        pid: hostPid,
+        name: names.A,
+        win: hostWin,
+        loss: guestWin,
+        draw,
+        points: settled.balA,
+        delta: settled.delta.A,
+      });
+    }
+    if (guestPid) {
+      await recordLeaderboard({
+        pid: guestPid,
+        name: names.B,
+        win: guestWin,
+        loss: hostWin,
+        draw,
+        points: settled.balB,
+        delta: settled.delta.B,
+      });
+    }
   } catch (e) { console.warn('[netplay] rank', e); }
 }
