@@ -126,7 +126,7 @@ export const MATCH_DEFAULTS = {
   blackwhite: { timer: 30, reveal: false },
   indianpoker: { timer: 30, chips: 20, end: 'rounds' },
   twosidepoker: { timer: 30, chips: 20 },
-  gyeolhap: { soloSec: 90, turnSec: 20, boards: 3 },
+  gyeolhap: { soloSec: 90, turnSec: 30, boards: 3 },
   samepicture: { soloSec: 90, turnSec: 30, size: 16 },
   mathpuzzle: { timer: 90, tiles: 5, rounds: 8 },
 };

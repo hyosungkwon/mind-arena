@@ -334,6 +334,7 @@ export function mountSamePicture(root, params, ctx) {
 
     if (isSolo()) {
       const cleared = remainingPairs() <= 0;
+      S.score.B = totalPairs();
       S.finalWinner = cleared ? 'A' : 'B';
       addMatch({
         gameId: 'samepicture',

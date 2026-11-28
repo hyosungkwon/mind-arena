@@ -1325,12 +1325,15 @@ body.is-game .screen { padding-top: 10px; }
 .gh-idx {
   position: absolute;
   top: 5px;
-  left: 7px;
+  left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .3);
   font-family: var(--font-num);
   font-size: 10.5px;
   font-weight: 700;
-  color: rgba(255, 255, 255, .55);
-  mix-blend-mode: difference;
+  color: rgba(255, 255, 255, .8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
 }
 .gh-check {
   position: absolute;
@@ -1348,6 +1351,7 @@ body.is-game .screen { padding-top: 10px; }
 }
 .gh-tile.is-sel { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(217, 182, 95, .35), 0 16px 28px -18px rgba(217, 182, 95, .55); }
 .gh-controls .ip-btns .btn { min-height: 54px; font-size: 16px; }
+.gh-controls .gh-pass { width: 100%; margin-top: 8px; }
 .gh-controls .seg-note { margin-top: 9px; }
 .gh-legend { display: flex; flex-direction: column; gap: 9px; }
 .gh-legend .lg-row { display: flex; align-items: center; gap: 10px; }

@@ -25,7 +25,7 @@ const SHAPES = [
 ];
 
 const SOLO_OPTIONS = [60, 90, 120];
-const TURN_OPTIONS = [15, 20, 30];
+const TURN_OPTIONS = [0, 20, 30, 45];
 const BOARD_OPTIONS = [2, 3, 4];
 
 const AI_FIND = { cautious: 0.92, aggressive: 0.86, bluffer: 0.72 };
@@ -86,7 +86,7 @@ export function mountGyeolHap(root, params, ctx) {
     mode,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
     soloSec: Number(prefs.soloSec) || 90,
-    turnSec: Number(prefs.turnSec) || 20,
+    turnSec: Number(prefs.turnSec) || 30,
     boardsTotal: Number(prefs.boards) || 3,
     names: { A: '', B: '' },
     board: [],
@@ -165,6 +165,7 @@ export function mountGyeolHap(root, params, ctx) {
   function timerHTML() {
     if (dead || S.screen !== 'play') return '';
     if (!(isSolo() || S.mode === 'local' || S.turn === 'A')) return '';
+    if (!isSolo() && !(S.turnSec > 0)) return '';
     const total = isSolo() ? S.soloSec : S.turnSec;
     return `<div class="turn-timer" data-tt>
       <span class="tt-ico" aria-hidden="true">⏱</span>
@@ -276,7 +277,7 @@ export function mountGyeolHap(root, params, ctx) {
       paint();
       timer.start(S.soloSec);
     } else {
-      feed(`${S.boardsTotal}판 승부 시작 — 각 판은 결! 로 끝납니다`, 'hl');
+      feed(`${S.boardsTotal}판 승부 시작 — 각 판은 결!로 끝납니다`, 'hl');
       paint();
       if (S.mode === 'ai' && S.turn === 'B') aiTurn();
     }
@@ -431,6 +432,7 @@ export function mountGyeolHap(root, params, ctx) {
 
     if (isSolo()) {
       const won = S.score.A >= S.target;
+      S.score.B = S.target;
       S.finalWinner = won ? 'A' : 'B';
       addMatch({
         gameId: 'gyeolhap',
@@ -609,7 +611,7 @@ export function mountGyeolHap(root, params, ctx) {
     const solo = isSolo();
     return `
       <div class="ms-quick-note">
-        지난 설정 — <b>${solo ? `${S.soloSec}초 타임어택` : `${S.boardsTotal}판 · 턴 ${S.turnSec}초`}</b>
+        지난 설정 — <b>${solo ? `${S.soloSec}초 타임어택` : `${S.boardsTotal}판 · 턴 ${S.turnSec > 0 ? `${S.turnSec}초` : '무제한'}`}</b>
       </div>
 
       <div class="setup-block">
@@ -643,8 +645,8 @@ export function mountGyeolHap(root, params, ctx) {
         </div>` : `
         <div class="setup-block">
           <div class="lbl">매 턴 제한시간</div>
-          <div class="seg seg-3">
-            ${TURN_OPTIONS.map((t) => `<button type="button" data-timer="${t}" class="${S.turnSec === t ? 'is-active gold' : ''}">${t}초</button>`).join('')}
+          <div class="seg seg-4">
+            ${TURN_OPTIONS.map((t) => `<button type="button" data-timer="${t}" class="${S.turnSec === t ? 'is-active gold' : ''}">${t > 0 ? `${t}초` : '무제한'}</button>`).join('')}
           </div>
           <p class="seg-note">내 차례가 되면 카운트다운이 시작됩니다. 시간이 끝나면 턴이 넘어갑니다.</p>
         </div>
@@ -799,6 +801,7 @@ export function mountGyeolHap(root, params, ctx) {
         <button class="btn btn-call" data-act="call-set" type="button" ${n === 3 ? '' : 'disabled'}>합! +1</button>
         <button class="btn btn-raise" data-act="call-gyeol" type="button">결! +3</button>
       </div>
+      ${isSolo() ? '' : '<button class="btn btn-ghost btn-sm gh-pass" data-act="pass" type="button">패스 · 턴 넘기기</button>'}
       <p class="seg-note">합은 <b>세 장</b>이어야 합니다. 결은 보드에 합이 하나도 없을 때만 맞습니다.</p>
     </div>`;
   }
@@ -949,6 +952,12 @@ export function mountGyeolHap(root, params, ctx) {
     if (a === 'call-gyeol') {
       if (!canTapTiles()) return;
       declareGyeol(isSolo() ? 'A' : S.turn);
+      return;
+    }
+    if (a === 'pass') {
+      if (!canTapTiles()) return;
+      sfx.tap();
+      passTurn(S.turn, '패스');
     }
   }
 

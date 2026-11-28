@@ -387,6 +387,7 @@ export function mountMathPuzzle(root, params, ctx) {
     if (isSolo()) {
       const need = Math.ceil(S.roundsTotal * 0.6);
       const won = S.score.A >= need;
+      S.score.B = need;
       S.finalWinner = won ? 'A' : 'B';
       addMatch({
         gameId: 'mathpuzzle',
@@ -704,7 +705,7 @@ export function mountMathPuzzle(root, params, ctx) {
       ${S.pieces.map((p, i) => `
         <button class="mp-piece ${S.selected.includes(i) ? 'is-sel' : ''}" data-piece="${i}" type="button" aria-label="숫자 ${p.v}">
           <span class="mp-v">${p.v}</span>
-          <span class="mp-expr">${esc(p.expr)}</span>
+          ${/[+×÷−]/.test(p.expr) ? `<span class="mp-expr">${esc(p.expr)}</span>` : ''}
         </button>`).join('')}
     </div>`;
   }

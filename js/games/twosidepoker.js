@@ -777,6 +777,7 @@ export function mountTwoSidePoker(root, params, ctx) {
 
   function cardHTML(p) {
     const res = S.roundResult;
+    const revealed = !!res;
     let glow = '';
     if (res) {
       if (res.type === 'fold') glow = res.folder === p ? 'lose-glow' : 'win-glow';
@@ -785,8 +786,8 @@ export function mountTwoSidePoker(root, params, ctx) {
     }
     const mine = p === S.viewer;
     return `<div class="tp-card ${mine ? 'is-mine' : ''} ${glow}">
-      ${halfHTML(p, 'f', false)}
-      ${halfHTML(p, 'b', false)}
+      ${halfHTML(p, 'f', revealed)}
+      ${halfHTML(p, 'b', revealed)}
     </div>`;
   }
 
