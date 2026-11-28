@@ -461,7 +461,7 @@ export function mountBlackWhite(root, params, ctx) {
             <button type="button" data-reveal="off" class="${S.revealOpp ? '' : 'is-active'}">비공개 (원작)</button>
             <button type="button" data-reveal="on" class="${S.revealOpp ? 'is-active' : ''}">라운드마다 공개</button>
           </div>
-          <div style="margin-top:8px;font-size:11px;color:var(--ink-mute);line-height:1.55">
+          <div style="margin-top:8px;font-size:12.5px;color:var(--ink-dim);line-height:1.6">
             원작 규칙은 경기 종료까지 상대 숫자를 숨깁니다. 처음이라면 &lsquo;라운드마다 공개&rsquo;가 이해하기 쉽습니다.
           </div>
         </div>
@@ -476,7 +476,7 @@ export function mountBlackWhite(root, params, ctx) {
   /* ---------- 게임 화면 ---------- */
   function slotHTML(v, p) {
     const tile = S.picks[p];
-    if (tile == null) return `<div class="slot empty">·</div>`;
+    if (tile == null) return `<div class="slot empty">?</div>`;
     const isMe = p === v;
     const isLeader = S.leader === p;
     const showNumber = isMe || S.revealOpp || S.screen === 'result';
@@ -576,9 +576,9 @@ export function mountBlackWhite(root, params, ctx) {
         <span class="lr-r">R${h.round}</span>
         <span class="mini-tile">
           <span class="mini-t ${colorOf(myTile)}">${myTile}</span>
-          <span style="opacity:.4;font-size:9px">vs</span>
+          <span style="opacity:.55;font-size:11px">vs</span>
           <span class="mini-t ${showOpp ? colorOf(oppTile) : 'hidden'}">${showOpp ? oppTile : '?'}</span>
-          <span style="font-size:9px;color:var(--ink-mute)">${oppColor}${myLeader ? '·선' : ''}</span>
+          <span style="font-size:11px;color:var(--ink-mute)">${oppColor}${myLeader ? '·선' : ''}</span>
         </span>
         <span class="lr-res ${res}">${resTxt}</span>
       </div>`;
@@ -634,12 +634,12 @@ export function mountBlackWhite(root, params, ctx) {
         </div>
         <div class="slots">
           <div class="slot-wrap">
-            <div class="slot-cap ${v === 'A' ? 'mine' : ''}">${esc(nameOf('A'))}</div>
+            <div class="slot-cap ${v === 'A' ? 'mine' : ''}">${esc(nameOf('A'))}${S.leader === 'A' ? '<span class="lead-tag">선공</span>' : ''}</div>
             ${slotHTML(v, 'A')}
           </div>
           <div class="vs-mark">VS</div>
           <div class="slot-wrap">
-            <div class="slot-cap ${v === 'B' ? 'mine' : ''}">${esc(nameOf('B'))}</div>
+            <div class="slot-cap ${v === 'B' ? 'mine' : ''}">${esc(nameOf('B'))}${S.leader === 'B' ? '<span class="lead-tag">선공</span>' : ''}</div>
             ${slotHTML(v, 'B')}
           </div>
         </div>
@@ -703,9 +703,9 @@ export function mountBlackWhite(root, params, ctx) {
         <span class="rc-n">R${h.round}</span>
         <span class="rc-tiles">
           <span class="mini-t ${colorOf(h.aTile)}">${h.aTile}</span>
-          <span style="opacity:.35;font-size:9px">vs</span>
+          <span style="opacity:.55;font-size:11px">vs</span>
           <span class="mini-t ${colorOf(h.bTile)}">${h.bTile}</span>
-          <span style="font-size:9px;color:var(--ink-mute);margin-left:2px">${h.leader === 'A' ? 'A선' : 'B선'}</span>
+          <span style="font-size:11px;color:var(--ink-mute);margin-left:2px">${h.leader === 'A' ? 'A선' : 'B선'}</span>
         </span>
         <span class="rc-res ${res}">${resTxt}</span>
       </div>`;

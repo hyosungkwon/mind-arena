@@ -9,12 +9,13 @@
   --panel: #121319;
   --panel-2: #171922;
   --panel-3: #1f2230;
-  --line: rgba(255, 255, 255, .07);
-  --line-strong: rgba(255, 255, 255, .14);
+  --line: rgba(255, 255, 255, .1);
+  --line-strong: rgba(255, 255, 255, .2);
 
-  --ink: #f4f5f9;
-  --ink-dim: #a2a9bb;
-  --ink-mute: #6b7286;
+  --ink: #f7f8fc;
+  --ink-dim: #d2d8e6;
+  --ink-mute: #a3acc2;
+  --ink-faint: #7f889c;
 
   --gold: #d9b65f;
   --gold-hi: #f6e1a4;
@@ -55,8 +56,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 15.5px;
+  line-height: 1.55;
   letter-spacing: -0.012em;
   min-height: 100dvh;
   overflow-x: hidden;
@@ -174,8 +175,8 @@ svg { display: block; }
 }
 .brand-text i {
   font-style: normal;
-  font-size: 10px;
-  letter-spacing: .16em;
+  font-size: 11px;
+  letter-spacing: .14em;
   color: var(--ink-mute);
   text-transform: uppercase;
   margin-top: 3px;
@@ -234,8 +235,9 @@ svg { display: block; }
   gap: 4px;
   padding: 10px 0 8px;
   color: var(--ink-mute);
-  font-size: 11px;
-  letter-spacing: .04em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .03em;
   transition: color .2s ease;
   position: relative;
 }
@@ -256,8 +258,8 @@ svg { display: block; }
 
 /* ---------- 타이포 유틸 ---------- */
 .eyebrow {
-  font-size: 10.5px;
-  letter-spacing: .22em;
+  font-size: 11.5px;
+  letter-spacing: .2em;
   text-transform: uppercase;
   color: var(--gold);
   font-weight: 700;
@@ -270,11 +272,11 @@ svg { display: block; }
   margin: 26px 2px 12px;
 }
 .section-head h2 {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: .01em;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -.015em;
 }
-.section-head .sub { font-size: 11.5px; color: var(--ink-mute); }
+.section-head .sub { font-size: 12.5px; color: var(--ink-mute); font-weight: 600; }
 .muted { color: var(--ink-mute); }
 .dim { color: var(--ink-dim); }
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
@@ -291,8 +293,8 @@ svg { display: block; }
   border: 1px solid var(--line-strong);
   background: rgba(255, 255, 255, .045);
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 800;
   letter-spacing: -.01em;
   transition: transform .14s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
   user-select: none;
@@ -316,9 +318,9 @@ svg { display: block; }
 .btn-danger { color: var(--red); border-color: rgba(255, 95, 109, .34); background: rgba(255, 95, 109, .08); }
 .btn-danger:hover { background: rgba(255, 95, 109, .14); }
 
-.btn-sm { min-height: 36px; padding: 0 13px; font-size: 12.5px; border-radius: 11px; }
+.btn-sm { min-height: 40px; padding: 0 14px; font-size: 13px; border-radius: 11px; }
 .btn-block { width: 100%; }
-.btn-lg { min-height: 54px; font-size: 15.5px; border-radius: 16px; }
+.btn-lg { min-height: 56px; font-size: 16.5px; border-radius: 16px; }
 
 /* ---------- 칩 ---------- */
 .chip {
@@ -328,13 +330,13 @@ svg { display: block; }
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .035);
-  font-size: 11.5px;
-  font-weight: 600;
+  background: rgba(255, 255, 255, .045);
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--ink-dim);
   white-space: nowrap;
 }
-.chip b { color: var(--ink); font-family: var(--font-num); font-size: 12.5px; }
+.chip b { color: var(--ink); font-family: var(--font-num); font-size: 13.5px; }
 .chip-gold { color: var(--gold); border-color: rgba(217, 182, 95, .3); background: var(--gold-soft); }
 .chip-red { color: var(--red); border-color: rgba(255, 95, 109, .3); background: var(--red-soft); }
 .chip-green { color: var(--green); border-color: rgba(63, 224, 161, .3); background: var(--green-soft); }
@@ -344,9 +346,9 @@ svg { display: block; }
   align-items: center;
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: .1em;
+  letter-spacing: .06em;
   text-transform: uppercase;
   border: 1px solid var(--line);
   color: var(--ink-mute);
@@ -416,15 +418,15 @@ svg { display: block; }
   padding: 20px 20px 12px;
   border-bottom: 1px solid var(--line);
 }
-.modal-head h3 { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
-.modal-head .kicker { font-size: 10.5px; letter-spacing: .18em; color: var(--gold); text-transform: uppercase; font-weight: 700; margin-bottom: 5px; }
+.modal-head h3 { font-size: 19px; font-weight: 900; letter-spacing: -.025em; }
+.modal-head .kicker { font-size: 11.5px; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; font-weight: 800; margin-bottom: 5px; }
 .modal-close {
   width: 32px; height: 32px; flex: 0 0 32px;
   border-radius: 9px; border: 1px solid var(--line);
-  background: transparent; color: var(--ink-mute);
+  background: transparent; color: var(--ink-dim);
   display: grid; place-items: center;
 }
-.modal-close svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
+.modal-close svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
 .modal-body { padding: 16px 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .modal-foot {
   padding: 14px 20px calc(18px + var(--safe-b));
@@ -471,18 +473,20 @@ svg { display: block; }
 .curtain-eye svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .curtain-name {
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 33px;
   line-height: 1.15;
   letter-spacing: .01em;
 }
 .curtain-name em { font-style: normal; color: var(--gold); }
-.curtain-text { font-size: 14px; color: var(--ink-dim); line-height: 1.6; }
+.curtain-text { font-size: 15.5px; color: var(--ink-dim); line-height: 1.65; }
+.curtain-text b { color: var(--ink); }
 .curtain-hint {
   margin-top: 20px;
-  font-size: 11.5px;
-  letter-spacing: .16em;
+  font-size: 12.5px;
+  letter-spacing: .14em;
   text-transform: uppercase;
-  color: var(--ink-mute);
+  color: var(--ink-dim);
+  font-weight: 700;
   animation: pulse-soft 1.9s ease-in-out infinite;
 }
 @keyframes pulse-soft { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
@@ -509,8 +513,8 @@ svg { display: block; }
   background: rgba(24, 26, 34, .96);
   border: 1px solid var(--line-strong);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   box-shadow: var(--shadow-1);
   animation: toast-in .26s cubic-bezier(.2, .9, .25, 1);
   max-width: 100%;
@@ -522,7 +526,7 @@ svg { display: block; }
 
 /* ---------- 폼 ---------- */
 .field { display: flex; flex-direction: column; gap: 7px; }
-.field > label { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--ink-mute); text-transform: uppercase; }
+.field > label { font-size: 12.5px; font-weight: 800; letter-spacing: .05em; color: var(--ink-dim); text-transform: uppercase; }
 .input {
   width: 100%;
   min-height: 46px;
@@ -555,7 +559,7 @@ svg { display: block; }
   border-radius: 10px;
   background: transparent;
   color: var(--ink-mute);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   transition: .18s ease;
 }

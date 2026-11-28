@@ -124,7 +124,7 @@ export function confirmSheet({
     const api = openModal({
       kicker: 'CHECK',
       title,
-      body: `<p class="dim" style="font-size:13.5px;line-height:1.7;word-break:keep-all">${text}</p>`,
+      body: `<p class="dim" style="font-size:14.5px;line-height:1.7;word-break:keep-all">${text}</p>`,
       foot: `
         <button class="btn btn-ghost" data-act="cancel" type="button">${esc(cancelLabel)}</button>
         <button class="btn ${danger ? 'btn-danger' : 'btn-gold'}" data-act="ok" type="button">${esc(confirmLabel)}</button>`,
