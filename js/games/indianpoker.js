@@ -617,7 +617,7 @@ export function mountIndianPoker(root, params, ctx) {
           <button type="button" data-end="rounds" class="${S.endMode === 'rounds' ? 'is-active gold' : ''}">${MAX_ROUNDS}라운드</button>
           <button type="button" data-end="chips" class="${S.endMode === 'chips' ? 'is-active gold' : ''}">칩 소진까지</button>
         </div>
-        <p class="seg-note">칩 소진까지를 고르면 한쪽 칩이 0이 될 때까지 계속합니다. 라운드 상한이 없어도 앤티로 칩이 줄어들어 ${S.startChips + 4}라운드 안쪽에서 끝납니다.</p>
+        <p class="seg-note">칩 소진까지를 고르면 한쪽 칩이 0이 될 때까지 계속합니다. 앤티로 칩이 줄어드니 대략 시작 칩 수 안팎의 라운드에서 끝납니다.</p>
       </div>
 
       <div class="setup-block">
