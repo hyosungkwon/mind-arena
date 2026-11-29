@@ -830,3 +830,34 @@
   gap: 8px;
 }
 .tp-acts .btn { flex: 1; }
+
+/* v3.1.0 — 벽바둑(WALL GO) 로비 카드 아트 */
+.gc-art-wg::before {
+  background:
+    radial-gradient(85% 120% at 22% -10%, rgba(217, 182, 95, .26), transparent 65%),
+    radial-gradient(75% 110% at 84% 115%, rgba(99, 230, 255, .28), transparent 66%);
+}
+.art-wg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 28px);
+  gap: 2px;
+  align-content: center;
+  justify-content: center;
+  padding-bottom: 14px;
+}
+.aw-c {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+.aw-c.own-a { background: rgba(217, 182, 95, .24); color: var(--gold-hi); }
+.aw-c.own-b { background: rgba(99, 230, 255, .22); color: var(--cyan); }
+.aw-c.w-r { border-right: 3px solid var(--gold-hi); }
+.aw-c.w-b { border-bottom: 3px solid var(--gold-hi); }

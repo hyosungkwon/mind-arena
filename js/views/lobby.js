@@ -176,6 +176,17 @@ function artFor(g) {
       <div class="art-vs">MEMORY SHARDS</div>
     </div>`;
   }
+  if (g.id === 'wallgo') {
+    return `<div class="gc-art gc-art-wg">
+      <div class="art-glow"></div>
+      <div class="art-wg">
+        <span class="aw-c own-a">●</span><span class="aw-c own-a w-r"></span><span class="aw-c own-b">▲</span>
+        <span class="aw-c own-a w-b"></span><span class="aw-c own-a w-r w-b"></span><span class="aw-c own-b"></span>
+        <span class="aw-c own-b"></span><span class="aw-c own-b"></span><span class="aw-c own-b"></span>
+      </div>
+      <div class="art-vs">WALL GO · 2~4P</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

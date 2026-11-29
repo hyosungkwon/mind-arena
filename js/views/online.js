@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento'];
+const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타' };
@@ -97,6 +97,12 @@ export const SETTING_SCHEMA = {
     { k: 'gridSize', label: '보드 크기', opts: [[4, '4×4 보통'], [5, '5×5 어려움']] },
     { k: 'rounds', label: '라운드', opts: [[4, '4라운드'], [5, '5라운드'], [6, '6라운드']] },
     { k: 'memMs', label: '암기 시간', opts: [[2500, '2.5초'], [3500, '3.5초'], [4500, '4.5초']] },
+  ],
+  wallgo: [
+    { k: 'seats', label: '참여 인원', opts: [[2, '2인'], [3, '3인'], [4, '4인']] },
+    { k: 'size', label: '보드 크기', opts: [[5, '5×5 (빠름)'], [7, '7×7 (정통)']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
   ],
 };
 
@@ -552,7 +558,7 @@ export function renderRoom(root, params, ctx) {
     stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
 
     function isMultiGameId(id) {
-      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society';
+      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society' || id === 'wallgo';
     }
 
     function maxSeatsOf() {
@@ -562,7 +568,7 @@ export function renderRoom(root, params, ctx) {
       if (pickedGame === 'society') {
         return Math.max(4, Math.min(6, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 5));
       }
-      if (pickedGame === 'quattro' || pickedGame === 'yut') {
+      if (pickedGame === 'quattro' || pickedGame === 'yut' || pickedGame === 'wallgo') {
         return Math.max(2, Math.min(4, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 4));
       }
       return 2;

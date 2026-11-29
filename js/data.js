@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '3.0.0';
+export const APP_VERSION = '3.1.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -377,6 +377,22 @@ const RULES_MEMENTO = `
 <div class="kv"><span>진행</span><span>라운드마다 조각이 1개씩 증가 (4~6라운드)</span></div>
 `;
 
+const RULES_WALLGO = `
+<h4>한눈에</h4>
+<p>5×5 또는 7×7 보드 위에서 2~4명이 <b>말을 이동하고 벽을 세워</b> 자기만의 독립 영토를 가장 넓게 확보하는 전략 보드게임입니다.</p>
+<div class="kv"><span>인원</span><span>2~4인 (각 2말 · AI 채우기 지원)</span></div>
+<div class="kv"><span>보드</span><span>5×5 (빠름) · 7×7 (정통)</span></div>
+<h4>매 턴 진행 (2단계)</h4>
+<ol>
+  <li><b>1단계 · 이동 (0~2칸)</b>: 내 말 1개를 골라 벽과 다른 말을 통과하지 않고 상하좌우로 0칸(제자리), 1칸, 또는 2칸 이동합니다.</li>
+  <li><b>2단계 · 벽 설치 (1개)</b>: 방금 이동한 말의 상·하·좌·우 중 빈 변 1곳에 내 색상의 벽을 세웁니다.</li>
+</ol>
+<h4>종료와 승리</h4>
+<ul>
+  <li>보드 위의 모든 영역이 벽으로 나뉘어 <b>어떤 두 플레이어의 말도 서로 만날 수 없게 되면</b> 즉시 종료됩니다.</li>
+  <li>내 말만 들어 있는 <b>단독 점유 영토 칸 수의 총합</b>이 가장 큰 플레이어가 승리합니다! (동점이면 단일 최대 영토 크기 비교)</li>
+</ul>`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -483,6 +499,12 @@ export const GAMES = [
     genres: ['기억', '퍼즐'], roundLabel: '4×4~5×5 · 5라운드',
     desc: '잠시 빛나는 기억 조각 패턴을 암기해 똑같이 복원하는 두뇌 퍼즐. 1인 기록·AI·온라인 1:1 대결.',
     playable: true, phase: 4, accent: 'green', icon: '🧩', rules: RULES_MEMENTO,
+  },
+  {
+    id: 'wallgo', name: '벽바둑', sub: 'WALL GO', players: 4, playersLabel: '2~4인',
+    genres: ['전략', '보드'], roundLabel: '7×7 · 영역 분할',
+    desc: '매 턴 말을 0~2칸 이동하고 사방 중 한 곳에 벽을 세워 자기만의 단독 영토를 가장 넓게 가두는 전략 보드게임.',
+    playable: true, phase: 4, accent: 'cyan', icon: '🧱', rules: RULES_WALLGO,
   },
 ];
 
