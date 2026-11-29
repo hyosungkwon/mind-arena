@@ -746,6 +746,7 @@ export async function fetchLeaderboard(limit = 20) {
   const snap = await dbApi.get(dbApi.ref(db, 'mind_arena/leaderboard'));
   const rows = [];
   snap.forEach((child) => {
+    if (String(child.key || '').startsWith('__')) return;
     const v = child.val() || {};
     const games = v.games || 0;
     const wins = v.wins || 0;

@@ -4,13 +4,18 @@
 
 import { loadState, setPlayers, clearHistory } from '../core/store.js';
 import { summarize, timeAgo, matchLabel } from '../core/stats.js';
-import { getGame } from '../data.js';
+import { GAMES, getGame } from '../data.js';
 import { esc, toast, confirmSheet } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { renderRankList } from './online.js';
-import { nickname } from '../core/net.js';
+import { nickname, playerId } from '../core/net.js';
 import { cachedSeason, loadCurrentSeason, daysLeftLabel } from '../core/season.js';
 import { openShareCardModal } from '../core/share.js';
+import { renderAvatarSVG } from '../core/avatar.js';
+import {
+  RECORD_CATALOG, recordMeta, formatRecordValue, localBest,
+  fetchGameRecords, fetchGameWinRanks,
+} from '../core/records.js';
 
 const CIRC = 2 * Math.PI * 46;
 
@@ -56,16 +61,18 @@ function splitRow(icon, name, bucket, extra = '') {
 }
 
 export function renderStats(root, params) {
-  let tab = params && params.get('tab') === 'online' ? 'online' : 'mine';
+  const initTab = params && params.get('tab');
+  let tab = initTab === 'online' ? 'online' : (initTab === 'games' ? 'games' : 'mine');
 
   root.innerHTML = `<div class="stats-head">
       <span class="eyebrow">RECORD</span>
       <h1>전적 관리</h1>
-      <p>AI 대전 · 돌려쓰기 · 온라인 대전 기록이 이 기기에 쌓입니다.</p>
+      <p>개인 전적 · 시즌 랭킹 · 게임별 난이도 최고 기록을 확인하세요.</p>
     </div>
     <div class="stat-tabs" role="tablist">
       <button type="button" data-tab="mine" class="${tab === 'mine' ? 'is-active' : ''}" role="tab">내 전적</button>
-      <button type="button" data-tab="online" class="${tab === 'online' ? 'is-active' : ''}" role="tab">온라인 랭킹</button>
+      <button type="button" data-tab="online" class="${tab === 'online' ? 'is-active' : ''}" role="tab">시즌 랭킹</button>
+      <button type="button" data-tab="games" class="${tab === 'games' ? 'is-active' : ''}" role="tab">게임별 랭킹</button>
     </div>
     <div id="stats-body"></div>`;
 
@@ -78,10 +85,134 @@ export function renderStats(root, params) {
     tab = btn.dataset.tab;
     root.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('is-active', b === btn));
     if (tab === 'online') paintRanking();
+    else if (tab === 'games') paintGameRanks();
     else paint();
   });
 
   let rankMode = 'season';
+  let grMode = 'record'; // 'record' (최고점/최단시간) | 'wins' (14종 대전 승수)
+  let grGame = RECORD_CATALOG[0].id;
+  let grBucket = RECORD_CATALOG[0].buckets[0].id;
+  let grWinGame = 'blackwhite';
+
+  function paintGameRanks() {
+    const meta = recordMeta(grGame) || RECORD_CATALOG[0];
+    if (!meta.buckets.some((b) => b.id === grBucket)) grBucket = meta.buckets[0].id;
+    const myBest = grMode === 'record' ? localBest(meta.id, grBucket) : null;
+
+    body.innerHTML = `
+      <div class="rank-intro">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <b>${grMode === 'record' ? '게임별 · 난이도별 기록' : '게임별 온라인 대전 승수'}</b>
+          <div class="rank-toggle">
+            <button type="button" data-grm="record" class="${grMode === 'record' ? 'is-active' : ''}">최고점·최단</button>
+            <button type="button" data-grm="wins" class="${grMode === 'wins' ? 'is-active' : ''}">대전 승수</button>
+          </div>
+        </div>
+        <span>${grMode === 'record'
+          ? '같은 그림 찾기는 <b>최단 클리어 시간</b>, 결! 합! · 산수 퍼즐 · 메멘토는 <b>난이도별 최고 점수</b>로 순위를 겨룹니다.'
+          : '14종 모든 게임의 온라인 대전 승수 · 승률 순위를 개별적으로 확인합니다.'}</span>
+      </div>
+
+      ${grMode === 'record' ? `
+        <div class="gr-chips">
+          ${RECORD_CATALOG.map((g) => `<button type="button" class="gr-chip ${g.id === meta.id ? 'is-active' : ''}" data-grg="${g.id}">${esc(g.name)} <i>${esc(g.metricLabel)}</i></button>`).join('')}
+        </div>
+        <div class="gr-buckets">
+          ${meta.buckets.map((b) => `<button type="button" class="gr-b-btn ${b.id === grBucket ? 'is-active' : ''}" data-grb="${b.id}">${esc(b.label)}</button>`).join('')}
+        </div>
+        <div class="gr-my-best">
+          <span>내 최고 기록 (${esc(meta.buckets.find((b) => b.id === grBucket)?.label || '')})</span>
+          <b>${myBest ? `${formatRecordValue(meta.id, myBest.value)}${myBest.sub ? ` <small>${esc(myBest.sub)}</small>` : ''}` : '아직 기록 없음'}</b>
+        </div>
+      ` : `
+        <div class="gr-chips">
+          ${GAMES.map((g) => `<button type="button" class="gr-chip ${g.id === grWinGame ? 'is-active' : ''}" data-grw="${g.id}">${esc(g.name)}</button>`).join('')}
+        </div>
+      `}
+
+      <div id="gr-list" class="rank-box"><div class="rank-empty">불러오는 중…</div></div>
+      <div style="height:12px"></div>
+    `;
+
+    body.querySelectorAll('[data-grm]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.tap();
+        grMode = b.dataset.grm === 'wins' ? 'wins' : 'record';
+        paintGameRanks();
+      });
+    });
+    body.querySelectorAll('[data-grg]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.tap();
+        grGame = b.dataset.grg;
+        const m = recordMeta(grGame);
+        if (m) grBucket = m.buckets[0].id;
+        paintGameRanks();
+      });
+    });
+    body.querySelectorAll('[data-grb]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.tap();
+        grBucket = b.dataset.grb;
+        paintGameRanks();
+      });
+    });
+    body.querySelectorAll('[data-grw]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.tap();
+        grWinGame = b.dataset.grw;
+        paintGameRanks();
+      });
+    });
+
+    const host = body.querySelector('#gr-list');
+    const me = playerId();
+    if (grMode === 'record') {
+      fetchGameRecords(meta.id, grBucket, 20).then((rows) => {
+        if (!host || !document.body.contains(host)) return;
+        if (!rows.length) {
+          host.innerHTML = `<div class="rank-empty">이 난이도에 아직 등록된 기록이 없습니다.<br>첫 기록의 주인공이 되어보세요!</div>`;
+          return;
+        }
+        host.innerHTML = `<div class="rank-list">
+          ${rows.map((r, i) => {
+            const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+            return `<div class="rank-row gr-row ${r.pid === me ? 'is-me' : ''}">
+              <span class="rk-n">${medal}</span>
+              <span class="rk-name gr-name">${renderAvatarSVG(r.avatar, { size: 22 })}${esc(r.name)}${r.pid === me ? '<i class="rk-me">나</i>' : ''}</span>
+              <span class="rk-pts">${formatRecordValue(meta.id, r.value)}</span>
+              <span class="rk-rec">${esc(r.sub || '')}</span>
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).catch(() => {
+        if (host) host.innerHTML = `<div class="rank-empty">기록을 불러오지 못했습니다.</div>`;
+      });
+    } else {
+      fetchGameWinRanks(grWinGame, 20).then((rows) => {
+        if (!host || !document.body.contains(host)) return;
+        if (!rows.length) {
+          host.innerHTML = `<div class="rank-empty">이 게임의 온라인 대전 기록이 아직 없습니다.</div>`;
+          return;
+        }
+        host.innerHTML = `<div class="rank-list">
+          ${rows.map((r, i) => {
+            const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+            const wr = r.games ? Math.round(r.winRate * 100) : 0;
+            return `<div class="rank-row gr-row ${r.pid === me ? 'is-me' : ''}">
+              <span class="rk-n">${medal}</span>
+              <span class="rk-name gr-name">${renderAvatarSVG(r.avatar, { size: 22 })}${esc(r.name)}${r.pid === me ? '<i class="rk-me">나</i>' : ''}</span>
+              <span class="rk-pts">${r.wins}승</span>
+              <span class="rk-rec">${r.games}전 · ${wr}%</span>
+            </div>`;
+          }).join('')}
+        </div>`;
+      }).catch(() => {
+        if (host) host.innerHTML = `<div class="rank-empty">랭킹을 불러오지 못했습니다.</div>`;
+      });
+    }
+  }
 
   function paintRanking() {
     const season = cachedSeason();
@@ -260,6 +391,7 @@ export function renderStats(root, params) {
   }
 
   if (tab === 'online') paintRanking();
+  else if (tab === 'games') paintGameRanks();
   else paint();
   return { destroy() {} };
 }

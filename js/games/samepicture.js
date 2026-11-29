@@ -11,6 +11,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { renderMemoryCrest, cardBackOrnament } from '../core/art.js';
+import { submitGameRecord, formatRecordValue } from '../core/records.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
@@ -212,6 +213,7 @@ export function mountSamePicture(root, params, ctx) {
     S.turn = 'A';
     S.screen = 'play';
     S.resolvedAt = 0;
+    S.startedAt = Date.now();
 
     if (isSolo()) {
       feed(`타임어택 시작 — ${S.soloSec}초 · ${totalPairs()}쌍`, 'hl');
@@ -394,6 +396,19 @@ export function mountSamePicture(root, params, ctx) {
         names: { A: nameOf('A'), B: `목표 ${totalPairs()}쌍` },
         meta: { personaName: '목표', solo: true, seconds: S.soloSec, moves: S.moves },
       });
+      if (S.score.A >= totalPairs()) {
+        const elapsedMs = Math.max(1000, Date.now() - (S.startedAt || Date.now()));
+        const bucket = S.sizeTiles >= 20 ? 'size_20' : 'size_16';
+        submitGameRecord({
+          gameId: 'samepicture',
+          bucket,
+          value: elapsedMs,
+          tieVal: S.moves,
+          sub: `${S.moves}회 시도`,
+        }).then((r) => {
+          if (r && r.isNewBest) toast(`⚡ 최단시간 신기록! (${formatRecordValue('samepicture', elapsedMs)})`, 2600);
+        }).catch(() => {});
+      }
     } else {
       const w = S.score.A > S.score.B ? 'A' : S.score.B > S.score.A ? 'B' : 'draw';
       S.finalWinner = w;

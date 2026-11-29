@@ -13,6 +13,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { societyVaultSVG } from '../core/art.js';
 import { SEAT_ORDER, settingsOf, publishState, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
@@ -468,14 +469,14 @@ export function mountSociety(root, params, ctx) {
     const revBanner = (isReveal || isEnd) && rev
       ? `<div class="soc-vault ${rev.success ? 'is-ok' : 'is-fail'}">
           <div class="sv-row">
-            <span>공동 금고</span>
+            <span class="sv-title-grp">${societyVaultSVG()}<span>공동 금고</span></span>
             <b>${rev.totalPool} / ${rev.goal} 코인</b>
           </div>
           <div class="sv-sub">${rev.success ? `1.5배 증식(${rev.bonusPool}) → 인당 +${rev.share}코인 배당` : '목표 미달 · 배당 없음 · 최소 기여자 −2코인 벌금'}</div>
         </div>`
       : `<div class="soc-vault">
           <div class="sv-row">
-            <span>이번 라운드 공동 목표</span>
+            <span class="sv-title-grp">${societyVaultSVG()}<span>이번 라운드 공동 목표</span></span>
             <b>${goal} 코인 이상</b>
           </div>
           <div class="sv-sub">달성 시 1.5배 균등 배당 · 실패 시 최소 기여자 −2코인 벌금</div>

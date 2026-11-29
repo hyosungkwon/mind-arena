@@ -8,6 +8,7 @@ import { addMatch } from './store.js';
 import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession } from './net.js';
 import { settleOnlinePoints, settleMultiOnlinePoints, loadWallet, formatPoints } from './wallet.js';
 import { loadCurrentSeason, loadMySeason, recordSeasonMatch } from './season.js';
+import { recordGameWin } from './records.js';
 import { toast } from './ui.js';
 
 export function roomOf(ctx) {
@@ -185,6 +186,16 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
           stake: settled.stake,
           capped: settled.capped,
         }),
+        recordGameWin({
+          gameId,
+          pid: hostPid,
+          name: names.A,
+          avatar: m.hostAvatar || (m.seats && m.seats.A && m.seats.A.avatar) || null,
+          win: hostWin,
+          loss: guestWin,
+          draw,
+          score: scoreA,
+        }),
       ]);
     }
     if (guestPid) {
@@ -207,6 +218,16 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
           draw,
           stake: settled.stake,
           capped: settled.capped,
+        }),
+        recordGameWin({
+          gameId,
+          pid: guestPid,
+          name: names.B,
+          avatar: m.guestAvatar || (m.seats && m.seats.B && m.seats.B.avatar) || null,
+          win: guestWin,
+          loss: hostWin,
+          draw,
+          score: scoreB,
         }),
       ]);
     }
@@ -278,6 +299,16 @@ export async function finishMultiOnlineMatch({ room, gameId, winner, participant
       await Promise.all([
         recordLeaderboard({ pid: p.pid, name: p.name, win, loss, draw, points: bal, delta }),
         recordSeasonMatch({ seasonId, pid: p.pid, name: p.name, win, loss, draw, stake: win ? Math.max(delta, settled.stake) : settled.stake }),
+        recordGameWin({
+          gameId,
+          pid: p.pid,
+          name: p.name,
+          avatar: (m.seats && m.seats[p.seat] && m.seats[p.seat].avatar) || null,
+          win,
+          loss,
+          draw,
+          score: win ? 1 : 0,
+        }),
       ]);
     }));
   } catch (e) { console.warn('[netplay] multi rank', e); }

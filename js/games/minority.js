@@ -12,6 +12,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { waxSealSVG } from '../core/art.js';
 import { SEAT_ORDER, settingsOf, publishState, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
@@ -595,11 +596,13 @@ export function mountMinority(root, params, ctx) {
 
     const voteButtons = canVote
       ? `<div class="mn-vote-row">
-          <button class="mn-vote-btn yes" data-vote="Y" type="button">
+          <button class="mn-vote-btn yes has-art" data-vote="Y" type="button">
+            ${waxSealSVG()}
             <b>YES</b>
             <span>소수는 YES다</span>
           </button>
-          <button class="mn-vote-btn no" data-vote="N" type="button">
+          <button class="mn-vote-btn no has-art" data-vote="N" type="button">
+            ${waxSealSVG()}
             <b>NO</b>
             <span>소수는 NO다</span>
           </button>

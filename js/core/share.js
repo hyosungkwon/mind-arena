@@ -11,6 +11,7 @@ import { cachedSeason, cachedMySeason, daysLeftLabel, tierOf } from './season.js
 import { APP_VERSION } from '../data.js';
 import { openModal, toast, esc } from './ui.js';
 import { sfx } from './sfx.js';
+import { myAvatar, AVATAR_BGS } from './avatar.js';
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -78,14 +79,34 @@ export function buildProfileCardCanvas() {
   ctx.fillText(`${tier.ico} ${tier.name}`, W - 131, 62);
   ctx.textAlign = 'left';
 
-  // 플레이어 이름
+  // 커스텀 아바타 배지 + 플레이어 이름
+  const av = myAvatar();
+  const avBg = AVATAR_BGS.find((x) => x.id === av.bg) || AVATAR_BGS[0];
+  const ax = 76;
+  const ay = 122;
+  const ag = ctx.createRadialGradient(ax - 8, ay - 8, 4, ax, ay, 30);
+  ag.addColorStop(0, avBg.a);
+  ag.addColorStop(1, avBg.b);
+  ctx.beginPath();
+  ctx.arc(ax, ay, 29, 0, Math.PI * 2);
+  ctx.fillStyle = ag;
+  ctx.fill();
+  ctx.strokeStyle = avBg.ring;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+  ctx.fillStyle = avBg.ring;
+  ctx.font = '800 22px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(name.slice(0, 1).toUpperCase(), ax, ay + 8);
+  ctx.textAlign = 'left';
+
   ctx.fillStyle = '#f7f8fc';
-  ctx.font = '800 40px system-ui, sans-serif';
-  ctx.fillText(name, 46, 126);
+  ctx.font = '800 38px system-ui, sans-serif';
+  ctx.fillText(name, 120, 122);
 
   ctx.fillStyle = '#a3acc2';
   ctx.font = '600 16px system-ui, sans-serif';
-  ctx.fillText(`두뇌 · 심리전 아케이드  |  14종 완성형 아케이드`, 46, 156);
+  ctx.fillText(`두뇌 · 심리전 아케이드  |  14종 완성형 · 아바타(${avBg.name})`, 120, 152);
 
   // 4개 지표 카드
   const stats = [

@@ -104,3 +104,44 @@ export function renderMemoryCrest(idx) {
   const c = MEMORY_CRESTS[idx % MEMORY_CRESTS.length];
   return `<svg class="mm-crest-svg" viewBox="0 0 56 56" style="color:${c.col}" aria-hidden="true">${c.svg}</svg>`;
 }
+
+/** 십이장기 기물 뒷면 은은한 전통 문양 워터마크 */
+export function twelveCrest(type) {
+  if (type === 'K') {
+    return '<svg class="tj-wm" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 34l4-16 6 7 4-10 4 10 6-7 4 16z" fill="currentColor" opacity=".16"/></svg>';
+  }
+  if (type === 'R') {
+    return '<svg class="tj-wm" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6v36M6 24h36" stroke="currentColor" stroke-width="4" opacity=".13"/></svg>';
+  }
+  if (type === 'B') {
+    return '<svg class="tj-wm" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 10l28 28M38 10L10 38" stroke="currentColor" stroke-width="4" opacity=".13"/></svg>';
+  }
+  if (type === 'G') {
+    return '<svg class="tj-wm" viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,6 40,20 34,40 14,40 8,20" fill="currentColor" opacity=".14"/></svg>';
+  }
+  return '<svg class="tj-wm" viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,10 36,36 12,36" fill="currentColor" opacity=".12"/></svg>';
+}
+
+/** 콰트로 보석 커팅 4종 엠블럼 돌 */
+export function quattroGem(seat) {
+  if (seat === 'A') {
+    return '<svg class="qt-gem" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="18" r="4.5" fill="currentColor"/><path d="M18 4v4M18 28v4M4 18h4M28 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  }
+  if (seat === 'B') {
+    return '<svg class="qt-gem" viewBox="0 0 36 36" aria-hidden="true"><polygon points="18,6 30,27 6,27" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><polygon points="18,13 23,23 13,23" fill="currentColor"/></svg>';
+  }
+  if (seat === 'C') {
+    return '<svg class="qt-gem" viewBox="0 0 36 36" aria-hidden="true"><rect x="8" y="8" width="20" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="13.5" y="13.5" width="9" height="9" rx="2" fill="currentColor"/></svg>';
+  }
+  return '<svg class="qt-gem" viewBox="0 0 36 36" aria-hidden="true"><polygon points="18,5 31,18 18,31 5,18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><polygon points="18,12 24,18 18,24 12,18" fill="currentColor"/></svg>';
+}
+
+/** 마이너리티 게임 봉랍 인장 워터마크 */
+export function waxSealSVG() {
+  return '<svg class="mn-seal" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3" opacity=".32"/><circle cx="32" cy="32" r="16" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".28"/><path d="M22 37V25l10 8 10-8v12" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".28" stroke-linejoin="round"/></svg>';
+}
+
+/** 게임 오브 소사이어티 황금 금고 문양 */
+export function societyVaultSVG() {
+  return '<svg class="soc-vault-ico" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="6" width="32" height="28" rx="6" fill="rgba(217,182,95,0.14)" stroke="#d9b65f" stroke-width="2"/><circle cx="20" cy="20" r="7.5" fill="none" stroke="#f6e1a4" stroke-width="2"/><path d="M20 12.5v15M12.5 20h15" stroke="#d9b65f" stroke-width="1.6"/><circle cx="20" cy="20" r="2.5" fill="#f6e1a4"/></svg>';
+}

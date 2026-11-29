@@ -2740,3 +2740,42 @@ body.is-game .screen { padding-top: 10px; }
   border-radius: 6px;
   border: 1px solid rgba(217, 182, 95, .32);
 }
+
+/* ==========================================================================
+   v2.7.0 — 나머지 9종 오리지널 문양 그래픽 마감
+   ========================================================================== */
+.tj-wm {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+  pointer-events: none;
+}
+.tj-piece.has-art .tj-hanja,
+.tj-piece.has-art .tj-ko { position: relative; z-index: 2; }
+
+.qt-gem {
+  width: 78%;
+  height: 78%;
+  display: block;
+}
+.mn-seal {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 72px;
+  height: 72px;
+  pointer-events: none;
+}
+.mn-vote-btn.has-art b,
+.mn-vote-btn.has-art span { position: relative; z-index: 2; }
+
+.sv-title-grp { display: inline-flex; align-items: center; gap: 7px; }
+.soc-vault-ico { width: 24px; height: 24px; flex: none; }
+
+.mr-cell.is-filled .mr-svg {
+  filter: drop-shadow(0 0 6px rgba(99, 230, 255, .45));
+}
+.mr-cell.is-station .mr-svg {
+  filter: drop-shadow(0 0 8px rgba(246, 225, 164, .65));
+}

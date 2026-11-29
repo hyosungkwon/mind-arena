@@ -11,6 +11,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { submitGameRecord, formatRecordValue } from '../core/records.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
@@ -489,6 +490,18 @@ export function mountGyeolHap(root, params, ctx) {
           wrong: S.wrongCount,
         },
       });
+      if (S.score.A > 0) {
+        const bucket = S.soloSec <= 60 ? 'solo_60' : (S.soloSec >= 120 ? 'solo_120' : 'solo_90');
+        submitGameRecord({
+          gameId: 'gyeolhap',
+          bucket,
+          value: S.score.A,
+          sub: `합 ${S.solvedCount} · 결 ${S.gyeolCount}`,
+          tieVal: Math.max(0, 100 - S.wrongCount),
+        }).then((r) => {
+          if (r && r.isNewBest) toast(`🏆 결! 합! 신기록! (${formatRecordValue('gyeolhap', S.score.A)})`, 2600);
+        }).catch(() => {});
+      }
     } else {
       const w = S.score.A > S.score.B ? 'A' : S.score.B > S.score.A ? 'B' : 'draw';
       S.finalWinner = w;

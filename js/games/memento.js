@@ -9,6 +9,7 @@ import { esc, toast, showCurtain, icons } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { submitGameRecord, formatRecordValue } from '../core/records.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
@@ -327,6 +328,18 @@ export function mountMemento(root, params, ctx) {
       names: S.subMode === 'solo' ? { A: S.names.A, B: '목표 점수' } : S.names,
       meta: { solo: S.subMode === 'solo', rounds: S.rounds, gridSize: S.gridSize, perfects: S.perfectsA },
     });
+    if ((S.subMode === 'solo' || S.subMode === 'ai') && S.scoreA > 0) {
+      const bucket = S.gridSize >= 5 ? 'grid_5' : 'grid_4';
+      submitGameRecord({
+        gameId: 'memento',
+        bucket,
+        value: S.scoreA,
+        tieVal: S.perfectsA,
+        sub: `완벽 ${S.perfectsA}/${S.rounds}회`,
+      }).then((r) => {
+        if (r && r.isNewBest) toast(`🏆 메멘토 신기록! (${formatRecordValue('memento', S.scoreA)})`, 2600);
+      }).catch(() => {});
+    }
   }
 
   /* ---------- 렌더링 ---------- */

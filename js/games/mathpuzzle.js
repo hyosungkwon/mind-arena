@@ -10,6 +10,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { submitGameRecord, formatRecordValue } from '../core/records.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
@@ -242,6 +243,7 @@ export function mountMathPuzzle(root, params, ctx) {
     closeSetupSheet();
     if (!online) setMatchPrefs('mathpuzzle', { timer: S.timerSec, tiles: S.numCount, rounds: S.roundsTotal });
     if (S.mode === 'ai') setPref('lastPersona', S.persona);
+    S.startedAt = Date.now();
     const st = loadState();
     const rm = (room && room.meta) || {};
     S.names = online
@@ -413,6 +415,19 @@ export function mountMathPuzzle(root, params, ctx) {
         names: { A: nameOf('A'), B: `목표 ${need}문제` },
         meta: { personaName: '목표', solo: true, rounds: S.roundsTotal, tiles: S.numCount },
       });
+      if (S.score.A > 0) {
+        const elapsedSec = Math.max(1, Math.round((Date.now() - (S.startedAt || Date.now())) / 1000));
+        const bucket = S.numCount <= 4 ? 'tiles_4' : (S.numCount >= 6 ? 'tiles_6' : 'tiles_5');
+        submitGameRecord({
+          gameId: 'mathpuzzle',
+          bucket,
+          value: S.score.A,
+          tieVal: Math.max(0, 10000 - elapsedSec),
+          sub: `${S.roundsTotal}R · ${elapsedSec}초`,
+        }).then((r) => {
+          if (r && r.isNewBest) toast(`🏆 산수 퍼즐 신기록! (${formatRecordValue('mathpuzzle', S.score.A)})`, 2600);
+        }).catch(() => {});
+      }
     } else {
       const w = S.score.A > S.score.B ? 'A' : S.score.B > S.score.A ? 'B' : 'draw';
       S.finalWinner = w;

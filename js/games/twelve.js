@@ -10,6 +10,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { twelveCrest } from '../core/art.js';
 import { settingsOf, publishState, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
 
@@ -937,7 +938,8 @@ export function mountTwelve(root, params, ctx) {
     const isMine = cell.o === viewer;
     const isKing = cell.t === 'K';
     const isPromo = cell.t === 'H';
-    return `<span class="tj-piece ${isMine ? 'is-mine' : 'is-opp'} ${isKing ? 'is-king' : ''} ${isPromo ? 'is-promo' : ''}">
+    return `<span class="tj-piece has-art ${isMine ? 'is-mine' : 'is-opp'} ${isKing ? 'is-king' : ''} ${isPromo ? 'is-promo' : ''}">
+      ${twelveCrest(cell.t)}
       ${pieceDotsHTML(cell.t, isMine)}
       <span class="tj-hanja">${info.hanja}</span>
       <span class="tj-ko">${info.ko}</span>

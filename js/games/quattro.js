@@ -11,6 +11,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
+import { quattroGem } from '../core/art.js';
 import { SEAT_ORDER, settingsOf, publishState, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
@@ -653,7 +654,7 @@ export function mountQuattro(root, params, ctx) {
             data-r="${r}" data-c="${c}"
             ${clickable ? '' : 'disabled'}
             aria-label="${r + 1}행 ${c + 1}열${v ? ` ${meta.label}` : ''}">
-            ${v ? `<span class="qt-stone ${meta.cls}">${meta.sym}</span>` : (dropTarget ? '<span class="qt-ghost"></span>' : '')}
+            ${v ? `<span class="qt-stone ${meta.cls}">${quattroGem(v)}</span>` : (dropTarget ? '<span class="qt-ghost"></span>' : '')}
           </button>`);
       }
     }
