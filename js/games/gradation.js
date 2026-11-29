@@ -973,7 +973,7 @@ export function mountGradation(root, params, ctx) {
         : r.winner === v ? '<b>라운드 승리</b> — 1점' : '<b>라운드 패배</b> — 상대가 1점';
       return `<div class="hint ${r.winner === 'D' ? '' : r.winner === v ? 'win' : 'lose'}">
         <span class="h-ico">${r.winner === 'D' ? '—' : r.winner === v ? '▲' : '▼'}</span>
-        <span>${res}<br><span style="color:var(--ink-mute);font-size:12.5px">선 ${esc(nameOf(r.leader))} ${r.lv} · 상대 ${r.fv}</span></span>
+        <span>${res}<br><span style="color:var(--ink-mute);font-size:12.5px">선 ${r.lv} · 후 ${r.fv}</span></span>
       </div>`;
     }
     if (S.phase === 'follow') {

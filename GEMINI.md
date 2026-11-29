@@ -8,7 +8,7 @@
 ## 0. 시작하기 전에 — 이 순서로 읽기
 
 ```
-README.md      → 지금 되는 것 (게임 16종 · 온라인 · 경제/시즌 · 아바타 · 실행 방법)
+README.md      → 지금 되는 것 (게임 20종 · 온라인 · 경제/시즌 · 아바타 · 실행 방법)
 ROADMAP.md     → 왜/어디로 가는가 (방향 · 구현/미구현 총괄 · Phase 9~12 · **§11 아바타 사양**)
 AGENTS.md      → 어떻게 작업하는가 (버전 · 검증 · 커밋 · 아키텍처 · 금지 사항)
 ```
@@ -27,8 +27,8 @@ AGENTS.md      → 어떻게 작업하는가 (버전 · 검증 · 커밋 · 아�
 빌드 없는 정적 웹앱(HTML + CSS + ES Modules), GitHub Pages 배포, Firebase RTDB 기반 실시간 온라인 방.
 
 - 라이브: https://hyosungkwon.github.io/mind-arena/
-- 현재 버전: **v3.4.1** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
-- 게임: **16종 전부 플레이 가능**(AI · 돌려쓰기 · 온라인 2~6인)
+- 현재 버전: **v4.1.3** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
+- 게임: **20종 전부 플레이 가능**(AI · 돌려쓰기 · 온라인 2~6인) — 1:1 4종(흑과 백 II · 시크릿 넘버 · 인디언 홀덤 · 그라데이션) 추가
 - 경제: 포인트 `P`(판돈·랭킹) · 코인 `C`(의상) · 젬 `💎`(시즌 보상) — 3재화 분리
 - 성장: 4주 시즌 · 12단계 시즌 패스 · 일일 미션 3종 · 7일 출석 · 칭호 11종
 - 아바타: 2.5D 초상 뱃지 + SVG 오버레이 → **§11 사양의 레이어 캐릭터로 전면 개편 예정**
@@ -85,7 +85,7 @@ css/game.css        게임 셸·보드·결과 화면
 css/stats.css       전적·랭킹
 css/online.css      온라인 허브·대기실·관전
 js/main.js          라우터: #/lobby, #/stats, #/online, #/room, #/game/<id>?mode=ai|local|online
-js/data.js          GAMES 카탈로그(16종) + 규칙서 + PERSONAS + APP_VERSION
+js/data.js          GAMES 카탈로그(20종) + 규칙서 + PERSONAS + APP_VERSION
 js/core/store.js    localStorage('mind_arena_v1')  ← 아바타 마이그레이션 위치(§11.8)
 js/core/stats.js    전적 집계
 js/core/ui.js       toast / modal / confirmSheet / curtain / icons
@@ -107,7 +107,7 @@ js/core/share.js    전적·시즌 공유 카드(PNG)
 js/views/lobby.js   renderLobby / 규칙서
 js/views/stats.js   renderStats (+ 온라인 랭킹)
 js/views/online.js  온라인 허브·대기실·관전
-js/games/*.js       16종 게임 모듈 mountXxx(root, params, ctx) → { destroy }
+js/games/*.js       20종 게임 모듈 mountXxx(root, params, ctx) → { destroy }
 dev/preview.html    390×844 미리보기 (?h=해시)
 dev/firebase-rules.backup.json  보안 규칙 백업
 ```

@@ -3,7 +3,7 @@
    전략: network-first (항상 최신) → 오프라인일 때만 캐시 폴백
    ========================================================================== */
 
-const VERSION = 'mind-arena-v4.1.3';
+const VERSION = 'mind-arena-v4.1.4';
 
 const CORE = [
   './',

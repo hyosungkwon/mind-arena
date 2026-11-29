@@ -74,7 +74,7 @@ git push origin main
 |---|---|
 | `index.html` | 앱 셸(상단바 · `#screen` · 하단 탭 · `#layer` · 토스트) |
 | `js/main.js` | 부트스트랩, 해시 라우터(`#/lobby`, `#/stats`, `#/online`, `#/game/:id?mode=`), 설정 모달 |
-| `js/data.js` | 게임 카탈로그(**16종**) · 규칙서 HTML · `APP_VERSION` · `PERSONAS` · 인원 필터 |
+| `js/data.js` | 게임 카탈로그(**20종**) · 규칙서 HTML · `APP_VERSION` · `PERSONAS` · 인원 필터 |
 | `js/core/store.js` | localStorage 상태(전적·이름·설정). 키: `mind_arena_v1` |
 | `js/core/stats.js` | history 기반 파생 집계(승률·연승·모드/게임별) |
 | `js/core/ui.js` | 토스트(토스트별 타이머) · 모달 · 확인 시트 · **커튼** · 공용 아이콘 |
@@ -86,7 +86,7 @@ git push origin main
 | `js/core/net.js` | Firebase 연결 · 6자리 방 코드 · 세션 · 하트비트 · 마스킹 스냅샷 · 액션 · 온라인 랭킹 |
 | `js/core/netplay.js` | 온라인 대전 공용(호스트/게스트 기록·연결 상태·결과 처리) |
 | `js/views/*` | 화면 단위 렌더러 (`renderXxx(root, params, ctx) → { destroy }`) — `lobby`, `stats`, `online` |
-| `js/games/*` | 게임 모듈 (`mountXxx(root, params, ctx) → { destroy }`) — **16종**: `blackwhite`, `indianpoker`, `twosidepoker`, `gyeolhap`, `samepicture`, `mathpuzzle`, `twelve`, `betrps`, `monorail`, `quattro`, `yut`, `minority`, `society`, `memento`, `wallgo`, `minusauction` |
+| `js/games/*` | 게임 모듈 (`mountXxx(root, params, ctx) → { destroy }`) — **20종**: `blackwhite`, `blackwhite2`, `secretnumber`, `indianpoker`, `indianholdem`, `twosidepoker`, `gyeolhap`, `samepicture`, `mathpuzzle`, `twelve`, `betrps`, `monorail`, `quattro`, `yut`, `minority`, `society`, `memento`, `wallgo`, `minusauction`, `gradation` |
 
 ### 규칙
 - **빌드 없음**: `import` 경로는 항상 상대 경로 + `.js` 확장자까지 쓴다. 번들러·npm 의존성 금지.
@@ -101,7 +101,7 @@ git push origin main
 - **한 기기 돌려쓰기**에서는 반드시 `showCurtain({ name, tag, text })`로 화면을 넘긴다. 상대 패·카드가 새면 안 된다.
 - **온라인은 호스트 권한 구조**: 호스트(A)가 게임 상태를 갖고, 게스트(B)에게는 **자기 화면용 마스킹 스냅샷만** `stateB`로 게시한다. 상대 타일 숫자·상대 카드·남은 덱은 **DB에도 기록하지 않는다**. 게스트 액션은 `acts`로 호스트에 전달한다.
 - **새 게임 추가**: `data.js`의 `GAMES`에 항목 추가(+ `rules` HTML) → `js/games/<id>.js` 작성 → `main.js` 라우터에 `mount` 등록 → `sw.js`의 `CORE`에 파일 추가 → **`ROADMAP.md` §7 표 상태 갱신**.
-  - 현재 카탈로그 16종은 전부 `playable: true`. 새 게임은 `playable: false`로 먼저 넣고 검증 후 연다.
+  - 현재 카탈로그 20종은 전부 `playable: true`. 새 게임은 `playable: false`로 먼저 넣고 검증 후 연다.
 - **아바타 파츠 추가**: `js/core/avatar2-parts.js` 매니페스트 + `assets/avatar2/{slot}/` + `sw.js` `CORE` + `ROADMAP.md` §11.5 파츠 수 갱신. 에셋 규격(512×768·동일 포즈·투명 WebP)을 벗어나면 합성에서 어긋난다.
 
 ### 3.5 온라인 기술 상세 (v1.4.0 → v3.4.1)
