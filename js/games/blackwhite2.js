@@ -322,7 +322,7 @@ export function mountBlackWhite2(root, params, ctx) {
     const col = COLOR_KO[colorOfBid(leaderBid)];
     const [lo, hi] = readBidRange(S.lampBefore[S.leader], S.remaining[S.leader], colorOfBid(leaderBid));
     const lampTxt = lampCount(S.lampBefore[S.leader]) === lampCount(S.remaining[S.leader])
-      ? '표시등 변화 없음'
+      ? '변화 없음'
       : `${lampCount(S.lampBefore[S.leader])}칸 → ${lampCount(S.remaining[S.leader])}칸`;
     await showCurtain({
       name: nameOf(f),
