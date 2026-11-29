@@ -12,6 +12,7 @@ import { sfx } from './sfx.js';
 import { todayKST, grantCoins, cachedWallet, loadWallet, formatCoins } from './wallet.js';
 import { cachedMySeason } from './season.js';
 import { ownedWardrobe } from './avatar.js';
+import { addPassXp, passProgress } from './seasonpass.js';
 
 export const CHECKIN_REWARDS = [20, 25, 30, 35, 40, 50, 100];
 
@@ -20,9 +21,12 @@ export const TITLES = [
   { id: 'strategist', name: '흑과 백 전략가', ico: '♟', kind: 'game', games: ['blackwhite'], target: 3, label: '흑과 백 3승' },
   { id: 'highroller', name: '하이롤러', ico: '🃏', kind: 'game', games: ['indianpoker', 'twosidepoker'], target: 3, label: '포커류 합산 3승' },
   { id: 'memory_ace', name: '기억의 달인', ico: '🧠', kind: 'game', games: ['samepicture', 'memento'], target: 2, label: '같은 그림 찾기/메멘토 2승' },
+  { id: 'wall_architect', name: '벽바둑 건축가', ico: '🧱', kind: 'game', games: ['wallgo'], target: 2, label: '벽바둑 2승 달성' },
+  { id: 'auction_master', name: '경매 승부사', ico: '🏷', kind: 'game', games: ['minusauction'], target: 2, label: '마이너스 경매 2승 달성' },
   { id: 'streak_king', name: '파죽지세', ico: '🔥', kind: 'streak', target: 3, label: '최고 3연승 달성' },
   { id: 'social_star', name: '온라인 승부사', ico: '🌐', kind: 'online_wins', target: 1, label: '온라인 대전 1승' },
   { id: 'collector', name: '2.5D 컬렉터', ico: '🎨', kind: 'wardrobe', target: 1, label: '상점 아바타/의상 1개 이상 구매' },
+  { id: 'pass_master', name: '시즌 패스 완주자', ico: '🎫', kind: 'pass_lv', target: 12, label: '시즌 패스 Lv 12 완주' },
   { id: 's1_gold', name: '시즌 1 골드', ico: '🥇', kind: 'season', target: 180, label: '시즌 피크 180P 달성' },
   { id: 's1_dia', name: '시즌 1 다이아', ico: '💎', kind: 'season', target: 600, label: '시즌 피크 600P 달성' },
   { id: 's1_gm', name: '그랜드마스터', ico: '👑', kind: 'season', target: 1000, label: '시즌 피크 1,000P 달성' },
@@ -91,6 +95,7 @@ export async function claimDailyCheckIn() {
     checkInDay: todayKST(),
     checkInStreak: st.streak + 1,
   });
+  addPassXp(40);
   return { ok: true, reward, wallet: res.wallet, dayNum: st.nextIdx + 1 };
 }
 
@@ -161,6 +166,7 @@ export async function claimDailyMission(id) {
   const prev = box.claimedDay === today ? box.claimedIds.slice() : [];
   if (!prev.includes(id)) prev.push(id);
   saveMissionBox({ claimedDay: today, claimedIds: prev });
+  addPassXp(40);
   return { ok: true, reward: m.reward, wallet: res.wallet, mission: m };
 }
 
@@ -190,6 +196,8 @@ export function evaluateTitle(t) {
   } else if (t.kind === 'season') {
     const ms = cachedMySeason();
     cur = Math.max(Number(ms.peak) || 0, Number(ms.points) || 0);
+  } else if (t.kind === 'pass_lv') {
+    cur = passProgress().level || 0;
   }
   return {
     unlocked: cur >= target,

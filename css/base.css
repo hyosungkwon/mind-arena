@@ -1042,6 +1042,109 @@ svg { display: block; }
 .ti-main i { display: block; font-style: normal; font-size: 11px; color: var(--ink-mute); margin-top: 2px; }
 .ti-tag { font-size: 11px; font-weight: 800; color: var(--gold-hi); flex: none; }
 
+/* ==========================================================================
+   v3.4.0 — 시즌 패스 12단계 모달 UI
+   ========================================================================== */
+.sp-hub { display: flex; flex-direction: column; gap: 10px; }
+.sp-hero {
+  padding: 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(180, 155, 255, .36);
+  background: linear-gradient(160deg, rgba(180, 155, 255, .14), rgba(255, 255, 255, .02));
+}
+.sp-lv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sp-lv-badge { font-family: var(--font-display); font-size: 22px; color: var(--gold-hi); }
+.sp-lv-badge small { font-family: var(--font-num); font-size: 12px; color: var(--ink-mute); }
+.sp-xp-txt { font-family: var(--font-num); font-size: 12px; font-weight: 700; color: var(--ink-dim); }
+.sp-bar {
+  margin-top: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  overflow: hidden;
+}
+.sp-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--violet), var(--cyan), var(--gold-hi));
+}
+.sp-sub { margin: 7px 0 0; font-size: 11px; color: var(--ink-mute); }
+
+.sp-prem-notice {
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px dashed rgba(217, 182, 95, .4);
+  background: rgba(217, 182, 95, .08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-prem-notice b { font-size: 12px; color: var(--gold-hi); }
+.sp-prem-notice span { font-size: 11px; color: var(--ink-dim); line-height: 1.45; }
+
+.sp-head-cols {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  padding: 0 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink-mute);
+  text-transform: uppercase;
+}
+.sp-list { display: flex; flex-direction: column; gap: 6px; }
+.sp-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  align-items: stretch;
+  padding: 6px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .025);
+}
+.sp-row.is-open { border-color: rgba(180, 155, 255, .45); background: rgba(180, 155, 255, .08); }
+.sp-row.is-done { opacity: .8; }
+.sp-t-num {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, .28);
+  padding: 4px 2px;
+}
+.sp-t-num b { font-family: var(--font-num); font-size: 12px; color: var(--gold-hi); }
+.sp-t-num small { font-family: var(--font-num); font-size: 9.5px; color: var(--ink-faint); }
+.sp-cell-free,
+.sp-cell-prem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .24);
+  font-size: 11.5px;
+  font-weight: 700;
+  min-width: 0;
+}
+.sp-cell-free span { color: var(--ink); }
+.sp-cell-prem { opacity: .72; border-style: dashed; border-color: rgba(217, 182, 95, .28); }
+.sp-cell-prem span { color: var(--gold-hi); font-size: 11px; }
+.sp-cell-prem i { font-style: normal; font-size: 9.5px; color: var(--ink-mute); }
+.sp-ok { font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--green); }
+.sp-lock { font-style: normal; font-size: 11px; opacity: .65; }
+.sp-claim-btn { padding: 3px 10px !important; min-height: 24px !important; font-size: 11px !important; }
+
 /* 대기실 아바타 행 */
 .rp-row { display: flex; align-items: center; gap: 8px; padding-left: 10px; min-width: 0; }
 .rp-info { display: flex; flex-direction: column; min-width: 0; }

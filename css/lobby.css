@@ -900,3 +900,90 @@
   font-size: 11.5px;
   font-weight: 800;
 }
+
+/* ==========================================================================
+   v3.4.0 — 시즌 패스 미니 스트립 · 로비 검색 & 장르 필터
+   ========================================================================== */
+.pass-strip {
+  margin-top: 10px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(180, 155, 255, .38);
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(180, 155, 255, .2), transparent 65%),
+    linear-gradient(165deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
+  text-align: left;
+  transition: transform .14s ease;
+}
+.pass-strip:active { transform: scale(.985); }
+.ps-lv {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(180, 155, 255, .22);
+  border: 1px solid rgba(180, 155, 255, .45);
+  color: #e9e0ff;
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  font-weight: 900;
+}
+.ps-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.ps-main b { font-size: 12.5px; color: var(--ink); font-weight: 800; }
+.ps-bar {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  overflow: hidden;
+}
+.ps-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--violet), var(--gold-hi));
+}
+.ps-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--gold-hi);
+}
+
+.lb-search-row { margin-bottom: 8px; }
+.lb-search-in {
+  min-height: 38px;
+  padding: 7px 12px;
+  font-size: 13px;
+  border-radius: 11px;
+}
+.genre-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-top: 7px;
+  padding-bottom: 2px;
+}
+.genre-tabs::-webkit-scrollbar { display: none; }
+.genre-tabs button {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+  color: var(--ink-mute);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.genre-tabs button.is-active {
+  border-color: rgba(99, 230, 255, .52);
+  background: rgba(99, 230, 255, .15);
+  color: #ccf7ff;
+}

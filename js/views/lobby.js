@@ -12,6 +12,9 @@ import { cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason, daysLeft
 import { myAvatar, renderAvatarSVG, openAvatarModal } from '../core/avatar.js';
 import { bwCrest, renderMemoryCrest, rpsEmblem } from '../core/art.js';
 import { myTitle, claimableCount, openMissionsModal } from '../core/missions.js';
+import { passProgress, passClaimableCount, openSeasonPassModal } from '../core/seasonpass.js';
+
+const GENRE_FILTERS = ['전체', '심리', '전략', '베팅', '기억', '퍼즐', '경매'];
 
 export function openRules(gameId, opts = {}) {
   const g = getGame(gameId);
@@ -258,6 +261,8 @@ export function renderLobby(root, params, ctx) {
   const state = loadState();
   const sum = summarize();
   let filter = 'all';
+  let genre = '전체';
+  let query = '';
 
   const total = sum.overall.total;
   const rate = sum.overall.winRate;
@@ -268,6 +273,7 @@ export function renderLobby(root, params, ctx) {
   const pick = todayPick();
   const title0 = myTitle();
   const claim0 = claimableCount();
+  const pass0 = passProgress(season0.id);
   let destroyed = false;
 
   root.innerHTML = `
@@ -305,6 +311,14 @@ export function renderLobby(root, params, ctx) {
           <span class="v" id="lb-sp">${formatPoints(mySeason0.points)}</span>
         </a>
       </div>
+      <button type="button" class="pass-strip" data-act="pass" id="lb-pass-strip">
+        <span class="ps-lv" id="lb-pass-lv">🎫 LV.${pass0.level}</span>
+        <span class="ps-main">
+          <b>${esc(season0.name)} 시즌 패스</b>
+          <span class="ps-bar"><i id="lb-pass-fill" style="width:${pass0.pct}%"></i></span>
+        </span>
+        <span class="ps-go" id="lb-pass-go">${pass0.claimable > 0 ? `<em class="hm-dot">${pass0.claimable}</em> 보상 받기` : '열기 ›'}</span>
+      </button>
     </section>
 
     <a class="online-strip" href="#/online">
@@ -334,11 +348,18 @@ export function renderLobby(root, params, ctx) {
     </section>` : ''}
 
     <div class="filter-wrap">
+      <div class="lb-search-row">
+        <input type="search" class="input lb-search-in" id="lb-search" placeholder="🔍 16종 게임 이름·장르 검색…" autocomplete="off" aria-label="게임 검색">
+      </div>
       <div class="filter-tabs" role="tablist">
         ${FILTERS.map((f) => `
           <button type="button" data-filter="${f.id}" class="${f.id === 'all' ? 'is-active' : ''}" role="tab">
             ${esc(f.label)}<span class="n">${countByFilter(f.id)}</span>
           </button>`).join('')}
+      </div>
+      <div class="genre-tabs" role="tablist" aria-label="장르 필터">
+        ${GENRE_FILTERS.map((g) => `
+          <button type="button" data-genre="${g}" class="${g === '전체' ? 'is-active' : ''}">${esc(g)}</button>`).join('')}
       </div>
     </div>
 
@@ -352,9 +373,20 @@ export function renderLobby(root, params, ctx) {
 
   const listEl = root.querySelector('#lobby-list');
 
+  function matchesFilter(g) {
+    if (filter !== 'all' && playerBucket(g) !== filter) return false;
+    if (genre !== '전체' && !(g.genres || []).some((x) => x.includes(genre))) return false;
+    if (query) {
+      const q = query.toLowerCase();
+      const hay = `${g.name} ${g.sub || ''} ${g.desc || ''} ${(g.genres || []).join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
   function paint() {
-    const playable = GAMES.filter((g) => g.playable && (filter === 'all' || playerBucket(g) === filter));
-    const soon = GAMES.filter((g) => !g.playable && (filter === 'all' || playerBucket(g) === filter));
+    const playable = GAMES.filter((g) => g.playable && matchesFilter(g));
+    const soon = GAMES.filter((g) => !g.playable && matchesFilter(g));
 
     listEl.innerHTML = `
       ${playable.length ? `
@@ -372,7 +404,7 @@ export function renderLobby(root, params, ctx) {
         <div class="soon-list">${soon.map(soonCard).join('')}</div>
       ` : ''}
       ${!playable.length && !soon.length ? `
-        <div class="empty-state"><div class="big">🗂</div>이 인원으로 준비된 게임이 아직 없습니다.</div>
+        <div class="empty-state"><div class="big">🗂</div>조건에 맞는 게임이 없습니다.</div>
       ` : ''}
     `;
   }
@@ -394,11 +426,24 @@ export function renderLobby(root, params, ctx) {
     const t = myTitle();
     const tc = root.querySelector('#lb-title-chip span');
     if (tc) tc.textContent = `${t.ico} ${t.name}`;
+
+    const pr = passProgress();
+    const plv = root.querySelector('#lb-pass-lv');
+    const pfill = root.querySelector('#lb-pass-fill');
+    const pgo = root.querySelector('#lb-pass-go');
+    if (plv) plv.textContent = `🎫 LV.${pr.level}`;
+    if (pfill) pfill.style.width = `${pr.pct}%`;
+    if (pgo) pgo.innerHTML = pr.claimable > 0 ? `<em class="hm-dot">${pr.claimable}</em> 보상 받기` : '열기 ›';
   }
 
   function onClick(e) {
-    const t = e.target.closest('[data-go], [data-rule], [data-soon], [data-filter], [data-act]');
+    const t = e.target.closest('[data-go], [data-rule], [data-soon], [data-filter], [data-genre], [data-act]');
     if (!t) return;
+    if (t.dataset.act === 'pass') {
+      sfx.tap();
+      openSeasonPassModal({ onUpdate: (w) => refreshLobbyHud(w) });
+      return;
+    }
     if (t.dataset.act === 'missions') {
       sfx.tap();
       openMissionsModal({ onUpdate: (w) => refreshLobbyHud(w) });
@@ -423,6 +468,13 @@ export function renderLobby(root, params, ctx) {
       paint();
       return;
     }
+    if (t.dataset.genre) {
+      genre = t.dataset.genre;
+      sfx.tap();
+      root.querySelectorAll('[data-genre]').forEach((b) => b.classList.toggle('is-active', b === t));
+      paint();
+      return;
+    }
     if (t.dataset.go) {
       sfx.tap();
       location.hash = t.dataset.go;
@@ -439,7 +491,13 @@ export function renderLobby(root, params, ctx) {
       toast(`${g ? g.name : ''} — Phase ${g ? g.phase : ''}에서 열립니다`, 1800);
     }
   }
+  const searchEl = root.querySelector('#lb-search');
+  function onSearch() {
+    query = (searchEl && searchEl.value || '').trim();
+    paint();
+  }
   root.addEventListener('click', onClick);
+  if (searchEl) searchEl.addEventListener('input', onSearch);
 
   paint();
   loadWallet().then((w) => {
@@ -462,6 +520,7 @@ export function renderLobby(root, params, ctx) {
     destroy() {
       destroyed = true;
       root.removeEventListener('click', onClick);
+      if (searchEl) searchEl.removeEventListener('input', onSearch);
     },
   };
 }

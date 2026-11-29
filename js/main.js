@@ -14,6 +14,7 @@ import { renderStats } from './views/stats.js';
 import { renderOnline, renderRoom } from './views/online.js';
 import { currentSession, resumeRoom, normalizeCode, closeSession } from './core/net.js';
 import { rewardMatchCoins, formatCoins } from './core/wallet.js';
+import { rewardMatchPassXp } from './core/seasonpass.js';
 import { mountBlackWhite } from './games/blackwhite.js';
 import { mountIndianPoker } from './games/indianpoker.js';
 import { mountTwoSidePoker } from './games/twosidepoker.js';
@@ -325,6 +326,7 @@ function boot() {
   window.addEventListener('hashchange', onHashChange);
   window.addEventListener('ma:match-recorded', (e) => {
     const m = (e && e.detail) || {};
+    rewardMatchPassXp({ winner: m.winner, mode: m.mode });
     rewardMatchCoins({ winner: m.winner, gameId: m.gameId }).then((res) => {
       if (res && res.ok && res.amount > 0) {
         toast(`🪙 ${m.winner === 'A' ? '승리' : '완주'} 보상 +${formatCoins(res.amount)}!`, 1800);
