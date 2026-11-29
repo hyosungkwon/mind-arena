@@ -500,9 +500,16 @@
 }
 .art-mm-t.up {
   background: linear-gradient(165deg, #2c3144, #1a1d28);
-  border-color: rgba(217, 182, 95, .42);
-  font-size: 23px;
-  color: var(--ink);
+  border-color: rgba(217, 182, 95, .62);
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 8px 16px -8px rgba(0, 0, 0, .95);
+}
+.art-mm-t.up .mm-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .art-mp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; }

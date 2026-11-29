@@ -2732,6 +2732,42 @@ body.is-game .screen { padding-top: 10px; }
   margin: 0 auto;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .55));
 }
+.mm-tile.is-25d .mm-front {
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid rgba(217, 182, 95, .52);
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .95), inset 0 0 0 1px rgba(255, 255, 255, .14);
+}
+.mm-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.mm-tile.is-25d.is-matched .mm-front {
+  border-color: rgba(63, 224, 161, .82);
+  box-shadow: 0 0 16px -4px rgba(63, 224, 161, .55);
+}
+.mm-tile.is-25d.is-matched { opacity: .88; }
+.mm-tile.is-25d.is-matched .mm-front::after {
+  content: "✓";
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(10, 26, 20, .86);
+  border: 1px solid rgba(63, 224, 161, .75);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
 .mm-tile.has-art .mm-back .mm-idx {
   position: relative;
   z-index: 2;

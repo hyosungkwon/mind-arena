@@ -11,7 +11,7 @@ import { cachedSeason, cachedMySeason, daysLeftLabel, tierOf } from './season.js
 import { APP_VERSION } from '../data.js';
 import { openModal, toast, esc } from './ui.js';
 import { sfx } from './sfx.js';
-import { myAvatar, AVATAR_BGS } from './avatar.js';
+import { myAvatar, portraitOf, AVATAR_BGS } from './avatar.js';
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -23,7 +23,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function buildProfileCardCanvas() {
+export function buildProfileCardCanvas(avatarImg = null) {
   const state = loadState();
   const sum = summarize();
   const o = sum.overall;
@@ -79,26 +79,36 @@ export function buildProfileCardCanvas() {
   ctx.fillText(`${tier.ico} ${tier.name}`, W - 131, 62);
   ctx.textAlign = 'left';
 
-  // 커스텀 아바타 배지 + 플레이어 이름
+  // 2.5D 커스텀 아바타 배지 + 플레이어 이름
   const av = myAvatar();
+  const por = portraitOf(av);
   const avBg = AVATAR_BGS.find((x) => x.id === av.bg) || AVATAR_BGS[0];
   const ax = 76;
   const ay = 122;
   const ag = ctx.createRadialGradient(ax - 8, ay - 8, 4, ax, ay, 30);
   ag.addColorStop(0, avBg.a);
   ag.addColorStop(1, avBg.b);
+  ctx.save();
   ctx.beginPath();
   ctx.arc(ax, ay, 29, 0, Math.PI * 2);
   ctx.fillStyle = ag;
   ctx.fill();
+  ctx.clip();
+  if (avatarImg && avatarImg.complete && avatarImg.naturalWidth > 0) {
+    ctx.drawImage(avatarImg, ax - 30, ay - 30, 60, 60);
+  } else {
+    ctx.fillStyle = avBg.ring;
+    ctx.font = '800 22px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(name.slice(0, 1).toUpperCase(), ax, ay + 8);
+    ctx.textAlign = 'left';
+  }
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(ax, ay, 29, 0, Math.PI * 2);
   ctx.strokeStyle = avBg.ring;
   ctx.lineWidth = 2.6;
   ctx.stroke();
-  ctx.fillStyle = avBg.ring;
-  ctx.font = '800 22px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(name.slice(0, 1).toUpperCase(), ax, ay + 8);
-  ctx.textAlign = 'left';
 
   ctx.fillStyle = '#f7f8fc';
   ctx.font = '800 38px system-ui, sans-serif';
@@ -106,7 +116,7 @@ export function buildProfileCardCanvas() {
 
   ctx.fillStyle = '#a3acc2';
   ctx.font = '600 16px system-ui, sans-serif';
-  ctx.fillText(`두뇌 · 심리전 아케이드  |  14종 완성형 · 아바타(${avBg.name})`, 120, 152);
+  ctx.fillText(`두뇌 · 심리전 아케이드  |  ${por.name} · 14종 완성형`, 120, 152);
 
   // 4개 지표 카드
   const stats = [
@@ -152,8 +162,18 @@ export function buildProfileCardCanvas() {
   return { canvas, summaryText, name };
 }
 
-export function openShareCardModal() {
-  const { canvas, summaryText } = buildProfileCardCanvas();
+export async function openShareCardModal() {
+  const por = portraitOf(myAvatar());
+  let avatarImg = null;
+  if (por && por.img) {
+    avatarImg = await new Promise((res) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => res(null);
+      img.src = por.img;
+    });
+  }
+  const { canvas, summaryText } = buildProfileCardCanvas(avatarImg);
   const dataUrl = canvas.toDataURL('image/png');
 
   const api = openModal({

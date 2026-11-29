@@ -326,3 +326,46 @@ export async function settleOnlinePoints({ room, gameId, winner, scoreA, scoreB,
     return { stake: 0, requestedStake: rawStake, capped: false, delta: { A: 0, B: 0 }, balA: null, balB: null };
   }
 }
+
+/** 아바타 상점 등 게임 내 비현금 포인트 소비 (잔액 부족 시 거절) */
+export async function spendPoints(amount, reason = 'shop', pid = playerId()) {
+  const cost = Math.max(0, Math.round(Number(amount) || 0));
+  if (cost <= 0) return { ok: true, wallet: cachedWallet() };
+  if (!pid) return { ok: false, reason: 'no_pid', wallet: cachedWallet() };
+
+  // 먼저 최신 잔액을 확인하거나 오프라인이면 로컬 캐시 기준 처리
+  try {
+    const { db, dbApi } = await ensureFirebase();
+    const ref = dbApi.ref(db, `mind_arena/users/${pid}/wallet`);
+    let insufficient = false;
+    const tx = await dbApi.runTransaction(ref, (cur) => {
+      const w = cur && typeof cur === 'object' && cur.balance != null ? cur : defaultWallet();
+      const bal = Math.max(0, Math.round(Number(w.balance) || 0));
+      if (bal < cost) {
+        insufficient = true;
+        return undefined;
+      }
+      return {
+        ...w,
+        balance: bal - cost,
+        spent: (w.spent || 0) + cost,
+        updatedAt: serverNow(),
+      };
+    });
+    const finalW = tx && tx.snapshot && tx.snapshot.val()
+      ? { ...defaultWallet(), ...tx.snapshot.val() }
+      : cachedWallet();
+    if (pid === playerId()) writeCache(finalW);
+    if (insufficient || !(tx && tx.committed)) {
+      return { ok: false, reason: 'insufficient', wallet: finalW };
+    }
+    return { ok: true, wallet: finalW, reason };
+  } catch (e) {
+    console.warn('[wallet] spendPoints offline fallback', e);
+    const cur = cachedWallet();
+    if ((cur.balance || 0) < cost) return { ok: false, reason: 'insufficient', wallet: cur };
+    const next = { ...cur, balance: cur.balance - cost, spent: (cur.spent || 0) + cost, updatedAt: Date.now() };
+    writeCache(next);
+    return { ok: true, wallet: next, reason };
+  }
+}

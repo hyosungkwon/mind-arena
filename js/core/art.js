@@ -86,23 +86,25 @@ export function rpsEmblem(kind) {
   </svg>`;
 }
 
-/** 같은 그림 찾기(Memory Duel) 전용 10종 오리지널 아레나 크레스트 문양 */
+/** 같은 그림 찾기(Memory Duel) 전용 12종 2.5D 오리지널 일러스트 카드 (v2.9.0) */
 export const MEMORY_CRESTS = [
-  { id: 'crown', name: '로열 크라운', col: '#f6e1a4', svg: '<path d="M10 38l4-18 8 8 6-12 6 12 8-8 4 18z" fill="currentColor"/><rect x="11" y="40" width="34" height="4" rx="2" fill="currentColor"/>' },
-  { id: 'fox', name: '여우 문양', col: '#ffae5c', svg: '<path d="M12 14l9 7h14l9-7-3 18-13 13-13-13z" fill="currentColor"/><circle cx="22" cy="28" r="2.2" fill="#10121a"/><circle cx="34" cy="28" r="2.2" fill="#10121a"/>' },
-  { id: 'owl', name: '심야 부엉이', col: '#b49bff', svg: '<path d="M15 15l6 4h14l6-4-1 18c0 6-5 11-12 11s-12-5-12-11z" fill="currentColor"/><circle cx="23" cy="28" r="3.6" fill="#10121a"/><circle cx="33" cy="28" r="3.6" fill="#10121a"/>' },
-  { id: 'diamond', name: '프리즘 다이아', col: '#63e6ff', svg: '<path d="M17 14h22l8 11-19 20-19-20z" fill="currentColor"/><path d="M9 25h38" stroke="#10121a" stroke-width="2" opacity=".55"/>' },
-  { id: 'phoenix', name: '불사조', col: '#ff6b7c', svg: '<path d="M28 10l4 10 13-6-6 12 6 6-13-2-4 15-4-15-13 2 6-6-6-12 13 6z" fill="currentColor"/>' },
-  { id: 'compass', name: '나침반 별', col: '#3fe0a1', svg: '<circle cx="28" cy="28" r="18" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M28 11l4.5 12.5L45 28l-12.5 4.5L28 45l-4.5-12.5L11 28l12.5-4.5z" fill="currentColor"/>' },
-  { id: 'moon', name: '초승달', col: '#ffe29a', svg: '<path d="M35 12a16 16 0 100 32 13 13 0 110-32z" fill="currentColor"/><circle cx="37" cy="23" r="2.5" fill="#fff"/>' },
-  { id: 'key', name: '비밀 열쇠', col: '#7ec8ff', svg: '<circle cx="20" cy="22" r="8" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M26 28l16 16M35 37l4-4M39 41l4-4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>' },
-  { id: 'eye', name: '통찰의 눈', col: '#d4b8ff', svg: '<path d="M8 28s8-11 20-11 20 11 20 11-8 11-20 11S8 28 8 28z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="28" cy="28" r="6" fill="currentColor"/>' },
-  { id: 'hourglass', name: '모래시계', col: '#69f0bc', svg: '<path d="M16 12h24M16 44h24M19 12c0 9 9 11 9 16s-9 7-9 16M37 12c0 9-9 11-9 16s9 7 9 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>' },
+  { id: 'm01', name: '황금 여우', col: '#f6c453', img: './assets/memory/m01.webp' },
+  { id: 'm02', name: '사파이어 올빼미', col: '#63d8ff', img: './assets/memory/m02.webp' },
+  { id: 'm03', name: '루비 드래곤', col: '#ff6373', img: './assets/memory/m03.webp' },
+  { id: 'm04', name: '에메랄드 캣', col: '#3fe0a1', img: './assets/memory/m04.webp' },
+  { id: 'm05', name: '다이아 왕관', col: '#f6e1a4', img: './assets/memory/m05.webp' },
+  { id: 'm06', name: '천체 나침반', col: '#5be2e8', img: './assets/memory/m06.webp' },
+  { id: 'm07', name: '별빛 모래시계', col: '#c59bff', img: './assets/memory/m07.webp' },
+  { id: 'm08', name: '크리스탈 에이스', col: '#60b8ff', img: './assets/memory/m08.webp' },
+  { id: 'm09', name: '불사조 깃털', col: '#ff964f', img: './assets/memory/m09.webp' },
+  { id: 'm10', name: '초승달 문장', col: '#8de4ff', img: './assets/memory/m10.webp' },
+  { id: 'm11', name: '벨벳 가면', col: '#ff7088', img: './assets/memory/m11.webp' },
+  { id: 'm12', name: '황금 열쇠', col: '#f2d06b', img: './assets/memory/m12.webp' },
 ];
 
-export function renderMemoryCrest(idx) {
-  const c = MEMORY_CRESTS[idx % MEMORY_CRESTS.length];
-  return `<svg class="mm-crest-svg" viewBox="0 0 56 56" style="color:${c.col}" aria-hidden="true">${c.svg}</svg>`;
+export function renderMemoryCrest(idx, opts = {}) {
+  const c = MEMORY_CRESTS[Math.abs(Number(idx) || 0) % MEMORY_CRESTS.length];
+  return `<img class="mm-art-img ${opts.cls || ''}" src="${c.img}" alt="${c.name}" loading="eager" decoding="async">`;
 }
 
 /** 십이장기 기물 뒷면 은은한 전통 문양 워터마크 */

@@ -835,12 +835,13 @@ export function mountSamePicture(root, params, ctx) {
     const cols = sizeCfg().cols;
     return `<div class="mm-grid" style="--cols:${cols}">
       ${S.tiles.map((t, i) => {
-        const sIdx = Math.max(0, SYMBOLS.indexOf(t.sym));
-        return `<button class="mm-tile has-art ${t.matched ? 'is-matched' : ''} ${t.flipped || t.matched ? 'is-open' : ''}"
+        const shown = !!(t.flipped || t.matched);
+        const sIdx = SYMBOLS.indexOf(t.sym);
+        return `<button class="mm-tile has-art is-25d ${t.matched ? 'is-matched' : ''} ${shown ? 'is-open' : ''}"
           data-tile="${i}" type="button" aria-label="${i + 1}번 타일"
           ${t.matched ? 'disabled' : ''}>
           <span class="mm-face mm-back">${cardBackOrnament('gold')}<span class="mm-idx">${i + 1}</span></span>
-          <span class="mm-face mm-front"><span class="mm-sym">${renderMemoryCrest(sIdx)}</span></span>
+          <span class="mm-face mm-front">${shown && sIdx >= 0 ? renderMemoryCrest(sIdx) : ''}</span>
         </button>`;
       }).join('')}
     </div>`;
