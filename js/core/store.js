@@ -130,6 +130,7 @@ export function setPref(key, value) {
 /* ---------- 경기 설정(게임별로 기억) ---------- */
 export const MATCH_DEFAULTS = {
   blackwhite: { timer: 30, reveal: false },
+  blackwhite2: { timer: 30 },
   indianpoker: { timer: 30, chips: 20, end: 'rounds' },
   twosidepoker: { timer: 30, chips: 20 },
   gyeolhap: { soloSec: 90, turnSec: 30, boards: 3 },

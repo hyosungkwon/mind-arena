@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction'];
+const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타' };
@@ -37,6 +37,9 @@ export const SETTING_SCHEMA = {
   blackwhite: [
     { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
     { k: 'reveal', label: '상대 숫자 공개', opts: [[false, '끝까지 비공개'], [true, '매 라운드 공개']] },
+  ],
+  blackwhite2: [
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
   ],
   indianpoker: [
     { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },

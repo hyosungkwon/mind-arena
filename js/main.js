@@ -16,6 +16,7 @@ import { currentSession, resumeRoom, normalizeCode, closeSession } from './core/
 import { rewardMatchCoins, formatCoins } from './core/wallet.js';
 import { rewardMatchPassXp } from './core/seasonpass.js';
 import { mountBlackWhite } from './games/blackwhite.js';
+import { mountBlackWhite2 } from './games/blackwhite2.js';
 import { mountIndianPoker } from './games/indianpoker.js';
 import { mountTwoSidePoker } from './games/twosidepoker.js';
 import { mountGyeolHap } from './games/gyeolhap.js';
@@ -113,6 +114,7 @@ function render() {
         document.body.appendChild(sb);
       }
       if (id === 'blackwhite') current = mountBlackWhite(screen, params, gameCtx);
+      else if (id === 'blackwhite2') current = mountBlackWhite2(screen, params, gameCtx);
       else if (id === 'indianpoker') current = mountIndianPoker(screen, params, gameCtx);
       else if (id === 'twosidepoker') current = mountTwoSidePoker(screen, params, gameCtx);
       else if (id === 'gyeolhap') current = mountGyeolHap(screen, params, gameCtx);

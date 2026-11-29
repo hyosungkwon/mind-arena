@@ -3140,3 +3140,107 @@ body.is-game .screen { padding-top: 10px; }
 .ma-rk-name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ma-rk-det { font-family: var(--font-num); font-size: 11.5px; color: var(--ink-mute); }
 .ma-rk-sc { font-family: var(--font-num); color: var(--ink); }
+
+/* ==========================================================================
+   흑과 백 II (BLACK & WHITE: 99) — 99P 분배 · 자릿수 색 · 5간 표시등
+   ========================================================================== */
+.bw2-vs-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 12px;
+}
+.bw2-side {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: linear-gradient(168deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  box-shadow: var(--shadow-1);
+  padding: 12px 12px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.bw2-side.is-leader { border-color: rgba(217, 182, 95, .5); }
+.bw2-side.is-mine { background: linear-gradient(168deg, rgba(217, 182, 95, .09), rgba(255, 255, 255, .015)); }
+.bw2-side-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.bw2-name {
+  font-size: 12px; font-weight: 800; color: var(--ink-dim);
+  display: flex; align-items: center; gap: 5px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+}
+.bw2-lead {
+  font-style: normal; font-size: 9.5px; font-weight: 900; letter-spacing: .04em;
+  padding: 1px 5px; border-radius: 999px;
+  background: var(--gold-soft); color: var(--gold-hi); border: 1px solid rgba(217, 182, 95, .45);
+}
+.bw2-color {
+  flex: 0 0 auto;
+  font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+}
+.bw2-color.black { background: rgba(255, 255, 255, .08); color: #e6e9f2; border: 1px solid rgba(255, 255, 255, .22); }
+.bw2-color.white { background: rgba(246, 225, 164, .16); color: var(--gold-hi); border: 1px solid rgba(217, 182, 95, .45); }
+
+.bw2-bid-num {
+  font-family: var(--font-display);
+  font-size: 38px; line-height: 1.02; text-align: center;
+  letter-spacing: -.02em;
+}
+.bw2-bid-num.black { color: #e6e9f2; }
+.bw2-bid-num.white { color: var(--gold-hi); }
+.bw2-bid-num small { font-family: var(--font); font-size: 12px; color: var(--ink-mute); margin-left: 2px; }
+.bw2-bid-empty { text-align: center; font-size: 26px; color: var(--ink-faint); line-height: 1.4; }
+.bw2-bid-token {
+  margin: 2px auto;
+  width: 62px; height: 62px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 900; line-height: 1.1;
+}
+.bw2-bid-token small { font-size: 9.5px; font-weight: 700; opacity: .72; }
+.bw2-bid-token.black { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .22); color: #e6e9f2; }
+.bw2-bid-token.white { background: rgba(246, 225, 164, .14); border: 1px solid rgba(217, 182, 95, .5); color: var(--gold-hi); }
+
+.bw2-side-bot { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; margin-top: auto; }
+.bw2-lamps { display: flex; flex-direction: column; gap: 3px; }
+.bw2-lamp-row { display: flex; gap: 2px; }
+.bw2-lamp {
+  width: 8px; height: 8px; border-radius: 2px;
+  background: rgba(255, 255, 255, .09);
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+.bw2-lamp.is-on { background: var(--gold); border-color: rgba(246, 225, 164, .7); box-shadow: 0 0 6px rgba(217, 182, 95, .55); }
+.bw2-rem { font-family: var(--font-num); font-size: 10.5px; color: var(--ink-mute); white-space: nowrap; }
+.bw2-rem i { font-style: normal; color: var(--ink-faint); font-size: 9.5px; }
+.bw2-score { font-family: var(--font-display); font-size: 21px; line-height: 1; color: var(--gold-hi); }
+.bw2-score i { font-family: var(--font); font-style: normal; font-size: 10px; color: var(--ink-mute); margin-left: 1px; }
+.bw2-vs { align-self: center; font-size: 10px; font-weight: 900; letter-spacing: .1em; color: var(--ink-faint); }
+
+.bw2-bidbox {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: linear-gradient(168deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+}
+.bw2-bidbox-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--ink-mute); }
+.bw2-bid-val b { font-family: var(--font-display); font-size: 26px; color: var(--gold-hi); }
+.bw2-bid-val i { font-style: normal; font-size: 11px; color: var(--ink-mute); margin-left: 1px; }
+.bw2-range { width: 100%; margin: 10px 0 8px; accent-color: var(--gold); }
+.bw2-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.bw2-preset {
+  flex: 1 1 0; min-width: 42px;
+  padding: 9px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+  color: var(--ink-dim);
+  font-size: 13px; font-weight: 800;
+}
+.bw2-preset.is-active { border-color: rgba(217, 182, 95, .6); background: var(--gold-soft); color: var(--gold-hi); }
+.bw2-bidbox-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.bw2-color-preview { font-size: 12px; color: var(--ink-mute); font-weight: 700; }
+.bw2-wait { text-align: center; padding: 18px 10px; font-size: 13px; color: var(--ink-mute); }
+.bw2-goal { margin-top: 10px; text-align: center; font-size: 11.5px; color: var(--ink-faint); line-height: 1.6; }
+.bw2-mini-color.black { color: #dfe3ee; }
+.bw2-mini-color.white { color: var(--gold-hi); }

@@ -3,7 +3,7 @@
    전략: network-first (항상 최신) → 오프라인일 때만 캐시 폴백
    ========================================================================== */
 
-const VERSION = 'mind-arena-v3.4.1';
+const VERSION = 'mind-arena-v4.1.0';
 
 const CORE = [
   './',
@@ -38,6 +38,7 @@ const CORE = [
   './js/views/stats.js',
   './js/views/online.js',
   './js/games/blackwhite.js',
+  './js/games/blackwhite2.js',
   './js/games/indianpoker.js',
   './js/games/twosidepoker.js',
   './js/games/gyeolhap.js',
