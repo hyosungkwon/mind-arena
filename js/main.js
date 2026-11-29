@@ -12,7 +12,7 @@ import { APP_VERSION } from './data.js';
 import { renderLobby } from './views/lobby.js';
 import { renderStats } from './views/stats.js';
 import { renderOnline, renderRoom } from './views/online.js';
-import { currentSession, resumeRoom, normalizeCode } from './core/net.js';
+import { currentSession, resumeRoom, normalizeCode, closeSession } from './core/net.js';
 import { mountBlackWhite } from './games/blackwhite.js';
 import { mountIndianPoker } from './games/indianpoker.js';
 import { mountTwoSidePoker } from './games/twosidepoker.js';
@@ -41,6 +41,9 @@ function parseHash() {
 }
 
 function teardown() {
+  document.body.classList.remove('is-spectator');
+  const specBar = document.getElementById('ma-spec-bar');
+  if (specBar) specBar.remove();
   if (socialOverlay && typeof socialOverlay.destroy === 'function') {
     try { socialOverlay.destroy(); } catch { /* noop */ }
   }
@@ -87,6 +90,19 @@ function render() {
         }
       }
       const gameCtx = { go, room: currentSession() };
+      const isSpecGame = params.get('mode') === 'online' && !!(gameCtx.room && gameCtx.room.isSpectator);
+      document.body.classList.toggle('is-spectator', isSpecGame);
+      if (isSpecGame) {
+        const sb = document.createElement('div');
+        sb.id = 'ma-spec-bar';
+        sb.className = 'spec-bar';
+        sb.innerHTML = `<span><b>👁 관전 모드</b> · 실시간 중계 시청 중 (${esc(gameCtx.room.code)})</span><button type="button" class="btn btn-ghost btn-sm" id="ma-spec-leave">나가기</button>`;
+        sb.querySelector('#ma-spec-leave').addEventListener('click', () => {
+          sfx.tap();
+          closeSession({ silent: true }).finally(() => go('#/online'));
+        });
+        document.body.appendChild(sb);
+      }
       if (id === 'blackwhite') current = mountBlackWhite(screen, params, gameCtx);
       else if (id === 'indianpoker') current = mountIndianPoker(screen, params, gameCtx);
       else if (id === 'twosidepoker') current = mountTwoSidePoker(screen, params, gameCtx);

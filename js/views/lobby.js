@@ -223,6 +223,15 @@ function soonCard(g) {
   </button>`;
 }
 
+function todayPick() {
+  const kstMs = Date.now() + 9 * 3600 * 1000;
+  const dayIdx = Math.floor(kstMs / 86400000);
+  const d = new Date(kstMs);
+  const dateLabel = `${d.getUTCMonth() + 1}.${String(d.getUTCDate()).padStart(2, '0')}`;
+  const playable = GAMES.filter((g) => g.playable);
+  return { game: playable[dayIdx % playable.length] || GAMES[0], dateLabel };
+}
+
 export function renderLobby(root, params, ctx) {
   const state = loadState();
   const sum = summarize();
@@ -234,6 +243,7 @@ export function renderLobby(root, params, ctx) {
   const season0 = cachedSeason();
   const mySeason0 = cachedMySeason(season0.id);
   const tier0 = tierOf(mySeason0.peak || mySeason0.points);
+  const pick = todayPick();
   let destroyed = false;
 
   root.innerHTML = `
@@ -267,11 +277,28 @@ export function renderLobby(root, params, ctx) {
     <a class="online-strip" href="#/online">
       <span class="os-badge">LIVE</span>
       <span class="os-main">
-        <b>온라인 방 · 포인트 대전</b>
-        <span class="os-sub">친선 0P · 일반 50P · 하이롤러 200P 실시간 매치</span>
+        <b>온라인 방 · 공개 매치 · 관전</b>
+        <span class="os-sub">열린 공개 방 바로 입장 · 친선 0P / 50P / 200P · 실시간 관전</span>
       </span>
       <span class="os-go">입장 ›</span>
     </a>
+
+    ${pick.game ? `<section class="today-pick" aria-label="오늘의 추천 매치">
+      <div class="tp-top">
+        <span class="tp-k">✦ TODAY'S MATCH · ${esc(pick.dateLabel)}</span>
+        <span class="tp-meta">${esc(pick.game.playersLabel)} · ${esc(pick.game.roundLabel)}</span>
+      </div>
+      <div class="tp-body">
+        <div class="tp-info">
+          <div class="tp-name">${esc(pick.game.name)} <small>${esc(pick.game.sub || '')}</small></div>
+          <p class="tp-desc">${esc(pick.game.desc)}</p>
+        </div>
+        <div class="tp-acts">
+          <button class="btn btn-gold btn-sm" data-go="#/game/${pick.game.id}?mode=ai" type="button">AI 대전</button>
+          <button class="btn btn-online btn-sm" data-go="#/online?game=${pick.game.id}" type="button">공개 방</button>
+        </div>
+      </div>
+    </section>` : ''}
 
     <div class="filter-wrap">
       <div class="filter-tabs" role="tablist">

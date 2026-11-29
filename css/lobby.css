@@ -766,3 +766,60 @@
   border-color: #fff6dc;
   box-shadow: 0 0 12px -2px rgba(246, 225, 164, .75);
 }
+
+/* ==========================================================================
+   v2.8.0 — 오늘의 추천 매치 배너
+   ========================================================================== */
+.today-pick {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(99, 230, 255, .32);
+  background:
+    radial-gradient(95% 110% at 100% 0%, rgba(99, 230, 255, .16), transparent 64%),
+    radial-gradient(70% 100% at 0% 100%, rgba(217, 182, 95, .14), transparent 68%),
+    linear-gradient(168deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
+  box-shadow: var(--shadow-1);
+}
+.tp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.tp-k { color: var(--cyan); }
+.tp-meta { color: var(--ink-mute); letter-spacing: .02em; }
+.tp-body {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tp-name {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.tp-name small {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: .06em;
+  margin-left: 6px;
+}
+.tp-desc {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-dim);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.tp-acts {
+  display: flex;
+  gap: 8px;
+}
+.tp-acts .btn { flex: 1; }

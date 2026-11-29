@@ -6,9 +6,9 @@
 
 import {
   SEAT_ORDER,
-  nickname, setNickname, createRoom, joinRoom, resumeRoom, roomExists, normalizeCode,
+  nickname, setNickname, createRoom, joinRoom, joinAsSpectator, resumeRoom, roomExists, normalizeCode,
   currentSession, patchMeta, startGame, backToLobby, closeRoom, settingsOf, inviteLink,
-  fetchLeaderboard, playerId, closeSession,
+  fetchLeaderboard, fetchPublicRooms, playerId, closeSession,
 } from '../core/net.js';
 import {
   STAKES, START_POINTS, MIN_STAKE, REFILL_AMOUNT,
@@ -129,6 +129,7 @@ export function renderOnline(root, params, ctx) {
   let season = cachedSeason();
   let mySeason = cachedMySeason(season.id);
   let rankMode = 'season'; // 'season' | 'all'
+  let isPublicRoom = true;
   let destroyed = false;
 
   function walletHTML(w, s, ms) {
@@ -171,6 +172,14 @@ export function renderOnline(root, params, ctx) {
         <input class="input" id="on-nick" maxlength="10" value="${esc(name)}" placeholder="닉네임 (최대 10자)">
       </div>
 
+      <div class="on-field">
+        <label>방 공개 설정</label>
+        <div class="seg" role="group" aria-label="방 공개 여부">
+          <button type="button" data-pubopt="1" class="is-active gold">🌐 공개 방 (목록 노출)</button>
+          <button type="button" data-pubopt="0">🔒 비공개 코드방</button>
+        </div>
+      </div>
+
       <button class="btn btn-gold btn-block btn-lg" data-act="create" type="button">방 만들기</button>
       ${preGameInfo ? `<p class="on-note">시작할 게임: <b>${esc(preGameInfo.name)}</b> — 방을 만들면 이 게임으로 열립니다.</p>` : ''}
 
@@ -181,7 +190,7 @@ export function renderOnline(root, params, ctx) {
           maxlength="6" placeholder="방 코드 6자리" value="${esc(invite)}" aria-label="방 코드">
         <button class="btn" data-act="join" type="button">입장</button>
       </div>
-      <p class="on-note">초대 링크를 받았다면 링크를 그대로 열면 코드가 채워집니다.</p>
+      <p class="on-note">초대 링크를 받았다면 링크를 그대로 열면 코드가 채워집니다. 진행 중이거나 가득 찬 방은 <b>관전</b>할 수 있습니다.</p>
     </div>
 
     ${invite ? `<div class="on-invite">
@@ -189,6 +198,12 @@ export function renderOnline(root, params, ctx) {
       <b class="oi-code">${esc(invite)}</b>
       <button class="btn btn-gold btn-sm" data-act="join" type="button">이 방으로 입장</button>
     </div>` : ''}
+
+    <div class="section-head">
+      <h2>열린 공개 방</h2>
+      <button type="button" class="pub-refresh-btn" data-act="refresh-pub">↻ 새로고침</button>
+    </div>
+    <div id="on-pub-rooms" class="pub-rooms-box"><div class="rank-empty">열린 방을 찾는 중…</div></div>
 
     <div class="section-head">
       <h2 id="on-rank-title">${esc(season.name)} 랭킹</h2>
@@ -264,13 +279,60 @@ export function renderOnline(root, params, ctx) {
     }
   }
 
+  async function paintPublicRooms() {
+    if (destroyed) return;
+    const host = root.querySelector('#on-pub-rooms');
+    if (!host) return;
+    const list = await fetchPublicRooms(16);
+    if (destroyed) return;
+    if (!list.length) {
+      host.innerHTML = `<div class="rank-empty">지금 열린 공개 방이 없습니다.<br>위에서 <b>공개 방</b>을 만들어 첫 대전을 열어 보세요!</div>`;
+      return;
+    }
+    const me = playerId();
+    host.innerHTML = `<div class="pub-room-list">
+      ${list.map((r) => {
+        const isPlaying = r.status === 'playing';
+        const isFull = (r.onlineCount || 1) >= (r.maxSeats || 2);
+        const isMine = r.hostPid && r.hostPid === me;
+        const canJoin = !isMine && !isPlaying && !isFull;
+        const stakeTxt = r.stake > 0 ? `${formatPoints(r.stake)}` : '친선 0P';
+        const statusBadge = isPlaying
+          ? `<span class="pr-st is-live">진행 중</span>`
+          : (isFull ? `<span class="pr-st is-full">만원</span>` : `<span class="pr-st is-open">대기 중</span>`);
+        const actionBtn = isMine
+          ? `<button type="button" class="btn btn-ghost btn-sm" data-pub-resume="${esc(r.code)}">복귀</button>`
+          : canJoin
+            ? `<button type="button" class="btn btn-gold btn-sm" data-pub-join="${esc(r.code)}">입장</button>`
+            : `<button type="button" class="btn btn-sm pr-spec-btn" data-pub-spec="${esc(r.code)}">👁 관전</button>`;
+        return `<div class="pub-room-row" data-pub-code="${esc(r.code)}">
+          ${renderAvatarSVG(normalizeAvatar(r.hostAvatar), { size: 34, cls: 'pr-av' })}
+          <div class="pr-info">
+            <div class="pr-top">
+              <b>${esc(gameName(r.gameId || 'blackwhite'))}</b>
+              ${statusBadge}
+            </div>
+            <div class="pr-sub">
+              <span>${esc(r.hostName || '호스트')}</span>
+              <span>·</span>
+              <span>${r.onlineCount || 1}/${r.maxSeats || 2}명</span>
+              <span>·</span>
+              <span class="pr-stake">${esc(stakeTxt)}</span>
+            </div>
+          </div>
+          ${actionBtn}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
   async function doCreate() {
     const nm = readName();
     if (!nm) { toast('닉네임을 입력해 주세요'); nickEl.focus(); return; }
     sfx.tap();
     try {
       toast('방을 만드는 중…', 1200);
-      const s = await createRoom({ seat: 'A', gameId: preGame || '' });
+      const s = await createRoom({ seat: 'A', gameId: preGame || '', isPublic: isPublicRoom });
       ctx.go(`#/room/${s.code}`);
     } catch (e) {
       console.warn(e);
@@ -278,20 +340,57 @@ export function renderOnline(root, params, ctx) {
     }
   }
 
-  async function doJoin() {
+  async function doSpectate(targetCode) {
+    readName();
+    const code = normalizeCode(targetCode);
+    if (code.length !== 6) return;
+    sfx.tap();
+    try {
+      const r = await joinAsSpectator(code);
+      if (!r.ok) {
+        toast(r.reason === 'closed' ? '종료된 방입니다' : '방을 찾을 수 없습니다', 2400);
+        return;
+      }
+      if (r.meta && r.meta.status === 'playing' && r.meta.gameId) {
+        ctx.go(`#/game/${r.meta.gameId}?mode=online&room=${code}`);
+      } else {
+        ctx.go(`#/room/${code}`);
+      }
+    } catch (e) {
+      console.warn(e);
+      toast('관전 입장하지 못했습니다', 2400);
+    }
+  }
+
+  async function doJoin(targetCode) {
     const nm = readName();
-    const code = normalizeCode(codeEl.value);
+    const code = normalizeCode(targetCode || codeEl.value);
     if (code.length !== 6) { toast('방 코드 6자리를 입력해 주세요'); codeEl.focus(); return; }
     if (!nm) { toast('닉네임을 입력해 주세요'); nickEl.focus(); return; }
     sfx.tap();
     try {
       const r = await joinRoom(code);
       if (!r.ok) {
+        if (r.canSpectate) {
+          const reasonTxt = r.reason === 'playing' ? '이미 게임이 진행 중인 방입니다.' : '방 정원이 가득 찼습니다.';
+          const api = openModal({
+            kicker: 'SPECTATE',
+            title: '관전 모드로 입장할까요?',
+            body: `<p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.6">${reasonTxt}<br><b>관전 모드</b>로 입장하면 실시간 화면을 지켜보고 채팅·이모티콘으로 응원할 수 있습니다.</p>`,
+            foot: `<button class="btn btn-ghost" data-act="close" type="button">닫기</button>
+                   <button class="btn btn-gold" data-act="spec" type="button">👁 관전 입장</button>`,
+          });
+          api.foot.querySelector('[data-act="close"]').addEventListener('click', () => api.close());
+          api.foot.querySelector('[data-act="spec"]').addEventListener('click', () => {
+            api.close();
+            doSpectate(code);
+          });
+          return;
+        }
         const msg = r.reason === 'not_found' ? '그 코드의 방이 없습니다'
-          : r.reason === 'full' ? '방 정원이 가득 찼습니다'
-            : r.reason === 'closed' ? '종료된 방입니다'
-              : r.reason === 'same_browser' ? '같은 브라우저에서는 게스트로 입장할 수 없습니다. 시크릿 창이나 다른 기기를 써 주세요'
-                : '입장하지 못했습니다';
+          : r.reason === 'closed' ? '종료된 방입니다'
+            : r.reason === 'same_browser' ? '같은 브라우저에서는 게스트로 입장할 수 없습니다. 시크릿 창이나 다른 기기를 써 주세요'
+              : '입장하지 못했습니다';
         toast(msg, 2800);
         return;
       }
@@ -303,6 +402,33 @@ export function renderOnline(root, params, ctx) {
   }
 
   function onClick(e) {
+    const pubOpt = e.target.closest('[data-pubopt]');
+    if (pubOpt) {
+      sfx.tap();
+      isPublicRoom = pubOpt.dataset.pubopt === '1';
+      root.querySelectorAll('[data-pubopt]').forEach((b) => {
+        const on = (b.dataset.pubopt === '1') === isPublicRoom;
+        b.classList.toggle('is-active', on);
+        b.classList.toggle('gold', on);
+      });
+      return;
+    }
+    const pubResume = e.target.closest('[data-pub-resume]');
+    if (pubResume) {
+      sfx.tap();
+      ctx.go(`#/room/${normalizeCode(pubResume.dataset.pubResume)}`);
+      return;
+    }
+    const pubJoin = e.target.closest('[data-pub-join]');
+    if (pubJoin) {
+      doJoin(pubJoin.dataset.pubJoin);
+      return;
+    }
+    const pubSpec = e.target.closest('[data-pub-spec]');
+    if (pubSpec) {
+      doSpectate(pubSpec.dataset.pubSpec);
+      return;
+    }
     const rmBtn = e.target.closest('[data-rmode]');
     if (rmBtn) {
       sfx.tap();
@@ -315,6 +441,7 @@ export function renderOnline(root, params, ctx) {
     if (btn.dataset.act === 'create') doCreate();
     if (btn.dataset.act === 'join') doJoin();
     if (btn.dataset.act === 'refill') doRefill();
+    if (btn.dataset.act === 'refresh-pub') { sfx.tap(); paintPublicRooms(); }
     if (btn.dataset.act === 'share-card') { sfx.tap(); openShareCardModal(); }
   }
   function onCodeInput() {
@@ -323,6 +450,7 @@ export function renderOnline(root, params, ctx) {
   root.addEventListener('click', onClick);
   codeEl.addEventListener('input', onCodeInput);
 
+  paintPublicRooms();
   paintRank();
 
   return {
@@ -412,7 +540,13 @@ export function renderRoom(root, params, ctx) {
 
   function mountRoom() {
     const isHost = session.seat === 'A';
+    const isSpec = !!session.isSpectator;
     const meta0 = session.meta || {};
+    if (isSpec && meta0.status === 'playing' && meta0.gameId) {
+      navigating = true;
+      ctx.go(`#/game/${meta0.gameId}?mode=online&room=${code}`);
+      return;
+    }
     pickedGame = meta0.gameId || pickedGame || 'blackwhite';
     settings = meta0.settings ? mergeSettings(pickedGame, settingsOf(meta0)) : storedSettings(pickedGame);
     stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
@@ -607,7 +741,7 @@ export function renderRoom(root, params, ctx) {
         const rightName = rightHere ? (bInfo.name || '게스트') : (botSlot ? BOT_LABEL.B : (m.guestName || '게스트'));
         const guestReady = !!((bInfo && bInfo.ready) || m.guestReady);
         const hostAv = isHost ? myAvatar() : normalizeAvatar((seatInfo('A') && seatInfo('A').avatar) || m.hostAvatar);
-        const guestAv = !isHost ? myAvatar() : (rightHere ? normalizeAvatar((bInfo && bInfo.avatar) || m.guestAvatar) : avatarForBot('botB'));
+        const guestAv = (!isHost && !isSpec) ? myAvatar() : (rightHere ? normalizeAvatar((bInfo && bInfo.avatar) || m.guestAvatar) : avatarForBot('botB'));
         playersHtml = `<div class="room-players">
           <div class="rp ${isHost ? 'is-me' : ''} ${isHost ? 'is-here' : (seatOnline('A') ? 'is-here' : 'is-away')}">
             <span class="rp-dot"></span>
@@ -619,13 +753,13 @@ export function renderRoom(root, params, ctx) {
               </div>
             </div>
           </div>
-          <div class="rp right ${!isHost ? 'is-me' : ''} ${!isHost ? 'is-here' : (rightHere ? 'is-here' : (botSlot ? 'is-bot' : 'is-away'))}">
+          <div class="rp right ${!isHost && !isSpec ? 'is-me' : ''} ${!isHost && !isSpec ? 'is-here' : (rightHere ? 'is-here' : (botSlot ? 'is-bot' : 'is-away'))}">
             <span class="rp-dot"></span>
             <div class="rp-row" style="padding-left:0;padding-right:10px;flex-direction:row-reverse">
               ${renderAvatarSVG(guestAv, { size: 32, cls: 'rp-av' })}
               <div class="rp-info" style="align-items:flex-end">
-                <span class="rp-name">${esc(rightName)}${!isHost ? '<i>나</i>' : ''}</span>
-                <span class="rp-tag">${isHost ? (rightHere ? (guestReady ? '준비 완료' : '입장함') : (botSlot ? 'AI 봇 자동 참가' : '기다리는 중')) : '게스트'}${rightHere && seatBals.B != null ? ` · <b>${formatPoints(seatBals.B)}</b>` : ''}</span>
+                <span class="rp-name">${esc(rightName)}${!isHost && !isSpec ? '<i>나</i>' : ''}</span>
+                <span class="rp-tag">${(isHost || isSpec) ? (rightHere ? (guestReady ? '준비 완료' : '입장함') : (botSlot ? 'AI 봇 자동 참가' : '기다리는 중')) : '게스트'}${rightHere && seatBals.B != null ? ` · <b>${formatPoints(seatBals.B)}</b>` : ''}</span>
               </div>
             </div>
           </div>
@@ -643,26 +777,30 @@ export function renderRoom(root, params, ctx) {
           ? (allGuestsReady ? '모든 참가자가 준비되었습니다.' : '준비하지 않은 참가자가 있습니다.')
           : '초대 링크를 보내 상대를 기다리세요.';
 
+      const isPub = m.isPublic !== false;
       root.innerHTML = `
         <div class="room-head">
           <button class="ghead-back" data-act="leave" type="button" aria-label="나가기">${icons.back}</button>
           <div class="room-title">
-            <span class="eyebrow">ONLINE ROOM</span>
-            <h1>${esc(gameName(pickedGame))} <small>대기실</small></h1>
+            <span class="eyebrow">${isSpec ? 'SPECTATE ROOM' : 'ONLINE ROOM'}</span>
+            <h1>${esc(gameName(pickedGame))} <small>${isSpec ? '관전 대기' : '대기실'}</small></h1>
           </div>
-          <span class="badge ${onlineCount >= 2 ? 'badge-live' : 'badge-soon'}">${onlineCount}/${maxSeats} 접속</span>
+          <span class="badge ${isSpec ? 'badge-spec' : (onlineCount >= 2 ? 'badge-live' : 'badge-soon')}">${isSpec ? '👁 관전 중' : `${onlineCount}/${maxSeats} 접속`}</span>
         </div>
 
         <div class="room-code-card">
           <div class="rc-top">
             <span class="rc-k">방 코드</span>
             <b class="rc-code" data-code>${esc(code)}</b>
+            ${isHost
+              ? `<button class="rc-pub-toggle ${isPub ? 'is-pub' : ''}" data-act="toggle-public" type="button">${isPub ? '🌐 공개 방' : '🔒 비공개'}</button>`
+              : `<span class="rc-pub-badge">${isPub ? '🌐 공개 방' : '🔒 비공개'}</span>`}
           </div>
           <div class="rc-actions">
             <button class="btn btn-gold btn-sm" data-act="copy" type="button">${copied ? '복사됨 ✓' : '초대 링크 복사'}</button>
             <button class="btn btn-ghost btn-sm" data-act="share" type="button">링크 공유</button>
           </div>
-          <p class="rc-note">6자리 코드를 알려주거나 초대 링크를 보내세요.${maxSeats > 2 ? ` 최대 ${maxSeats}명까지 함께 입장할 수 있습니다.` : ''}</p>
+          <p class="rc-note">6자리 코드를 알려주거나 초대 링크를 보내세요.${isPub ? ' 공개 방으로 설정되어 온라인 허브 목록에 표시됩니다.' : ''}${maxSeats > 2 ? ` 최대 ${maxSeats}명까지 함께 입장할 수 있습니다.` : ''}</p>
         </div>
 
         ${playersHtml}
@@ -712,15 +850,19 @@ export function renderRoom(root, params, ctx) {
               </button>
               <p class="rc-note">${startNote}</p>
             </div>`
-          : `<div class="room-foot">
-              <button class="btn ${ready ? 'btn-ghost' : 'btn-gold'} btn-block btn-lg" data-act="ready" type="button">
-                ${ready ? '준비 취소' : '준비 완료'}
-              </button>
-              <p class="rc-note">호스트가 게임을 시작하면 자동으로 넘어갑니다.</p>
-            </div>`}
+          : isSpec
+            ? `<div class="room-foot">
+                <div class="spec-wait-note">👁 관전 모드로 대기 중입니다.<br>호스트가 게임을 시작하면 실시간 중계 화면으로 자동 이동합니다.</div>
+              </div>`
+            : `<div class="room-foot">
+                <button class="btn ${ready ? 'btn-ghost' : 'btn-gold'} btn-block btn-lg" data-act="ready" type="button">
+                  ${ready ? '준비 취소' : '준비 완료'}
+                </button>
+                <p class="rc-note">호스트가 게임을 시작하면 자동으로 넘어갑니다.</p>
+              </div>`}
 
         <div class="rs-actions" style="margin-top:6px">
-          <button class="btn btn-ghost btn-sm" data-act="leave" type="button">방 나가기</button>
+          <button class="btn btn-ghost btn-sm" data-act="leave" type="button">${isSpec ? '관전 나가기' : '방 나가기'}</button>
         </div>
       `;
     }
@@ -776,6 +918,16 @@ export function renderRoom(root, params, ctx) {
       }
 
       const act = btn.dataset.act;
+      if (act === 'toggle-public') {
+        if (!isHost) return;
+        sfx.tap();
+        const curPub = (session.meta || {}).isPublic !== false;
+        const nextPub = !curPub;
+        await patchMeta({ isPublic: nextPub }).catch(() => {});
+        toast(nextPub ? '공개 방으로 전환했습니다 (목록에 노출)' : '비공개 코드방으로 전환했습니다', 1800);
+        paint();
+        return;
+      }
       if (act === 'copy') {
         sfx.tap();
         const link = inviteLink(code);

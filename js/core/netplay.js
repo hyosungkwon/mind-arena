@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import { addMatch } from './store.js';
-import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession } from './net.js';
+import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession, closeSession } from './net.js';
 import { settleOnlinePoints, settleMultiOnlinePoints, loadWallet, formatPoints } from './wallet.js';
 import { loadCurrentSeason, loadMySeason, recordSeasonMatch } from './season.js';
 import { recordGameWin } from './records.js';
@@ -24,8 +24,13 @@ export function renderConnecting(root, label = '실시간 대전 연결 중', su
   </div></div>`;
 }
 
-/** 게임 화면에서 대기실로 돌아간다(방은 유지, 이전 게임 스냅샷 정리) */
+/** 게임 화면에서 대기실로 돌아간다(방은 유지, 이전 게임 스냅샷 정리 · 관전자는 세션 종료) */
 export function backToRoom(ctx, room) {
+  if (room && room.isSpectator) {
+    closeSession({ silent: true }).catch(() => {});
+    ctx.go('#/online');
+    return;
+  }
   const code = room && room.code;
   if (room) backToLobby().catch(() => {});
   ctx.go(code ? `#/room/${code}` : '#/online');
@@ -69,11 +74,12 @@ const recorded = new WeakSet();
 
 /** 게스트: 결과 스냅샷을 처음 받았을 때 이 기기에 전적을 남긴다 (내 좌석 B → 로컬 기준 A로 정규화) */
 export function recordOnlineMatchOnce(state, { gameId, winner, scoreA, scoreB, names, code, extra }) {
+  const s = currentSession();
+  if (s && s.isSpectator) return;
   if (!state || recorded.has(state)) return;
   recorded.add(state);
   const myWinner = winner === 'draw' ? 'draw' : winner === 'B' ? 'A' : 'B';
   const myNames = names ? { A: names.B || '게스트', B: names.A || '호스트' } : { A: '나', B: '상대' };
-  const s = currentSession();
   const stake = Math.max(0, Math.round(Number(s && s.meta && s.meta.stake) || 0));
   addMatch({
     gameId,
@@ -316,6 +322,8 @@ export async function finishMultiOnlineMatch({ room, gameId, winner, participant
 
 /** 다인 게스트(B/C/D): 결과 스냅샷 수신 시 본인 기준 로컬 전적 기록 */
 export function recordMultiOnlineMatchOnce(state, { gameId, winner, mySeat, participants = [], hasBots = false, code = '', extra = {} }) {
+  const s = currentSession();
+  if (s && s.isSpectator) return;
   if (!state || recorded.has(state)) return;
   recorded.add(state);
   const me = participants.find((p) => p.seat === mySeat) || { name: '나' };
@@ -330,7 +338,6 @@ export function recordMultiOnlineMatchOnce(state, { gameId, winner, mySeat, part
     names: { A: me.name, B: others || '상대' },
     meta: { online: true, multi: true, seat: mySeat, hasBots, roomCode: code, ...extra },
   });
-  const s = currentSession();
   const stake = Math.max(0, Math.round(Number(s && s.meta && s.meta.stake) || 0));
   window.setTimeout(() => {
     loadMySeason().catch(() => {});

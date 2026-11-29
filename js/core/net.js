@@ -20,9 +20,12 @@ const FB_CONFIG = {
 const SDK = 'https://www.gstatic.com/firebasejs/10.8.0';
 const NET_KEY = 'mind_arena_net_v1';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 제외 32자
-export const SEAT_ORDER = ['A', 'B', 'C', 'D', 'E', 'F'];
+const SEAT_ORDER_INTERNAL = ['A', 'B', 'C', 'D', 'E', 'F'];
+export const SEAT_ORDER = SEAT_ORDER_INTERNAL;
 const HEARTBEAT_MS = 5000;
 const OFFLINE_MS = 45000;
+const PUBLIC_ROOMS_PATH = 'mind_arena/leaderboard/__public_rooms';
+const PUBLIC_ROOM_TTL_MS = 10 * 60 * 1000;
 
 /* ---------- 로컬 신원 (닉네임 · playerId) ---------- */
 function tabMode() {
@@ -197,12 +200,14 @@ export async function openSession({ code, seat, initialMeta = null }) {
   if (session) closeSession({ silent: true });
 
   const base = `mind_arena/rooms/${code}`;
+  const isSpec = seat === 'SPEC';
   const s = {
     code,
     seat,
     pid,
     name,
     isHost: seat === 'A',
+    isSpectator: isSpec,
     meta: initialMeta ? { ...initialMeta } : {},
     status: (initialMeta && initialMeta.status) || 'lobby',
     opponent: { name: '', online: false, left: false },
@@ -263,24 +268,27 @@ export async function openSession({ code, seat, initialMeta = null }) {
   }));
 
   /* --- 접속 상태 --- */
-  const beatRef = dbApi.ref(db, `${base}/beats/${seat}`);
-  const writeBeat = () => {
-    if (s._closed) return;
-    dbApi.set(beatRef, { pid, name: s.name, ts: serverNow() }).catch(() => {});
-  };
-  writeBeat();
-  try { dbApi.onDisconnect(beatRef).set({ pid, name: s.name, ts: 0 }); } catch { /* noop */ }
-  s._hb = window.setInterval(writeBeat, HEARTBEAT_MS);
-  const onVisibleBeat = () => { if (!document.hidden) writeBeat(); };
-  document.addEventListener('visibilitychange', onVisibleBeat);
-  window.addEventListener('pagehide', onVisibleBeat);
-  s._unsubs.push(() => {
-    document.removeEventListener('visibilitychange', onVisibleBeat);
-    window.removeEventListener('pagehide', onVisibleBeat);
-  });
+  if (!s.isSpectator) {
+    const beatRef = dbApi.ref(db, `${base}/beats/${seat}`);
+    const writeBeat = () => {
+      if (s._closed) return;
+      dbApi.set(beatRef, { pid, name: s.name, ts: serverNow() }).catch(() => {});
+    };
+    writeBeat();
+    try { dbApi.onDisconnect(beatRef).set({ pid, name: s.name, ts: 0 }); } catch { /* noop */ }
+    s._hb = window.setInterval(writeBeat, HEARTBEAT_MS);
+    const onVisibleBeat = () => { if (!document.hidden) writeBeat(); };
+    document.addEventListener('visibilitychange', onVisibleBeat);
+    window.addEventListener('pagehide', onVisibleBeat);
+    s._unsubs.push(() => {
+      document.removeEventListener('visibilitychange', onVisibleBeat);
+      window.removeEventListener('pagehide', onVisibleBeat);
+    });
+  }
+  let lastPubCount = -1;
   s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/beats`), (snap) => {
     const v = snap.val() || {};
-    const mine = v[seat] || {};
+    const mine = s.isSpectator ? {} : (v[seat] || {});
     const now = serverNow();
     const peers = {};
     for (const st of SEAT_ORDER) {
@@ -294,13 +302,25 @@ export async function openSession({ code, seat, initialMeta = null }) {
       };
     }
     s.peers = peers;
-    const oppSeat = seat === 'A' ? 'B' : 'A';
-    const o = peers[oppSeat] || { name: '', online: false, left: false, pid: '' };
-    const maxSeats = Number(s.meta && s.meta.maxSeats) || 2;
-    const otherOnline = SEAT_ORDER.some((st) => st !== seat && peers[st] && peers[st].online);
-    s.opponent = maxSeats > 2
-      ? { ...o, online: otherOnline }
-      : { name: o.name, online: o.online, left: o.left, pid: o.pid };
+    if (s.isSpectator) {
+      const hostP = peers.A || { name: '', online: false, left: false, pid: '' };
+      s.opponent = { name: hostP.name, online: hostP.online, left: hostP.left, pid: hostP.pid };
+    } else {
+      const oppSeat = seat === 'A' ? 'B' : 'A';
+      const o = peers[oppSeat] || { name: '', online: false, left: false, pid: '' };
+      const maxSeats = Number(s.meta && s.meta.maxSeats) || 2;
+      const otherOnline = SEAT_ORDER.some((st) => st !== seat && peers[st] && peers[st].online);
+      s.opponent = maxSeats > 2
+        ? { ...o, online: otherOnline }
+        : { name: o.name, online: o.online, left: o.left, pid: o.pid };
+    }
+    if (s.isHost && s.meta && s.meta.isPublic !== false && s.status !== 'closed') {
+      const cnt = s.onlineSeats().length;
+      if (cnt !== lastPubCount) {
+        lastPubCount = cnt;
+        syncPublicRoom(s.meta, cnt).catch(() => {});
+      }
+    }
     emit(s._l.presence, s.opponent, s);
     paintNetStatus(s.opponent);
   }));
@@ -329,6 +349,7 @@ export async function openSession({ code, seat, initialMeta = null }) {
         }
         return;
       }
+      if (v.seat === 'SPEC') return; // 관전자는 게임 액션을 보낼 수 없다
       emit(s._l.action, v, s);
     }));
   }
@@ -352,14 +373,81 @@ export async function closeSession({ silent = false } = {}) {
   s._unsubs.forEach((fn) => { try { fn(); } catch { /* noop */ } });
   s._unsubs = [];
   try {
-    const { db, dbApi } = await firebase();
-    await dbApi.remove(dbApi.ref(db, `mind_arena/rooms/${s.code}/beats/${s.seat}`));
+    if (!s.isSpectator) {
+      const { db, dbApi } = await firebase();
+      await dbApi.remove(dbApi.ref(db, `mind_arena/rooms/${s.code}/beats/${s.seat}`));
+    }
   } catch { /* noop */ }
   if (!silent) emit(s._l.leave, s);
 }
 
-/* ---------- 방 만들기 / 참여 ---------- */
-export async function createRoom({ gameId, seat = 'A' } = {}) {
+/* ---------- 공개 방 목록 인덱싱 (mind_arena/leaderboard/__public_rooms) ---------- */
+export async function syncPublicRoom(meta, onlineCount = 1) {
+  if (!meta || !meta.code) return;
+  if (meta.isPublic === false || meta.status === 'closed') {
+    return removePublicRoom(meta.code);
+  }
+  try {
+    const { db, dbApi } = await firebase();
+    const ref = dbApi.ref(db, `${PUBLIC_ROOMS_PATH}/${meta.code}`);
+    await dbApi.set(ref, {
+      code: meta.code,
+      gameId: meta.gameId || 'blackwhite',
+      hostName: String(meta.hostName || '호스트').slice(0, 10),
+      hostPid: meta.hostPid || '',
+      hostAvatar: meta.hostAvatar || null,
+      maxSeats: Math.max(2, Number(meta.maxSeats) || 2),
+      onlineCount: Math.max(1, Number(onlineCount) || 1),
+      stake: Math.max(0, Math.round(Number(meta.stake) || 0)),
+      status: meta.status || 'lobby',
+      updatedAt: serverNow(),
+    });
+    try { dbApi.onDisconnect(ref).remove(); } catch { /* noop */ }
+  } catch (e) {
+    console.warn('[net] syncPublicRoom', e);
+  }
+}
+
+export async function removePublicRoom(code) {
+  if (!code) return;
+  try {
+    const { db, dbApi } = await firebase();
+    const ref = dbApi.ref(db, `${PUBLIC_ROOMS_PATH}/${code}`);
+    try { dbApi.onDisconnect(ref).cancel(); } catch { /* noop */ }
+    await dbApi.remove(ref);
+  } catch { /* noop */ }
+}
+
+export async function fetchPublicRooms(limit = 16) {
+  try {
+    const { db, dbApi } = await firebase();
+    const snap = await dbApi.get(dbApi.ref(db, PUBLIC_ROOMS_PATH));
+    if (!snap.exists()) return [];
+    const now = serverNow();
+    const list = [];
+    snap.forEach((child) => {
+      const v = child.val();
+      if (!v || !v.code || v.status === 'closed') return;
+      if (!v.updatedAt || (now - v.updatedAt) > PUBLIC_ROOM_TTL_MS) return;
+      list.push(v);
+    });
+    const rankOf = (r) => {
+      if (r.status === 'lobby' && (r.onlineCount || 1) < (r.maxSeats || 2)) return 0;
+      if (r.status === 'lobby') return 1;
+      if (r.status === 'playing') return 2;
+      return 3;
+    };
+    return list
+      .sort((a, b) => (rankOf(a) - rankOf(b)) || ((b.updatedAt || 0) - (a.updatedAt || 0)))
+      .slice(0, limit);
+  } catch (e) {
+    console.warn('[net] fetchPublicRooms', e);
+    return [];
+  }
+}
+
+/* ---------- 방 만들기 / 참여 / 관전 ---------- */
+export async function createRoom({ gameId, seat = 'A', isPublic = true } = {}) {
   const { db, dbApi } = await firebase();
   const pid = playerId();
   const name = nickname() || '플레이어';
@@ -375,6 +463,7 @@ export async function createRoom({ gameId, seat = 'A' } = {}) {
       code,
       gameId: gameId || '',
       maxSeats,
+      isPublic: isPublic !== false,
       status: 'lobby',
       hostName: name,
       hostPid: pid,
@@ -389,6 +478,7 @@ export async function createRoom({ gameId, seat = 'A' } = {}) {
       meta,
       beats: { A: { pid, name, ts: serverNow() } },
     });
+    if (meta.isPublic) await syncPublicRoom(meta, 1);
     return openSession({ code, seat: 'A', initialMeta: meta });
   }
   throw new Error('room_create_failed');
@@ -425,6 +515,9 @@ export async function joinRoom(code) {
 
   // 1) 이미 내 pid가 차지한 좌석이 있으면 그대로 재입장
   let assigned = candidates.find((st) => seatsMap[st] && seatsMap[st].pid === pid);
+  if (!assigned && meta.status === 'playing') {
+    return { ok: false, reason: 'playing', canSpectate: true };
+  }
   // 2) 빈 좌석 또는 오프라인(45초 초과) 좌석 탐색
   if (!assigned) {
     assigned = candidates.find((st) => {
@@ -434,7 +527,7 @@ export async function joinRoom(code) {
       return (now - ts) >= OFFLINE_MS;
     });
   }
-  if (!assigned) return { ok: false, reason: 'full' };
+  if (!assigned) return { ok: false, reason: 'full', canSpectate: true };
 
   const av = myAvatar();
   const seatObj = { pid, name, ready: false, avatar: av };
@@ -455,6 +548,14 @@ export async function joinRoom(code) {
   };
   const s = await openSession({ code, seat: assigned, initialMeta: nextMeta });
   return { ok: true, session: s, meta: nextMeta };
+}
+
+export async function joinAsSpectator(code) {
+  const meta = await roomExists(code);
+  if (!meta) return { ok: false, reason: 'not_found' };
+  if (meta.status === 'closed') return { ok: false, reason: 'closed' };
+  const s = await openSession({ code, seat: 'SPEC', initialMeta: meta });
+  return { ok: true, session: s, meta };
 }
 
 export async function resumeRoom(code) {
@@ -480,6 +581,10 @@ export async function patchMeta(patch) {
     ...patch,
     updatedAt: Date.now(),
   });
+  if (session.isHost) {
+    const merged = { ...(session.meta || {}), ...patch, code: session.code };
+    syncPublicRoom(merged, session.onlineSeats ? session.onlineSeats().length : 1).catch(() => {});
+  }
 }
 
 export async function startGame({ gameId, settings, stake = 0, maxSeats = null }) {
@@ -507,6 +612,10 @@ export async function startGame({ gameId, settings, stake = 0, maxSeats = null }
     if (seatsMap[st] && seatsMap[st].pid) patch[`seats/${st}/ready`] = false;
   }
   await dbApi.update(dbApi.ref(db, `${base}/meta`), patch);
+  if (session.isHost) {
+    const merged = { ...(session.meta || {}), ...patch, code: session.code };
+    syncPublicRoom(merged, session.onlineSeats ? session.onlineSeats().length : 1).catch(() => {});
+  }
 }
 
 export async function endGame(result) {
@@ -518,10 +627,14 @@ export async function endGame(result) {
     endedAt: serverNow(),
     updatedAt: serverNow(),
   });
+  if (session.isHost) {
+    const merged = { ...(session.meta || {}), status: 'ended', code: session.code };
+    syncPublicRoom(merged, session.onlineSeats ? session.onlineSeats().length : 1).catch(() => {});
+  }
 }
 
 export async function backToLobby() {
-  if (!session) return;
+  if (!session || session.isSpectator) return;
   resetPublishBuffer();
   const { db, dbApi } = await firebase();
   const base = `mind_arena/rooms/${session.code}`;
@@ -542,6 +655,7 @@ export async function closeRoom() {
   if (!s) return;
   const code = s.code;
   await closeSession({ silent: true });
+  await removePublicRoom(code);
   try {
     const { db, dbApi } = await firebase();
     await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${code}/meta`), {
@@ -589,18 +703,24 @@ function resetPublishBuffer() {
 function paintNetStatus(opp) {
   const old = document.getElementById('net-status');
   let shouldShow = false;
+  let text = '상대 연결이 끊겼습니다 — 재접속을 기다리는 중…';
   if (session && opp) {
-    const maxSeats = Number(session.meta && session.meta.maxSeats) || 2;
-    if (maxSeats > 2) {
-      if (!session.isHost) {
-        shouldShow = !(session.peers && session.peers.A && session.peers.A.online);
-      } else {
-        const seatsMap = (session.meta && session.meta.seats) || {};
-        const hasOtherHuman = SEAT_ORDER.some((st) => st !== 'A' && seatsMap[st] && seatsMap[st].pid);
-        shouldShow = hasOtherHuman && !opp.online;
-      }
+    if (session.isSpectator) {
+      shouldShow = !(session.peers && session.peers.A && session.peers.A.online);
+      text = '호스트 연결이 잠시 끊겼습니다 — 중계 재연결 중…';
     } else {
-      shouldShow = !opp.online && (!!opp.pid || session.status === 'playing');
+      const maxSeats = Number(session.meta && session.meta.maxSeats) || 2;
+      if (maxSeats > 2) {
+        if (!session.isHost) {
+          shouldShow = !(session.peers && session.peers.A && session.peers.A.online);
+        } else {
+          const seatsMap = (session.meta && session.meta.seats) || {};
+          const hasOtherHuman = SEAT_ORDER.some((st) => st !== 'A' && seatsMap[st] && seatsMap[st].pid);
+          shouldShow = hasOtherHuman && !opp.online;
+        }
+      } else {
+        shouldShow = !opp.online && (!!opp.pid || session.status === 'playing');
+      }
     }
   }
   if (!shouldShow) {
@@ -610,7 +730,7 @@ function paintNetStatus(opp) {
   const el = old || document.createElement('div');
   el.id = 'net-status';
   el.className = 'online-alert net-fixed';
-  el.textContent = '상대 연결이 끊겼습니다 — 재접속을 기다리는 중…';
+  el.textContent = text;
   if (!old) document.body.appendChild(el);
 }
 
@@ -655,9 +775,10 @@ export function flushPublish() {
   });
 }
 
-/** 게스트: 호스트에게 액션 전달 */
+/** 게스트: 호스트에게 액션 전달 (관전자는 sync만 허용) */
 export async function sendAction(action) {
   if (!session) return;
+  if (session.isSpectator && (!action || action.t !== 'sync')) return;
   try {
     const { db, dbApi } = await firebase();
     await dbApi.push(dbApi.ref(db, `mind_arena/rooms/${session.code}/acts`), {
@@ -679,6 +800,8 @@ export async function sendRoomChat({ kind = 'text', text = '', avatar = null } =
     const { db, dbApi } = await firebase();
     await dbApi.push(dbApi.ref(db, `mind_arena/rooms/${session.code}/chat`), {
       seat: session.seat,
+      pid: session.pid || '',
+      isSpectator: !!session.isSpectator,
       name: session.name || '플레이어',
       avatar: avatar || myAvatar(),
       kind: kind === 'emote' ? 'emote' : 'text',

@@ -106,8 +106,10 @@ export function mountGameSocial({ mode = 'ai', room = null, persona = 'cautious'
   function paintBar() {
     if (dead) return;
     const list = peersList();
+    const isSpec = !!(isOnline && room && room.isSpectator);
     bar.innerHTML = `
       <div class="soc-avatars">
+        ${isSpec ? `<span class="soc-spec-pill">👁 관전</span>` : ''}
         ${list.map((p) => `
           <div class="soc-av-chip ${p.isMe ? 'is-me' : ''}" data-soc-seat="${p.seat}">
             ${renderAvatarSVG(p.avatar, { size: 26 })}
@@ -242,10 +244,11 @@ export function mountGameSocial({ mode = 'ai', room = null, persona = 'cautious'
     unsubs.push(watchRoomChat((msg, key) => {
       if (dead || !msg || (key && seenKeys.has(key))) return;
       if (key) seenKeys.add(key);
-      const isMe = msg.seat === room.seat;
+      const isMe = msg.pid ? (msg.pid === room.pid) : (msg.seat === room.seat);
+      const fromSpec = msg.seat === 'SPEC' || !!msg.isSpectator;
       const entry = {
         seat: msg.seat || 'A',
-        name: msg.name || '플레이어',
+        name: fromSpec ? `[관전] ${msg.name || '관전자'}` : (msg.name || '플레이어'),
         avatar: normalizeAvatar(msg.avatar),
         text: String(msg.text || '').slice(0, 60),
         isMe,

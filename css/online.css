@@ -712,3 +712,163 @@
 }
 .gr-row { grid-template-columns: 32px minmax(0, 1fr) auto auto; }
 .gr-name { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ==========================================================================
+   v2.8.0 — 공개 방 실시간 목록 · 관전 모드
+   ========================================================================== */
+.pub-refresh-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink-dim);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.pub-refresh-btn:active { background: rgba(255, 255, 255, .1); }
+
+.pub-rooms-box {
+  margin-bottom: 18px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  overflow: hidden;
+}
+.pub-room-list {
+  display: flex;
+  flex-direction: column;
+}
+.pub-room-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--line);
+}
+.pub-room-row:last-child { border-bottom: 0; }
+.pr-av { flex: 0 0 auto; }
+.pr-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pr-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pr-top b {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pr-st {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: .04em;
+}
+.pr-st.is-open { background: rgba(63, 224, 161, .16); color: var(--green); border: 1px solid rgba(63, 224, 161, .35); }
+.pr-st.is-live { background: rgba(99, 230, 255, .16); color: var(--cyan); border: 1px solid rgba(99, 230, 255, .38); }
+.pr-st.is-full { background: rgba(255, 255, 255, .07); color: var(--ink-mute); border: 1px solid var(--line); }
+.pr-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pr-stake { color: var(--gold); font-weight: 700; }
+.pr-spec-btn {
+  border-color: rgba(99, 230, 255, .42) !important;
+  background: rgba(99, 230, 255, .14) !important;
+  color: #ccf7ff !important;
+}
+
+.rc-pub-toggle,
+.rc-pub-badge {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+.rc-pub-toggle.is-pub {
+  border-color: rgba(63, 224, 161, .45);
+  background: rgba(63, 224, 161, .14);
+  color: #c2fae4;
+}
+
+.badge-spec {
+  background: rgba(99, 230, 255, .18);
+  border: 1px solid rgba(99, 230, 255, .45);
+  color: #ccf7ff;
+}
+.spec-wait-note {
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(99, 230, 255, .36);
+  background: rgba(99, 230, 255, .1);
+  color: #d6f8ff;
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.spec-bar {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 560px;
+  z-index: 88;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(99, 230, 255, .48);
+  background: rgba(11, 20, 28, .92);
+  color: #d8f8ff;
+  font-size: 12px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, .95);
+}
+.spec-bar b { color: var(--cyan); }
+.soc-spec-pill {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(99, 230, 255, .48);
+  background: rgba(99, 230, 255, .18);
+  color: #ccf7ff;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 관전 모드에서는 게임 보드 조작을 읽기 전용으로 잠그고 뒤로가기·규칙·채팅만 허용 */
+body.is-spectator .game-shell button:not(.ghead-back):not([data-act="rules"]):not([data-act="back"]):not([data-act="leave"]):not([data-act="lobby"]) {
+  pointer-events: none;
+  opacity: .72;
+}
+body.is-spectator #screen {
+  padding-top: 52px;
+}

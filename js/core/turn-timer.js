@@ -27,7 +27,7 @@ export function createTurnTimer({ onTick = null, onTimeout = null } = {}) {
       st.running = false;
       st.paused = false;
       emit();
-      if (onTimeout) onTimeout();
+      if (onTimeout && !document.body.classList.contains('is-spectator')) onTimeout();
       return;
     }
     emit();
