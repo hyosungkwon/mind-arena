@@ -120,7 +120,7 @@ function writeMySeasonCache(rec) {
 export async function loadCurrentSeason() {
   try {
     const { db, dbApi } = await ensureFirebase();
-    const curRef = dbApi.ref(db, 'mind_arena/seasons/current');
+    const curRef = dbApi.ref(db, 'mind_arena/leaderboard/__seasons/current');
     const curSnap = await dbApi.get(curRef);
     let sid = curSnap.exists() && curSnap.val() ? String(curSnap.val()).trim() : '';
 
@@ -129,7 +129,7 @@ export async function loadCurrentSeason() {
       await dbApi.runTransaction(curRef, (v) => (v ? v : 'S1'));
     }
 
-    const metaRef = dbApi.ref(db, `mind_arena/seasons/${sid}`);
+    const metaRef = dbApi.ref(db, `mind_arena/leaderboard/__seasons/${sid}`);
     const metaSnap = await dbApi.get(metaRef);
     let meta;
     if (metaSnap.exists() && metaSnap.val() && typeof metaSnap.val() === 'object') {
@@ -161,7 +161,7 @@ export async function loadMySeason(pid = playerId(), seasonMeta = null) {
   if (!pid) return defaultMySeason(sid);
   try {
     const { db, dbApi } = await ensureFirebase();
-    const snap = await dbApi.get(dbApi.ref(db, `mind_arena/users/${pid}/season/${sid}`));
+    const snap = await dbApi.get(dbApi.ref(db, `mind_arena/leaderboard/__season_ranks/${sid}/${pid}`));
     const rec = snap.exists() && snap.val()
       ? { ...defaultMySeason(sid), ...snap.val(), seasonId: sid }
       : defaultMySeason(sid);
@@ -191,7 +191,7 @@ export async function recordSeasonMatch({ seasonId, pid, name, win, loss, draw, 
 
   try {
     const { db, dbApi } = await ensureFirebase();
-    const userRef = dbApi.ref(db, `mind_arena/users/${pid}/season/${sid}`);
+    const userRef = dbApi.ref(db, `mind_arena/leaderboard/__season_ranks/${sid}/${pid}`);
     const tx = await dbApi.runTransaction(userRef, (cur) => {
       const e = cur && typeof cur === 'object' ? cur : defaultMySeason(sid);
       const nextPts = Math.max(0, (Number(e.points) || 0) + spDelta);
@@ -213,21 +213,8 @@ export async function recordSeasonMatch({ seasonId, pid, name, win, loss, draw, 
       };
     });
     const saved = tx.snapshot && tx.snapshot.val() ? tx.snapshot.val() : null;
-    if (saved) {
-      await dbApi.set(dbApi.ref(db, `mind_arena/season_ranks/${sid}/${pid}`), {
-        name: saved.name,
-        points: saved.points,
-        peak: saved.peak,
-        wins: saved.wins,
-        losses: saved.losses,
-        draws: saved.draws,
-        games: saved.games,
-        streak: saved.streak,
-        best: saved.best,
-        tier: saved.tier,
-        updatedAt: saved.updatedAt,
-      }).catch(() => {});
-      if (pid === playerId()) writeMySeasonCache(saved);
+    if (saved && pid === playerId()) {
+      writeMySeasonCache(saved);
     }
     return saved;
   } catch (e) {
@@ -240,7 +227,7 @@ export async function recordSeasonMatch({ seasonId, pid, name, win, loss, draw, 
 export async function fetchSeasonLeaderboard(seasonId = null, limit = 20) {
   const sid = seasonId || (await loadCurrentSeason()).id || 'S1';
   const { db, dbApi } = await ensureFirebase();
-  const snap = await dbApi.get(dbApi.ref(db, `mind_arena/season_ranks/${sid}`));
+  const snap = await dbApi.get(dbApi.ref(db, `mind_arena/leaderboard/__season_ranks/${sid}`));
   const rows = [];
   snap.forEach((child) => {
     const v = child.val() || {};

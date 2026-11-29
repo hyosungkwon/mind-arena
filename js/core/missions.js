@@ -9,7 +9,7 @@ import { summarize } from './stats.js';
 import { GAMES, getGame } from '../data.js';
 import { openModal, esc, toast } from './ui.js';
 import { sfx } from './sfx.js';
-import { todayKST, grantRewardPoints, cachedWallet, loadWallet, formatPoints } from './wallet.js';
+import { todayKST, grantCoins, cachedWallet, loadWallet, formatCoins } from './wallet.js';
 import { cachedMySeason } from './season.js';
 import { ownedWardrobe } from './avatar.js';
 
@@ -85,7 +85,7 @@ export async function claimDailyCheckIn() {
   const st = checkInStatus();
   if (st.claimedToday) return { ok: false, reason: 'already', reward: 0 };
   const reward = st.todayReward;
-  const res = await grantRewardPoints(reward, `checkin_day_${st.nextIdx + 1}`);
+  const res = await grantCoins(reward, `checkin_day_${st.nextIdx + 1}`);
   if (!res.ok) return { ok: false, reason: 'error', reward: 0 };
   saveMissionBox({
     checkInDay: todayKST(),
@@ -154,7 +154,7 @@ export async function claimDailyMission(id) {
   if (!m) return { ok: false, reason: 'not_found' };
   if (m.claimed) return { ok: false, reason: 'already' };
   if (!m.done) return { ok: false, reason: 'incomplete' };
-  const res = await grantRewardPoints(m.reward, `mission_${id}`);
+  const res = await grantCoins(m.reward, `mission_${id}`);
   if (!res.ok) return { ok: false, reason: 'error' };
   const box = missionBox();
   const today = todayKST();
@@ -248,7 +248,7 @@ export function openMissionsModal({ onUpdate } = {}) {
             </div>
             <button type="button" class="btn ${ci.claimedToday ? 'btn-ghost' : 'btn-gold'} btn-sm"
               data-act="checkin" ${ci.claimedToday || busy ? 'disabled' : ''}>
-              ${ci.claimedToday ? '오늘 완료 ✓' : `+${ci.todayReward}P 받기`}
+              ${ci.claimedToday ? '오늘 완료 ✓' : `+${ci.todayReward}C 받기`}
             </button>
           </div>
           <div class="ci-days">
@@ -257,14 +257,14 @@ export function openMissionsModal({ onUpdate } = {}) {
               const isNext = !ci.claimedToday && idx === ci.nextIdx;
               return `<div class="ci-day ${done ? 'is-done' : ''} ${isNext ? 'is-next' : ''} ${idx === 6 ? 'is-big' : ''}">
                 <span>D${idx + 1}</span>
-                <b>+${r}P</b>
+                <b>+${r}C</b>
                 <i>${done ? '✓' : (idx === 6 ? '🎁' : '·')}</i>
               </div>`;
             }).join('')}
           </div>
         </div>
 
-        <div class="av-sec-k">오늘의 일일 미션 (최대 +100P)</div>
+        <div class="av-sec-k">오늘의 일일 미션 (최대 +100C)</div>
         <div class="ms-list">
           ${list.map((m) => `
             <div class="ms-item ${m.claimed ? 'is-done' : ''}">
@@ -276,11 +276,11 @@ export function openMissionsModal({ onUpdate } = {}) {
               ${m.claimed
                 ? `<span class="ms-claimed">완료 ✓</span>`
                 : m.claimable
-                  ? `<button type="button" class="btn btn-gold btn-sm" data-claim="${m.id}" ${busy ? 'disabled' : ''}>+${m.reward}P</button>`
-                  : `<button type="button" class="btn btn-ghost btn-sm" data-go-m="${esc(m.go)}">+${m.reward}P</button>`}
+                  ? `<button type="button" class="btn btn-gold btn-sm" data-claim="${m.id}" ${busy ? 'disabled' : ''}>+${m.reward}C</button>`
+                  : `<button type="button" class="btn btn-ghost btn-sm" data-go-m="${esc(m.go)}">+${m.reward}C</button>`}
             </div>`).join('')}
         </div>
-        <p class="ms-footnote">획득한 포인트는 비현금 게임 전용 재화이며, <b>2.5D 아바타 · 의상실</b>과 온라인 매치에 사용할 수 있습니다.</p>
+        <p class="ms-footnote">획득한 <b>아레나 코인(🪙 C)</b>은 <b>2.5D 아바타·의상 상점</b> 전용이며, 온라인 랭킹·판돈(<b>P</b>)과는 완전히 분리되어 있습니다.</p>
       `;
     } else {
       content = `
@@ -308,8 +308,8 @@ export function openMissionsModal({ onUpdate } = {}) {
 
     host.innerHTML = `
       <div class="av-wallet-bar" style="align-self:center">
-        <span>내 포인트 지갑</span>
-        <b>${formatPoints(wallet.balance)}</b>
+        <span>🪙 내 아레나 코인</span>
+        <b>${formatCoins(wallet.coins)}</b>
       </div>
       <div class="av-tabs" role="tablist">
         <button type="button" data-mtab="daily" class="${tab === 'daily' ? 'is-active' : ''}">🎁 출석 · 미션</button>
@@ -336,7 +336,7 @@ export function openMissionsModal({ onUpdate } = {}) {
       if (res.ok) {
         wallet = res.wallet || wallet;
         sfx.win();
-        toast(`📅 ${res.dayNum}일차 출석 완료! +${formatPoints(res.reward)} 지급`, 2200);
+        toast(`📅 ${res.dayNum}일차 출석 완료! 🪙 +${formatCoins(res.reward)} 지급`, 2200);
         if (onUpdate) onUpdate(wallet);
       } else {
         toast('오늘은 이미 출석 체크를 완료했습니다', 1800);
@@ -353,7 +353,7 @@ export function openMissionsModal({ onUpdate } = {}) {
       if (res.ok) {
         wallet = res.wallet || wallet;
         sfx.win();
-        toast(`🎁 미션 보상 +${formatPoints(res.reward)} 획득!`, 2200);
+        toast(`🎁 미션 보상 🪙 +${formatCoins(res.reward)} 획득!`, 2200);
         if (onUpdate) onUpdate(wallet);
       }
       paint();

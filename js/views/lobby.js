@@ -7,7 +7,7 @@ import { summarize } from '../core/stats.js';
 import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame } from '../data.js';
 import { openModal, esc, toast, icons } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
-import { cachedWallet, loadWallet, formatPoints } from '../core/wallet.js';
+import { cachedWallet, loadWallet, formatPoints, formatCoins, formatGems } from '../core/wallet.js';
 import { cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason, daysLeftLabel, tierOf } from '../core/season.js';
 import { myAvatar, renderAvatarSVG, openAvatarModal } from '../core/avatar.js';
 import { bwCrest, renderMemoryCrest, rpsEmblem } from '../core/art.js';
@@ -292,17 +292,17 @@ export function renderLobby(root, params, ctx) {
       <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI와, 혹은 온라인 방에서 포인트를 걸고 겨뤄보세요.</p>
 
       <div class="record-strip">
-        <a href="#/stats">
-          <span class="k">총 경기</span>
-          <span class="v">${total}</span>
+        <a href="#/online">
+          <span class="k">대전 포인트</span>
+          <span class="v gold" id="lb-wallet">${formatPoints(wallet0.balance)}</span>
+        </a>
+        <a href="#/lobby" data-act="avatar">
+          <span class="k">🪙 코인 · 💎</span>
+          <span class="v green" id="lb-coins">${formatCoins(wallet0.coins)}</span>
         </a>
         <a href="#/stats?tab=online">
           <span class="k" id="lb-tier-k">${tier0.ico} ${esc(tier0.name)}</span>
-          <span class="v gold" id="lb-sp">${formatPoints(mySeason0.points)}</span>
-        </a>
-        <a href="#/online">
-          <span class="k">내 지갑</span>
-          <span class="v green" id="lb-wallet">${formatPoints(wallet0.balance)}</span>
+          <span class="v" id="lb-sp">${formatPoints(mySeason0.points)}</span>
         </a>
       </div>
     </section>
@@ -382,6 +382,8 @@ export function renderLobby(root, params, ctx) {
     if (w) {
       const el = root.querySelector('#lb-wallet');
       if (el) el.textContent = formatPoints(w.balance);
+      const cel = root.querySelector('#lb-coins');
+      if (cel) cel.textContent = formatCoins(w.coins);
     }
     const cnt = claimableCount();
     const dot = root.querySelector('#lb-m-dot');
@@ -403,6 +405,7 @@ export function renderLobby(root, params, ctx) {
       return;
     }
     if (t.dataset.act === 'avatar') {
+      e.preventDefault();
       sfx.tap();
       openAvatarModal({
         onSave: (av) => {
@@ -441,8 +444,7 @@ export function renderLobby(root, params, ctx) {
   paint();
   loadWallet().then((w) => {
     if (destroyed) return;
-    const el = root.querySelector('#lb-wallet');
-    if (el) el.textContent = formatPoints(w.balance);
+    refreshLobbyHud(w);
   }).catch(() => {});
   loadCurrentSeason().then(async (season) => {
     if (destroyed) return;

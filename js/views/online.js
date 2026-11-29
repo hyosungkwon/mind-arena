@@ -12,7 +12,7 @@ import {
 } from '../core/net.js';
 import {
   STAKES, START_POINTS, MIN_STAKE, REFILL_AMOUNT,
-  cachedWallet, loadWallet, refillDailyWallet, verifyStakeBalances, verifyMultiStakeBalances, canRefill, formatPoints,
+  cachedWallet, loadWallet, refillDailyWallet, verifyStakeBalances, verifyMultiStakeBalances, canRefill, formatPoints, formatCoins, formatGems,
 } from '../core/wallet.js';
 import {
   cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason,
@@ -161,11 +161,12 @@ export function renderOnline(root, params, ctx) {
           : `<span class="wc-tier ${tier.cls}">${tier.ico} ${esc(tier.name)}</span>`}
       </div>
       <div class="wc-season-row">
-        <span>시즌 포인트 <b>${formatPoints(ms.points)}</b></span>
-        <span>피크 <b>${formatPoints(ms.peak)}</b></span>
+        <span>시즌 <b>${formatPoints(ms.points)}</b></span>
+        <span>🪙 <b>${formatCoins(w.coins)}</b></span>
+        <span>💎 <b>${formatGems(w.gems)}</b></span>
         <button class="wc-share-btn" data-act="share-card" type="button">🎴 카드 공유</button>
       </div>
-      <p class="wc-note">시즌 종료 시 시즌 포인트만 초기화되고 지갑 포인트는 이월됩니다. 잔액 50P 미만이면 하루 1회 100P 무료 리필. (비현금 게임 전용)</p>
+      <p class="wc-note"><b>대전 포인트(P)</b>는 온라인 판돈·랭킹 전용(현금 판매 불가), <b>아레나 코인(🪙 C)</b>은 아바타·의상 상점 전용으로 분리되어 있습니다. 잔액 50P 미만 시 1일 1회 100P 무료 리필.</p>
     </div>`;
   }
 

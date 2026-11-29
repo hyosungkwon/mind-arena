@@ -1,20 +1,22 @@
 /* ==========================================================================
-   core/wallet.js — Phase 4 포인트 경제 (지갑 · 판돈 · 정산 · 일일 무료 리필)
-   · 확정 정책(ROADMAP.md §3.4):
-     - 시작 포인트: 1,000P
-     - 판돈 단계: 친선 0P · 일반 50P · 하이롤러 200P
-     - 무승부: 0P (반환) · 수수료(레이크): 0%
-     - 파산 리필: 잔액 < 50P일 때 하루 1회 100P 무료 지급 (KST 자정 기준)
-     - 비현금·비환금 게임 전용 포인트 (외부 거래·양도 없음)
-   · Firebase 경로: mind_arena/users/{pid}/wallet, mind_arena/matches/{matchId}
+   core/wallet.js — 3재화 분리 경제 엔진 (v3.3.0)
+   · ① 아레나 포인트 (P · balance): 시작 1,000P · 온라인 판돈(0/50/200P) & 랭킹 전용 (현금 판매 불가)
+   · ② 아레나 코인 (🪙 C · coins): 시작 200C · 출석/미션/매 판 보상 → 아바타·의상 상점 전용
+   · ③ 스타 젬 (💎 · gems): 시작 0💎 · 시즌 보상 및 추후 순수 코스메틱 과금용 프리미엄 슬롯
+   · Firebase 경로: mind_arena/leaderboard/__wallets/{pid}, __matches, __pair_daily (허용 경로 통일)
    ========================================================================== */
 
 import { ensureFirebase, playerId, nickname, serverNow } from './net.js';
 
 export const START_POINTS = 1000;
+export const START_COINS = 200;
+export const START_GEMS = 0;
 export const MIN_STAKE = 50;
 export const REFILL_AMOUNT = 100;
 export const DAILY_PAIR_CAP = 5;
+export const MATCH_WIN_COINS = 15;
+export const MATCH_PLAY_COINS = 5;
+export const DAILY_MATCH_COIN_CAP = 30;
 
 export const STAKES = [
   { val: 0, label: '친선 0P', desc: '포인트 변동 없음' },
@@ -22,7 +24,11 @@ export const STAKES = [
   { val: 200, label: '하이롤러 200P', desc: '큰 판 승부' },
 ];
 
-const CACHE_KEY = 'mind_arena_wallet_v1';
+const CACHE_KEY = 'mind_arena_wallet_v2';
+const LEGACY_CACHE_KEY = 'mind_arena_wallet_v1';
+const W_BASE = 'mind_arena/leaderboard/__wallets';
+const M_BASE = 'mind_arena/leaderboard/__matches';
+const P_BASE = 'mind_arena/leaderboard/__pair_daily';
 
 function tabMode() {
   try { return new URLSearchParams(location.search).has('tab'); } catch { return false; }
@@ -45,14 +51,45 @@ export function formatPoints(n) {
   return `${num.toLocaleString('ko-KR')}P`;
 }
 
+export function formatCoins(n) {
+  const num = Math.max(0, Math.round(Number(n) || 0));
+  return `${num.toLocaleString('ko-KR')}C`;
+}
+
+export function formatGems(n) {
+  const num = Math.max(0, Math.round(Number(n) || 0));
+  return `${num.toLocaleString('ko-KR')}💎`;
+}
+
 export function defaultWallet() {
   return {
     balance: START_POINTS,
     peak: START_POINTS,
+    coins: START_COINS,
+    gems: START_GEMS,
     earned: 0,
     spent: 0,
+    coinsEarned: 0,
+    coinsSpent: 0,
     lastRefillDay: '',
+    matchCoinDay: '',
+    matchCoinCount: 0,
     updatedAt: 0,
+  };
+}
+
+function normalizeWallet(raw) {
+  const base = defaultWallet();
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    ...base,
+    ...raw,
+    balance: Number.isFinite(Number(raw.balance)) ? Math.max(0, Math.round(Number(raw.balance))) : START_POINTS,
+    peak: Number.isFinite(Number(raw.peak)) ? Math.max(0, Math.round(Number(raw.peak))) : START_POINTS,
+    coins: raw.coins != null && Number.isFinite(Number(raw.coins)) ? Math.max(0, Math.round(Number(raw.coins))) : START_COINS,
+    gems: raw.gems != null && Number.isFinite(Number(raw.gems)) ? Math.max(0, Math.round(Number(raw.gems))) : START_GEMS,
+    coinsEarned: Math.max(0, Math.round(Number(raw.coinsEarned) || 0)),
+    coinsSpent: Math.max(0, Math.round(Number(raw.coinsSpent) || 0)),
   };
 }
 
@@ -60,15 +97,9 @@ export function cachedWallet() {
   const box = storeBox();
   if (!box) return defaultWallet();
   try {
-    const raw = box.getItem(CACHE_KEY);
+    const raw = box.getItem(CACHE_KEY) || box.getItem(LEGACY_CACHE_KEY);
     if (!raw) return defaultWallet();
-    const p = JSON.parse(raw);
-    return {
-      ...defaultWallet(),
-      ...p,
-      balance: Number.isFinite(Number(p.balance)) ? Math.max(0, Math.round(Number(p.balance))) : START_POINTS,
-      peak: Number.isFinite(Number(p.peak)) ? Math.max(0, Math.round(Number(p.peak))) : START_POINTS,
-    };
+    return normalizeWallet(JSON.parse(raw));
   } catch {
     return defaultWallet();
   }
@@ -77,7 +108,9 @@ export function cachedWallet() {
 function writeCache(w) {
   const box = storeBox();
   if (!box || !w) return;
-  try { box.setItem(CACHE_KEY, JSON.stringify(w)); } catch { /* noop */ }
+  const clean = normalizeWallet(w);
+  try { box.setItem(CACHE_KEY, JSON.stringify(clean)); } catch { /* noop */ }
+  try { window.dispatchEvent(new CustomEvent('ma:wallet-change', { detail: clean })); } catch { /* noop */ }
 }
 
 export function canRefill(w) {
@@ -85,36 +118,34 @@ export function canRefill(w) {
   return (Number(w.balance) || 0) < MIN_STAKE && w.lastRefillDay !== todayKST();
 }
 
-/** Firebase RTDB에서 지갑 조회 (없으면 1,000P로 자동 개설) */
+/** Firebase RTDB에서 3재화 지갑 조회 (없으면 1,000P · 200C · 0💎로 자동 개설) */
 export async function loadWallet(pid = playerId(), name = nickname()) {
   const isMe = pid === playerId();
   if (!pid) return defaultWallet();
   try {
     const { db, dbApi } = await ensureFirebase();
-    const ref = dbApi.ref(db, `mind_arena/users/${pid}/wallet`);
+    const ref = dbApi.ref(db, `${W_BASE}/${pid}`);
     const snap = await dbApi.get(ref);
     let w;
     if (snap.exists() && snap.val() && snap.val().balance != null) {
-      w = { ...defaultWallet(), ...snap.val() };
+      w = normalizeWallet(snap.val());
+      if (snap.val().coins == null) {
+        await dbApi.update(ref, { coins: w.coins, gems: w.gems, updatedAt: serverNow() }).catch(() => {});
+      }
     } else {
+      const seed = isMe ? cachedWallet() : defaultWallet();
       const tx = await dbApi.runTransaction(ref, (cur) => {
         if (cur && typeof cur === 'object' && cur.balance != null) return cur;
         return {
-          balance: START_POINTS,
-          peak: START_POINTS,
-          earned: 0,
-          spent: 0,
-          lastRefillDay: '',
+          ...seed,
+          name: String(name || '플레이어').slice(0, 10),
           updatedAt: serverNow(),
         };
       });
-      w = { ...defaultWallet(), ...(tx.snapshot.val() || {}) };
+      w = normalizeWallet(tx.snapshot && tx.snapshot.val());
     }
     if (name) {
-      dbApi.update(dbApi.ref(db, `mind_arena/users/${pid}/profile`), {
-        name: String(name).slice(0, 10),
-        lastSeen: serverNow(),
-      }).catch(() => {});
+      dbApi.update(ref, { name: String(name).slice(0, 10) }).catch(() => {});
     }
     if (isMe) writeCache(w);
     return w;
@@ -124,17 +155,17 @@ export async function loadWallet(pid = playerId(), name = nickname()) {
   }
 }
 
-/** 파산 무료 리필 (잔액 < 50P, 하루 1회 100P) */
+/** 파산 무료 리필 (아레나 포인트 잔액 < 50P, 하루 1회 100P) */
 export async function refillDailyWallet(pid = playerId()) {
   const today = todayKST();
   try {
     const { db, dbApi } = await ensureFirebase();
-    const ref = dbApi.ref(db, `mind_arena/users/${pid}/wallet`);
+    const ref = dbApi.ref(db, `${W_BASE}/${pid}`);
     let status = 'ok';
     const tx = await dbApi.runTransaction(ref, (cur) => {
-      const w = cur && typeof cur === 'object' && cur.balance != null ? cur : defaultWallet();
-      if (w.balance >= MIN_STAKE) { status = 'enough'; return; }
-      if (w.lastRefillDay === today) { status = 'already'; return; }
+      const w = normalizeWallet(cur);
+      if (w.balance >= MIN_STAKE) { status = 'enough'; return undefined; }
+      if (w.lastRefillDay === today) { status = 'already'; return undefined; }
       const nextBal = w.balance + REFILL_AMOUNT;
       return {
         ...w,
@@ -144,16 +175,16 @@ export async function refillDailyWallet(pid = playerId()) {
         updatedAt: serverNow(),
       };
     });
-    const finalW = tx.snapshot && tx.snapshot.val() ? { ...defaultWallet(), ...tx.snapshot.val() } : cachedWallet();
+    const finalW = tx && tx.snapshot && tx.snapshot.val() ? normalizeWallet(tx.snapshot.val()) : cachedWallet();
     if (pid === playerId()) writeCache(finalW);
-    return { ok: tx.committed && status === 'ok', reason: status, wallet: finalW };
+    return { ok: !!(tx && tx.committed) && status === 'ok', reason: status, wallet: finalW };
   } catch (e) {
     console.warn('[wallet] refill failed', e);
     return { ok: false, reason: 'error', wallet: cachedWallet() };
   }
 }
 
-/** 다인 매치(2~4인) 시작 전 모든 인간 참가자 잔액 검증 */
+/** 다인 매치(2~6인) 시작 전 모든 인간 참가자 포인트 잔액 검증 */
 export async function verifyMultiStakeBalances({ participants = [], stake = 0 }) {
   const s = Math.max(0, Math.round(Number(stake) || 0));
   if (s <= 0) return { ok: true, stake: 0, balances: {} };
@@ -169,10 +200,7 @@ export async function verifyMultiStakeBalances({ participants = [], stake = 0 })
   return { ok: true, stake: s, balances };
 }
 
-/**
- * 다인(2~4인) 온라인 매치 포인트 정산 — 확정 정책: 1위 독식 100% (승자 독식)
- * · AI 봇이 포함된 매치(hasBots=true)는 ROADMAP §4.2 원칙에 따라 포인트 정산 제외(0P)
- */
+/** 다인(2~6인) 온라인 매치 아레나 포인트(P) 정산 — 1위 독식 100% */
 export async function settleMultiOnlinePoints({
   room, gameId, winner, participants = [], hasBots = false, stake = 0, seasonId = 'S1',
 }) {
@@ -186,11 +214,11 @@ export async function settleMultiOnlinePoints({
   try {
     const { db, dbApi } = await ensureFirebase();
     if (effectiveStake > 0 && winner && winner !== 'draw' && humans.some((p) => p.seat === winner)) {
-      const winGain = effectiveStake * (humans.length - 1); // 1위 독식 100% (총 풀 - 본인 판돈)
+      const winGain = effectiveStake * (humans.length - 1);
       for (const p of humans) {
         const d = p.seat === winner ? winGain : -effectiveStake;
         deltas[p.seat] = d;
-        const w = await applyDeltaTx(p.pid, d);
+        const w = await applyPointDeltaTx(p.pid, d);
         balances[p.seat] = w.balance;
       }
     } else {
@@ -203,7 +231,7 @@ export async function settleMultiOnlinePoints({
     if (humans.length >= 2) {
       const seatsLog = {};
       humans.forEach((p) => { seatsLog[p.seat] = { pid: p.pid, name: p.name || p.seat }; });
-      await dbApi.push(dbApi.ref(db, 'mind_arena/matches'), {
+      await dbApi.push(dbApi.ref(db, M_BASE), {
         seasonId: seasonId || 'S1',
         gameId,
         roomCode: (room && room.code) || '',
@@ -224,7 +252,7 @@ export async function settleMultiOnlinePoints({
   }
 }
 
-/** 매치 시작 전 양쪽 잔액 검증 */
+/** 2인 매치 시작 전 양쪽 포인트 잔액 검증 */
 export async function verifyStakeBalances({ hostPid, guestPid, stake }) {
   const s = Math.max(0, Math.round(Number(stake) || 0));
   if (s <= 0) return { ok: true, stake: 0 };
@@ -237,12 +265,12 @@ export async function verifyStakeBalances({ hostPid, guestPid, stake }) {
   return { ok: true, stake: s, hostBal: hw.balance, guestBal: gw.balance };
 }
 
-async function applyDeltaTx(pid, delta) {
+async function applyPointDeltaTx(pid, delta) {
   const { db, dbApi } = await ensureFirebase();
-  const ref = dbApi.ref(db, `mind_arena/users/${pid}/wallet`);
+  const ref = dbApi.ref(db, `${W_BASE}/${pid}`);
   const tx = await dbApi.runTransaction(ref, (cur) => {
-    const w = cur && typeof cur === 'object' && cur.balance != null ? cur : defaultWallet();
-    const nextBal = Math.max(0, (Number(w.balance) || 0) + delta);
+    const w = normalizeWallet(cur);
+    const nextBal = Math.max(0, w.balance + delta);
     return {
       ...w,
       balance: nextBal,
@@ -252,15 +280,12 @@ async function applyDeltaTx(pid, delta) {
       updatedAt: serverNow(),
     };
   });
-  const finalW = tx.snapshot && tx.snapshot.val() ? { ...defaultWallet(), ...tx.snapshot.val() } : defaultWallet();
+  const finalW = tx && tx.snapshot && tx.snapshot.val() ? normalizeWallet(tx.snapshot.val()) : defaultWallet();
   if (pid === playerId()) writeCache(finalW);
   return finalW;
 }
 
-/**
- * 2인 온라인 매치 포인트 정산 + 원장 기록 (호스트가 호출)
- * · 같은 pid 쌍 일일 DAILY_PAIR_CAP(5판) 초과 시 친선 0P로 자동 전환
- */
+/** 2인 온라인 매치 아레나 포인트(P) 정산 + 원장 기록 */
 export async function settleOnlinePoints({ room, gameId, winner, scoreA, scoreB, names, stake = 0, seasonId = 'S1' }) {
   const m = (room && room.meta) || {};
   const hostPid = m.hostPid || '';
@@ -272,11 +297,9 @@ export async function settleOnlinePoints({ room, gameId, winner, scoreA, scoreB,
 
   try {
     const { db, dbApi } = await ensureFirebase();
-
-    // 어뷰징 방지: 같은 상대 일일 포인트 매치 상한 체크
     if (effectiveStake > 0 && hostPid && guestPid && winner !== 'draw') {
       const pairKey = [hostPid, guestPid].sort().join('_');
-      const pairRef = dbApi.ref(db, `mind_arena/pair_daily/${todayKST()}/${pairKey}`);
+      const pairRef = dbApi.ref(db, `${P_BASE}/${todayKST()}/${pairKey}`);
       const pairSnap = await dbApi.get(pairRef);
       const cnt = Number(pairSnap.val()) || 0;
       if (cnt >= DAILY_PAIR_CAP) {
@@ -293,17 +316,16 @@ export async function settleOnlinePoints({ room, gameId, winner, scoreA, scoreB,
     let balA = null;
     let balB = null;
     if (hostPid) {
-      const wA = deltaA !== 0 ? await applyDeltaTx(hostPid, deltaA) : await loadWallet(hostPid, names && names.A);
+      const wA = deltaA !== 0 ? await applyPointDeltaTx(hostPid, deltaA) : await loadWallet(hostPid, names && names.A);
       balA = wA.balance;
     }
     if (guestPid) {
-      const wB = deltaB !== 0 ? await applyDeltaTx(guestPid, deltaB) : await loadWallet(guestPid, names && names.B);
+      const wB = deltaB !== 0 ? await applyPointDeltaTx(guestPid, deltaB) : await loadWallet(guestPid, names && names.B);
       balB = wB.balance;
     }
 
-    // 정산 원장(append-only) 기록
     if (hostPid && guestPid) {
-      await dbApi.push(dbApi.ref(db, 'mind_arena/matches'), {
+      await dbApi.push(dbApi.ref(db, M_BASE), {
         seasonId: seasonId || 'S1',
         gameId,
         roomCode: (room && room.code) || '',
@@ -327,84 +349,117 @@ export async function settleOnlinePoints({ room, gameId, winner, scoreA, scoreB,
   }
 }
 
-/** 아바타 상점 등 게임 내 비현금 포인트 소비 (잔액 부족 시 거절) */
-export async function spendPoints(amount, reason = 'shop', pid = playerId()) {
+/* ==========================================================================
+   ② 아레나 코인 (🪙 C) · ③ 스타 젬 (💎) — 랭킹 포인트(P)와 완전 분리!
+   ========================================================================== */
+
+/** 아레나 코인 소비 (아바타 · 의상 상점 전용 — 랭킹 포인트 balance 불변!) */
+export async function spendCoins(amount, reason = 'shop', pid = playerId()) {
   const cost = Math.max(0, Math.round(Number(amount) || 0));
   if (cost <= 0) return { ok: true, wallet: cachedWallet() };
   if (!pid) return { ok: false, reason: 'no_pid', wallet: cachedWallet() };
-
-  // 먼저 최신 잔액을 확인하거나 오프라인이면 로컬 캐시 기준 처리
   try {
     const { db, dbApi } = await ensureFirebase();
-    const ref = dbApi.ref(db, `mind_arena/users/${pid}/wallet`);
+    const ref = dbApi.ref(db, `${W_BASE}/${pid}`);
     let insufficient = false;
     const tx = await dbApi.runTransaction(ref, (cur) => {
-      const w = cur && typeof cur === 'object' && cur.balance != null ? cur : defaultWallet();
-      const bal = Math.max(0, Math.round(Number(w.balance) || 0));
-      if (bal < cost) {
+      const w = normalizeWallet(cur || (pid === playerId() ? cachedWallet() : null));
+      if (w.coins < cost) {
         insufficient = true;
         return undefined;
       }
       return {
         ...w,
-        balance: bal - cost,
-        spent: (w.spent || 0) + cost,
+        coins: w.coins - cost,
+        coinsSpent: (w.coinsSpent || 0) + cost,
         updatedAt: serverNow(),
       };
     });
-    const finalW = tx && tx.snapshot && tx.snapshot.val()
-      ? { ...defaultWallet(), ...tx.snapshot.val() }
-      : cachedWallet();
+    const finalW = tx && tx.snapshot && tx.snapshot.val() ? normalizeWallet(tx.snapshot.val()) : cachedWallet();
     if (pid === playerId()) writeCache(finalW);
-    if (insufficient || !(tx && tx.committed)) {
-      return { ok: false, reason: 'insufficient', wallet: finalW };
-    }
+    if (insufficient || !(tx && tx.committed)) return { ok: false, reason: 'insufficient', wallet: finalW };
     return { ok: true, wallet: finalW, reason };
   } catch (e) {
-    console.warn('[wallet] spendPoints offline fallback', e);
+    console.warn('[wallet] spendCoins offline fallback', e);
     const cur = cachedWallet();
-    if ((cur.balance || 0) < cost) return { ok: false, reason: 'insufficient', wallet: cur };
-    const next = { ...cur, balance: cur.balance - cost, spent: (cur.spent || 0) + cost, updatedAt: Date.now() };
+    if (cur.coins < cost) return { ok: false, reason: 'insufficient', wallet: cur };
+    const next = { ...cur, coins: cur.coins - cost, coinsSpent: cur.coinsSpent + cost, updatedAt: Date.now() };
     writeCache(next);
     return { ok: true, wallet: next, reason };
   }
 }
 
-/** 일일 미션 · 출석 체크 등 비현금 보너스 포인트 지급 */
-export async function grantRewardPoints(amount, reason = 'mission', pid = playerId()) {
+/** 아레나 코인 지급 (출석 · 일일 미션 · 매 판 완주/승리 · 시즌 패스) */
+export async function grantCoins(amount, reason = 'reward', pid = playerId()) {
   const bonus = Math.max(0, Math.round(Number(amount) || 0));
   if (bonus <= 0) return { ok: false, wallet: cachedWallet() };
   try {
     const { db, dbApi } = await ensureFirebase();
-    const ref = dbApi.ref(db, `mind_arena/users/${pid}/wallet`);
+    const ref = dbApi.ref(db, `${W_BASE}/${pid}`);
     const tx = await dbApi.runTransaction(ref, (cur) => {
-      const w = cur && typeof cur === 'object' && cur.balance != null ? cur : defaultWallet();
-      const nextBal = Math.max(0, Math.round(Number(w.balance) || 0) + bonus);
+      const w = normalizeWallet(cur || (pid === playerId() ? cachedWallet() : null));
       return {
         ...w,
-        balance: nextBal,
-        peak: Math.max(w.peak || START_POINTS, nextBal),
-        earned: (w.earned || 0) + bonus,
+        coins: w.coins + bonus,
+        coinsEarned: (w.coinsEarned || 0) + bonus,
         updatedAt: serverNow(),
       };
     });
-    const finalW = tx && tx.snapshot && tx.snapshot.val()
-      ? { ...defaultWallet(), ...tx.snapshot.val() }
-      : cachedWallet();
+    const finalW = tx && tx.snapshot && tx.snapshot.val() ? normalizeWallet(tx.snapshot.val()) : cachedWallet();
     if (pid === playerId()) writeCache(finalW);
-    return { ok: true, wallet: finalW, reason };
+    return { ok: true, wallet: finalW, amount: bonus, reason };
   } catch (e) {
-    console.warn('[wallet] grantRewardPoints offline fallback', e);
+    console.warn('[wallet] grantCoins offline fallback', e);
     const cur = cachedWallet();
-    const nextBal = (cur.balance || 0) + bonus;
-    const next = {
-      ...cur,
-      balance: nextBal,
-      peak: Math.max(cur.peak || START_POINTS, nextBal),
-      earned: (cur.earned || 0) + bonus,
-      updatedAt: Date.now(),
-    };
+    const next = { ...cur, coins: cur.coins + bonus, coinsEarned: cur.coinsEarned + bonus, updatedAt: Date.now() };
     writeCache(next);
-    return { ok: true, wallet: next, reason };
+    return { ok: true, wallet: next, amount: bonus, reason };
   }
 }
+
+/** 매 판 완료 시 코인 자동 지급 (승리 +15C / 완주 +5C · 일일 30판 상한) */
+export async function rewardMatchCoins({ winner = 'draw', gameId = '' } = {}) {
+  const cur = cachedWallet();
+  const today = todayKST();
+  const used = cur.matchCoinDay === today ? (cur.matchCoinCount || 0) : 0;
+  if (used >= DAILY_MATCH_COIN_CAP) return { ok: false, capped: true, amount: 0, wallet: cur };
+  const gain = winner === 'A' ? MATCH_WIN_COINS : MATCH_PLAY_COINS;
+  const res = await grantCoins(gain, `match_${gameId || 'any'}`);
+  if (res.ok && res.wallet) {
+    const next = { ...res.wallet, matchCoinDay: today, matchCoinCount: used + 1 };
+    writeCache(next);
+    return { ok: true, amount: gain, wallet: next };
+  }
+  return { ok: false, amount: 0, wallet: cur };
+}
+
+/** 스타 젬 지급 (시즌 패스 · 시즌 상위권 보상 · 추후 유료 결제 전용 슬롯) */
+export async function grantGems(amount, reason = 'season_pass', pid = playerId()) {
+  const bonus = Math.max(0, Math.round(Number(amount) || 0));
+  if (bonus <= 0) return { ok: false, wallet: cachedWallet() };
+  try {
+    const { db, dbApi } = await ensureFirebase();
+    const ref = dbApi.ref(db, `${W_BASE}/${pid}`);
+    const tx = await dbApi.runTransaction(ref, (cur) => {
+      const w = normalizeWallet(cur || (pid === playerId() ? cachedWallet() : null));
+      return {
+        ...w,
+        gems: (w.gems || 0) + bonus,
+        updatedAt: serverNow(),
+      };
+    });
+    const finalW = tx && tx.snapshot && tx.snapshot.val() ? normalizeWallet(tx.snapshot.val()) : cachedWallet();
+    if (pid === playerId()) writeCache(finalW);
+    return { ok: true, wallet: finalW, amount: bonus, reason };
+  } catch (e) {
+    console.warn('[wallet] grantGems offline fallback', e);
+    const cur = cachedWallet();
+    const next = { ...cur, gems: (cur.gems || 0) + bonus, updatedAt: Date.now() };
+    writeCache(next);
+    return { ok: true, wallet: next, amount: bonus, reason };
+  }
+}
+
+// 하위 호환 alias (외부 호출 대비)
+export const spendPoints = spendCoins;
+export const grantRewardPoints = grantCoins;

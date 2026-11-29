@@ -756,6 +756,16 @@ svg { display: block; }
 .av-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 
 /* v2.9.0 — 2.5D 아바타 의상실 · 포인트 상점 · 한정판 UI */
+.av-cur-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.av-wallet-bar.is-gem {
+  border-color: rgba(99, 230, 255, .42);
+  background: rgba(99, 230, 255, .12);
+}
+.av-wallet-bar.is-gem b { color: var(--cyan); }
 .av-wallet-bar {
   display: inline-flex;
   align-items: center;

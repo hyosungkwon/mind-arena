@@ -90,15 +90,20 @@ export function update(fn) {
 }
 
 export function addMatch(match) {
-  return update((state) => {
-    state.history.push({
-      id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6),
-      ts: Date.now(),
-      ...match,
-    });
+  const entry = {
+    id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6),
+    ts: Date.now(),
+    ...match,
+  };
+  const next = update((state) => {
+    state.history.push(entry);
     if (state.history.length > 300) state.history = state.history.slice(-300);
     return state;
   });
+  try {
+    window.dispatchEvent(new CustomEvent('ma:match-recorded', { detail: entry }));
+  } catch { /* noop */ }
+  return next;
 }
 
 export function clearHistory() {

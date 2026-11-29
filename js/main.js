@@ -13,6 +13,7 @@ import { renderLobby } from './views/lobby.js';
 import { renderStats } from './views/stats.js';
 import { renderOnline, renderRoom } from './views/online.js';
 import { currentSession, resumeRoom, normalizeCode, closeSession } from './core/net.js';
+import { rewardMatchCoins, formatCoins } from './core/wallet.js';
 import { mountBlackWhite } from './games/blackwhite.js';
 import { mountIndianPoker } from './games/indianpoker.js';
 import { mountTwoSidePoker } from './games/twosidepoker.js';
@@ -322,6 +323,14 @@ function boot() {
   $('#btn-settings').addEventListener('click', () => { sfx.tap(); openSettings(); });
 
   window.addEventListener('hashchange', onHashChange);
+  window.addEventListener('ma:match-recorded', (e) => {
+    const m = (e && e.detail) || {};
+    rewardMatchCoins({ winner: m.winner, gameId: m.gameId }).then((res) => {
+      if (res && res.ok && res.amount > 0) {
+        toast(`🪙 ${m.winner === 'A' ? '승리' : '완주'} 보상 +${formatCoins(res.amount)}!`, 1800);
+      }
+    }).catch(() => {});
+  });
   window.addEventListener('ma:room-closed', () => {
     toast('방이 종료되었습니다', 2200);
     if (/^#\/(game|room)/.test(location.hash)) location.hash = '#/online';

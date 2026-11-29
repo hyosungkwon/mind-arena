@@ -10,7 +10,7 @@ import { loadState, update } from './store.js';
 import { summarize } from './stats.js';
 import { openModal, esc, toast } from './ui.js';
 import { sfx } from './sfx.js';
-import { cachedWallet, loadWallet, spendPoints, formatPoints } from './wallet.js';
+import { cachedWallet, loadWallet, spendCoins, formatCoins, formatGems } from './wallet.js';
 import { cachedMySeason } from './season.js';
 import { ensureFirebase, playerId, serverNow } from './net.js';
 
@@ -46,11 +46,11 @@ export const AVATAR_PORTRAITS = [
   { id: 'emerald_cat', name: '에메랄드 캣', img: './assets/memory/m04.webp', kind: 'free', price: 0, badge: '기본' },
   { id: 'lunar_crest', name: '초승달 수호자', img: './assets/memory/m10.webp', kind: 'free', price: 0, badge: '기본' },
 
-  // 포인트 상점 (4종 — 비현금 게임 포인트 구매)
-  { id: 'velvet_mask', name: '벨벳 팬텀 가면', img: './assets/memory/m11.webp', kind: 'shop', price: 250, badge: '250P' },
-  { id: 'starlight_glass', name: '별빛 시간술사', img: './assets/memory/m07.webp', kind: 'shop', price: 350, badge: '350P' },
-  { id: 'ruby_dragon', name: '루비 드래곤 로드', img: './assets/memory/m03.webp', kind: 'shop', price: 450, badge: '450P' },
-  { id: 'phoenix_plume', name: '불사조 플레임', img: './assets/memory/m09.webp', kind: 'shop', price: 550, badge: '550P' },
+  // 코인 상점 (4종 — 아레나 코인 C 구매 · 랭킹 포인트와 분리)
+  { id: 'velvet_mask', name: '벨벳 팬텀 가면', img: './assets/memory/m11.webp', kind: 'shop', price: 250, badge: '250C' },
+  { id: 'starlight_glass', name: '별빛 시간술사', img: './assets/memory/m07.webp', kind: 'shop', price: 350, badge: '350C' },
+  { id: 'ruby_dragon', name: '루비 드래곤 로드', img: './assets/memory/m03.webp', kind: 'shop', price: 450, badge: '450C' },
+  { id: 'phoenix_plume', name: '불사조 플레임', img: './assets/memory/m09.webp', kind: 'shop', price: 550, badge: '550C' },
 
   // 시즌 · 특정 게임 한정판 (4종 — 조건 달성 시 자동 해금)
   {
@@ -84,19 +84,19 @@ export const AVATAR_OUTFITS = [
     svg: '<path d="M13 54c5-5 11-8 19-8s14 3 19 8v6H13z" fill="#131622" opacity=".92"/><path d="M22 48l10 10 10-10" fill="none" stroke="#f6e1a4" stroke-width="2" stroke-linejoin="round"/><polygon points="32,52 28,55 32,58 36,55" fill="#d9b65f"/>',
   },
   {
-    id: 'cloak_velvet', name: '로열 벨벳 망토', kind: 'shop', price: 150, badge: '150P',
+    id: 'cloak_velvet', name: '로열 벨벳 망토', kind: 'shop', price: 150, badge: '150C',
     svg: '<path d="M9 52c4-7 11-10 23-10s19 3 23 10v8H9z" fill="#5e1424" opacity=".9"/><path d="M12 52c5-5 12-7 20-7s15 2 20 7" fill="none" stroke="#f6e1a4" stroke-width="2"/><circle cx="32" cy="49" r="3" fill="#f6e1a4" stroke="#5e1424" stroke-width="1"/>',
   },
   {
-    id: 'crown_mini', name: '미니 로열 왕관', kind: 'shop', price: 200, badge: '200P',
+    id: 'crown_mini', name: '미니 로열 왕관', kind: 'shop', price: 200, badge: '200C',
     svg: '<path d="M21 15l3-8 8 5 8-5 3 8z" fill="#f6e1a4" stroke="#8a6318" stroke-width="1.2" stroke-linejoin="round"/><circle cx="32" cy="11.5" r="1.6" fill="#63e6ff"/>',
   },
   {
-    id: 'visor_neon', name: '네온 사이버 바이저', kind: 'shop', price: 200, badge: '200P',
+    id: 'visor_neon', name: '네온 사이버 바이저', kind: 'shop', price: 200, badge: '200C',
     svg: '<rect x="17" y="25" width="30" height="8" rx="4" fill="rgba(7,22,32,0.72)" stroke="#63e6ff" stroke-width="1.8"/><path d="M21 29h8M35 29h8" stroke="#ccf7ff" stroke-width="2" stroke-linecap="round"/>',
   },
   {
-    id: 'halo_divine', name: '아레나 황금 광륜', kind: 'shop', price: 300, badge: '300P',
+    id: 'halo_divine', name: '아레나 황금 광륜', kind: 'shop', price: 300, badge: '300C',
     svg: '<ellipse cx="32" cy="10" rx="14" ry="3.2" fill="none" stroke="#f6e1a4" stroke-width="2.4"/><ellipse cx="32" cy="10" rx="14" ry="3.2" fill="none" stroke="#fff7dc" stroke-width="1" opacity=".8"/>',
   },
   {
@@ -251,7 +251,7 @@ export function evaluateItemStatus(item, slot = 'portraits') {
       owned,
       kind: 'shop',
       price: item.price || 0,
-      progressText: owned ? '보유 중' : `${formatPoints(item.price || 0)} 구매`,
+      progressText: owned ? '보유 중' : `${formatCoins(item.price || 0)} 구매`,
       pct: owned ? 100 : 0,
     };
   }
@@ -405,14 +405,14 @@ export function openAvatarModal({ onSave } = {}) {
     let lockBar = '';
     if (locked) {
       if (locked.status.kind === 'shop') {
-        const canAfford = (wallet.balance || 0) >= locked.status.price;
+        const canAfford = (wallet.coins || 0) >= locked.status.price;
         lockBar = `<div class="av-lock-bar is-shop">
           <div class="alb-info">
             <b>🔒 ${esc(locked.item.name)}</b>
-            <span>게임 포인트 <b>${formatPoints(locked.status.price)}</b>로 영구 해금 (비현금)</span>
+            <span>아레나 코인 <b>${formatCoins(locked.status.price)}</b>로 영구 해금 (랭킹 포인트 변동 없음)</span>
           </div>
           <button type="button" class="btn btn-gold btn-sm" data-buy-slot="${locked.slot}" data-buy-id="${locked.item.id}" ${busy ? 'disabled' : ''}>
-            ${canAfford ? `${formatPoints(locked.status.price)} 구매` : '포인트 부족'}
+            ${canAfford ? `🪙 ${formatCoins(locked.status.price)} 구매` : '코인 부족'}
           </button>
         </div>`;
       } else {
@@ -434,7 +434,7 @@ export function openAvatarModal({ onSave } = {}) {
       tabBody = `
         <div class="av-sec-k">기본 2.5D 아바타</div>
         <div class="av-card-grid">${freeItems.map((x) => renderItemCard(x, 'portraits', draft.portrait)).join('')}</div>
-        <div class="av-sec-k">포인트 상점 · 프리미엄 2.5D</div>
+        <div class="av-sec-k">코인 상점 · 프리미엄 2.5D (🪙 C)</div>
         <div class="av-card-grid">${shopItems.map((x) => renderItemCard(x, 'portraits', draft.portrait)).join('')}</div>
         <div class="av-sec-k">시즌 · 특정 게임 한정판</div>
         <div class="av-card-grid">${limItems.map((x) => renderItemCard(x, 'portraits', draft.portrait)).join('')}</div>`;
@@ -465,13 +465,13 @@ export function openAvatarModal({ onSave } = {}) {
 
     host.innerHTML = `
       <div class="av-preview-wrap">
-        <div class="av-wallet-bar">
-          <span>내 포인트 지갑</span>
-          <b>${formatPoints(wallet.balance)}</b>
+        <div class="av-cur-pills">
+          <div class="av-wallet-bar"><span>🪙 코인</span><b id="av-coin-val">${formatCoins(wallet.coins)}</b></div>
+          <div class="av-wallet-bar is-gem"><span>💎 젬</span><b>${formatGems(wallet.gems)}</b></div>
         </div>
         ${renderAvatarSVG(draft, { size: 108, cls: 'av-big' })}
         <div class="av-cur-label"><b>${esc(por.name)}</b> · ${esc(out.name)}</div>
-        <span class="av-preview-note">잠긴 의상도 미리 입어보고 포인트 구매·해금 조건을 확인할 수 있습니다</span>
+        <span class="av-preview-note">의상은 아레나 코인(C)으로 구매하며, 랭킹 포인트(P)는 차감되지 않습니다</span>
       </div>
       ${lockBar}
       <div class="av-tabs" role="tablist">
@@ -498,25 +498,25 @@ export function openAvatarModal({ onSave } = {}) {
       const list = slot === 'portraits' ? AVATAR_PORTRAITS : AVATAR_OUTFITS;
       const item = list.find((x) => x.id === id);
       if (!item || item.kind !== 'shop') return;
-      if ((wallet.balance || 0) < item.price) {
+      if ((wallet.coins || 0) < item.price) {
         sfx.lose();
-        toast(`포인트가 부족합니다 (필요 ${formatPoints(item.price)})`, 2200);
+        toast(`아레나 코인이 부족합니다 (필요 ${formatCoins(item.price)})`, 2200);
         return;
       }
       busy = true;
       paint();
-      const res = await spendPoints(item.price, `avatar_${slot}_${id}`);
+      const res = await spendCoins(item.price, `avatar_${slot}_${id}`);
       wallet = res.wallet || wallet;
       busy = false;
       if (!res.ok) {
         sfx.lose();
-        toast('포인트가 부족해 구매하지 못했습니다', 2200);
+        toast('코인이 부족해 구매하지 못했습니다', 2200);
         paint();
         return;
       }
       addOwnedItem(slot, id);
       sfx.win();
-      toast(`✨ ${item.name} 구매 완료! (-${formatPoints(item.price)})`, 2200);
+      toast(`✨ ${item.name} 구매 완료! (-${formatCoins(item.price)})`, 2200);
       paint();
       return;
     }
