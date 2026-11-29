@@ -12,6 +12,7 @@ import { openModal, esc, toast } from './ui.js';
 import { sfx } from './sfx.js';
 import { cachedWallet, loadWallet, spendPoints, formatPoints } from './wallet.js';
 import { cachedMySeason } from './season.js';
+import { ensureFirebase, playerId, serverNow } from './net.js';
 
 export const AVATAR_BGS = [
   { id: 'gold', name: '골드 오라', a: '#3d2e10', b: '#120e07', ring: '#f6e1a4' },
@@ -196,6 +197,46 @@ function addOwnedItem(slot, id) {
     s.players = { ...s.players, wardrobe: { ...w, [slot]: list } };
     return s;
   });
+  pushWardrobeCloud().catch(() => {});
+}
+
+/** 구매한 아바타·의상을 Firebase(mind_arena/leaderboard/__wardrobe/{pid})에 백업·병합 */
+export async function syncWardrobeCloud() {
+  const pid = playerId();
+  if (!pid) return ownedWardrobe();
+  try {
+    const { db, dbApi } = await ensureFirebase();
+    const ref = dbApi.ref(db, `mind_arena/leaderboard/__wardrobe/${pid}`);
+    const snap = await dbApi.get(ref);
+    const cloud = (snap.exists() && snap.val()) || {};
+    const local = ownedWardrobe();
+    const mergedP = Array.from(new Set([...(local.portraits || []), ...(Array.isArray(cloud.portraits) ? cloud.portraits : [])]));
+    const mergedO = Array.from(new Set([...(local.outfits || []), ...(Array.isArray(cloud.outfits) ? cloud.outfits : [])]));
+    update((s) => {
+      s.players = { ...s.players, wardrobe: { portraits: mergedP, outfits: mergedO } };
+      return s;
+    });
+    if (mergedP.length !== (cloud.portraits || []).length || mergedO.length !== (cloud.outfits || []).length) {
+      await dbApi.set(ref, { portraits: mergedP, outfits: mergedO, updatedAt: serverNow() }).catch(() => {});
+    }
+    return { portraits: mergedP, outfits: mergedO };
+  } catch {
+    return ownedWardrobe();
+  }
+}
+
+async function pushWardrobeCloud() {
+  const pid = playerId();
+  if (!pid) return;
+  try {
+    const { db, dbApi } = await ensureFirebase();
+    const cur = ownedWardrobe();
+    await dbApi.set(dbApi.ref(db, `mind_arena/leaderboard/__wardrobe/${pid}`), {
+      portraits: cur.portraits,
+      outfits: cur.outfits,
+      updatedAt: serverNow(),
+    });
+  } catch { /* noop */ }
 }
 
 /** 아이템 보유·해금 상태 및 달성률 계산 */
@@ -323,8 +364,8 @@ export function openAvatarModal({ onSave } = {}) {
   });
 
   const host = api.body.querySelector('#av-studio-root');
-  loadWallet().then((w) => {
-    wallet = w;
+  Promise.all([loadWallet(), syncWardrobeCloud()]).then(([w]) => {
+    wallet = w || wallet;
     if (host.isConnected) paint();
   }).catch(() => {});
 

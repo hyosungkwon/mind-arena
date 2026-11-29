@@ -369,3 +369,42 @@ export async function spendPoints(amount, reason = 'shop', pid = playerId()) {
     return { ok: true, wallet: next, reason };
   }
 }
+
+/** 일일 미션 · 출석 체크 등 비현금 보너스 포인트 지급 */
+export async function grantRewardPoints(amount, reason = 'mission', pid = playerId()) {
+  const bonus = Math.max(0, Math.round(Number(amount) || 0));
+  if (bonus <= 0) return { ok: false, wallet: cachedWallet() };
+  try {
+    const { db, dbApi } = await ensureFirebase();
+    const ref = dbApi.ref(db, `mind_arena/users/${pid}/wallet`);
+    const tx = await dbApi.runTransaction(ref, (cur) => {
+      const w = cur && typeof cur === 'object' && cur.balance != null ? cur : defaultWallet();
+      const nextBal = Math.max(0, Math.round(Number(w.balance) || 0) + bonus);
+      return {
+        ...w,
+        balance: nextBal,
+        peak: Math.max(w.peak || START_POINTS, nextBal),
+        earned: (w.earned || 0) + bonus,
+        updatedAt: serverNow(),
+      };
+    });
+    const finalW = tx && tx.snapshot && tx.snapshot.val()
+      ? { ...defaultWallet(), ...tx.snapshot.val() }
+      : cachedWallet();
+    if (pid === playerId()) writeCache(finalW);
+    return { ok: true, wallet: finalW, reason };
+  } catch (e) {
+    console.warn('[wallet] grantRewardPoints offline fallback', e);
+    const cur = cachedWallet();
+    const nextBal = (cur.balance || 0) + bonus;
+    const next = {
+      ...cur,
+      balance: nextBal,
+      peak: Math.max(cur.peak || START_POINTS, nextBal),
+      earned: (cur.earned || 0) + bonus,
+      updatedAt: Date.now(),
+    };
+    writeCache(next);
+    return { ok: true, wallet: next, reason };
+  }
+}

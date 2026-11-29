@@ -882,6 +882,156 @@ svg { display: block; }
   background: linear-gradient(90deg, var(--cyan), var(--gold-hi));
 }
 
+/* ==========================================================================
+   v3.0.0 — 일일 미션 · 7일 출석 체크 · 프로필 칭호
+   ========================================================================== */
+.hero-top-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hero-mission-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(99, 230, 255, .42);
+  background: rgba(99, 230, 255, .14);
+  color: #ccf7ff;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.hero-mission-btn:active { transform: scale(.95); }
+.hm-dot {
+  font-style: normal;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-grid;
+  place-items: center;
+}
+.hm-dot[hidden] { display: none; }
+.hero-title-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 182, 95, .36);
+  background: rgba(217, 182, 95, .1);
+  color: var(--gold-hi);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ms-hub { display: flex; flex-direction: column; gap: 10px; }
+.ci-card {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(217, 182, 95, .36);
+  background: linear-gradient(160deg, rgba(217, 182, 95, .12), rgba(255, 255, 255, .02));
+}
+.ci-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ci-head b { display: block; font-size: 13.5px; color: var(--ink); }
+.ci-head span { display: block; font-size: 11px; color: var(--ink-mute); margin-top: 2px; }
+.ci-days {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.ci-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .28);
+  font-size: 10px;
+  color: var(--ink-mute);
+}
+.ci-day b { font-family: var(--font-num); font-size: 10px; color: var(--ink-dim); }
+.ci-day i { font-style: normal; font-size: 10px; }
+.ci-day.is-done { border-color: rgba(63, 224, 161, .5); background: rgba(63, 224, 161, .14); color: var(--green); }
+.ci-day.is-done b { color: var(--green); }
+.ci-day.is-next { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-hi); box-shadow: 0 0 0 1px rgba(217, 182, 95, .35); }
+.ci-day.is-next b { color: var(--gold-hi); }
+.ci-day.is-big { border-color: rgba(217, 182, 95, .42); }
+
+.ms-list { display: flex; flex-direction: column; gap: 7px; }
+.ms-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+}
+.ms-item.is-done { opacity: .72; }
+.ms-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(217, 182, 95, .14);
+  color: var(--gold-hi);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  flex: none;
+}
+.ms-info { flex: 1; min-width: 0; }
+.ms-info b { display: block; font-size: 12.5px; color: var(--ink); }
+.ms-info span { display: block; font-size: 11px; color: var(--ink-mute); margin-top: 2px; }
+.ms-claimed { font-size: 11.5px; font-weight: 800; color: var(--green); flex: none; }
+.ms-footnote { margin: 2px 0 0; font-size: 11px; color: var(--ink-faint); text-align: center; line-height: 1.5; }
+
+.ti-cur {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(217, 182, 95, .38);
+  background: rgba(217, 182, 95, .12);
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.ti-cur b { color: var(--gold-hi); font-size: 13.5px; }
+.ti-list { display: flex; flex-direction: column; gap: 6px; }
+.ti-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+  text-align: left;
+}
+.ti-row.is-active { border-color: var(--gold); background: var(--gold-soft); }
+.ti-row.is-locked { opacity: .7; }
+.ti-ico { font-size: 17px; flex: none; }
+.ti-main { flex: 1; min-width: 0; }
+.ti-main b { display: block; font-size: 12.5px; color: var(--ink); }
+.ti-main i { display: block; font-style: normal; font-size: 11px; color: var(--ink-mute); margin-top: 2px; }
+.ti-tag { font-size: 11px; font-weight: 800; color: var(--gold-hi); flex: none; }
+
 /* 대기실 아바타 행 */
 .rp-row { display: flex; align-items: center; gap: 8px; padding-left: 10px; min-width: 0; }
 .rp-info { display: flex; flex-direction: column; min-width: 0; }

@@ -11,6 +11,7 @@ import { cachedWallet, loadWallet, formatPoints } from '../core/wallet.js';
 import { cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason, daysLeftLabel, tierOf } from '../core/season.js';
 import { myAvatar, renderAvatarSVG, openAvatarModal } from '../core/avatar.js';
 import { bwCrest, renderMemoryCrest, rpsEmblem } from '../core/art.js';
+import { myTitle, claimableCount, openMissionsModal } from '../core/missions.js';
 
 export function openRules(gameId, opts = {}) {
   const g = getGame(gameId);
@@ -244,16 +245,27 @@ export function renderLobby(root, params, ctx) {
   const mySeason0 = cachedMySeason(season0.id);
   const tier0 = tierOf(mySeason0.peak || mySeason0.points);
   const pick = todayPick();
+  const title0 = myTitle();
+  const claim0 = claimableCount();
   let destroyed = false;
 
   root.innerHTML = `
     <section class="hero">
       <div class="hero-top-row">
         <span class="hero-kicker" id="lb-season"><i class="dot"></i>${esc(season0.name)} · ${esc(daysLeftLabel(season0))}</span>
-        <button class="hero-av-btn" data-act="avatar" type="button" aria-label="아바타 꾸미기">
-          <span id="lb-av-slot">${renderAvatarSVG(myAvatar(), { size: 30 })}</span>
-          <span>아바타</span>
-        </button>
+        <div class="hero-top-btns">
+          <button class="hero-mission-btn" data-act="missions" type="button" aria-label="일일 미션 및 출석">
+            <span>🎁 미션</span>
+            <i class="hm-dot" id="lb-m-dot" ${claim0 > 0 ? '' : 'hidden'}>${claim0}</i>
+          </button>
+          <button class="hero-av-btn" data-act="avatar" type="button" aria-label="아바타 꾸미기">
+            <span id="lb-av-slot">${renderAvatarSVG(myAvatar(), { size: 30 })}</span>
+            <span>의상실</span>
+          </button>
+        </div>
+      </div>
+      <div class="hero-title-chip" id="lb-title-chip" data-act="missions" role="button" tabindex="0">
+        <span>${title0.ico} ${esc(title0.name)}</span>
       </div>
       <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
       <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI와, 혹은 온라인 방에서 포인트를 걸고 겨뤄보세요.</p>
@@ -344,15 +356,38 @@ export function renderLobby(root, params, ctx) {
     `;
   }
 
+  function refreshLobbyHud(w) {
+    if (destroyed) return;
+    if (w) {
+      const el = root.querySelector('#lb-wallet');
+      if (el) el.textContent = formatPoints(w.balance);
+    }
+    const cnt = claimableCount();
+    const dot = root.querySelector('#lb-m-dot');
+    if (dot) {
+      dot.textContent = String(cnt);
+      dot.hidden = cnt <= 0;
+    }
+    const t = myTitle();
+    const tc = root.querySelector('#lb-title-chip span');
+    if (tc) tc.textContent = `${t.ico} ${t.name}`;
+  }
+
   function onClick(e) {
-    const t = e.target.closest('[data-go], [data-rule], [data-soon], [data-filter], [data-act="avatar"]');
+    const t = e.target.closest('[data-go], [data-rule], [data-soon], [data-filter], [data-act]');
     if (!t) return;
+    if (t.dataset.act === 'missions') {
+      sfx.tap();
+      openMissionsModal({ onUpdate: (w) => refreshLobbyHud(w) });
+      return;
+    }
     if (t.dataset.act === 'avatar') {
       sfx.tap();
       openAvatarModal({
         onSave: (av) => {
           const slot = root.querySelector('#lb-av-slot');
           if (slot) slot.innerHTML = renderAvatarSVG(av, { size: 30 });
+          refreshLobbyHud(cachedWallet());
         },
       });
       return;

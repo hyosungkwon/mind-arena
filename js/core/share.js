@@ -12,6 +12,7 @@ import { APP_VERSION } from '../data.js';
 import { openModal, toast, esc } from './ui.js';
 import { sfx } from './sfx.js';
 import { myAvatar, portraitOf, AVATAR_BGS } from './avatar.js';
+import { myTitle } from './missions.js';
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -114,9 +115,10 @@ export function buildProfileCardCanvas(avatarImg = null) {
   ctx.font = '800 38px system-ui, sans-serif';
   ctx.fillText(name, 120, 122);
 
+  const myT = myTitle();
   ctx.fillStyle = '#a3acc2';
   ctx.font = '600 16px system-ui, sans-serif';
-  ctx.fillText(`두뇌 · 심리전 아케이드  |  ${por.name} · 14종 완성형`, 120, 152);
+  ctx.fillText(`${myT.ico} ${myT.name}  |  ${por.name} · 14종 완성형`, 120, 152);
 
   // 4개 지표 카드
   const stats = [
