@@ -187,6 +187,16 @@ function artFor(g) {
       <div class="art-vs">WALL GO · 2~4P</div>
     </div>`;
   }
+  if (g.id === 'minusauction') {
+    return `<div class="gc-art gc-art-ma">
+      <div class="art-glow"></div>
+      <div class="art-ma">
+        <span class="ama-card"><b>-27</b><i>🪙 6</i></span>
+        <span class="ama-chain">-18 · -19 · -20</span>
+      </div>
+      <div class="art-vs">MINUS AUCTION · 3~5P</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>
@@ -335,7 +345,7 @@ export function renderLobby(root, params, ctx) {
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>COMPLETE ARCADE</b> — 로비 카탈로그 <b>14종 100% 플레이 가능</b> · 포인트 경제 · 시즌제 · 최대 6인 온라인 방 · 스튜디오 BGM·승리 연출·전적 공유 카드를 지원합니다.
+      <b>COMPLETE ARCADE</b> — 로비 카탈로그 <b>16종 100% 플레이 가능</b> · 포인트 경제 · 시즌제 · 일일 미션/출석 · 2.5D 아바타 의상실 · 최대 6인 공개 방/관전을 지원합니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 비현금 게임 전용 포인트</span>
     </div>
   `;

@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo'];
+const PLAYABLE_ONLINE = ['blackwhite', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타' };
@@ -103,6 +103,12 @@ export const SETTING_SCHEMA = {
     { k: 'size', label: '보드 크기', opts: [[5, '5×5 (빠름)'], [7, '7×7 (정통)']] },
     { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
     { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
+  ],
+  minusauction: [
+    { k: 'seats', label: '참여 인원', opts: [[3, '3인'], [4, '4인'], [5, '5인']] },
+    { k: 'deckSize', label: '경매 카드 수', opts: [[16, '16장 (빠름)'], [24, '24장 (정통)']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '매 턴 제한시간', opts: [[0, '무제한'], [15, '15초'], [25, '25초'], [45, '45초']] },
   ],
 };
 
@@ -558,7 +564,7 @@ export function renderRoom(root, params, ctx) {
     stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
 
     function isMultiGameId(id) {
-      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society' || id === 'wallgo';
+      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society' || id === 'wallgo' || id === 'minusauction';
     }
 
     function maxSeatsOf() {
@@ -567,6 +573,9 @@ export function renderRoom(root, params, ctx) {
       }
       if (pickedGame === 'society') {
         return Math.max(4, Math.min(6, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 5));
+      }
+      if (pickedGame === 'minusauction') {
+        return Math.max(3, Math.min(5, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 4));
       }
       if (pickedGame === 'quattro' || pickedGame === 'yut' || pickedGame === 'wallgo') {
         return Math.max(2, Math.min(4, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 4));

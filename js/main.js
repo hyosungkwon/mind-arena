@@ -28,6 +28,7 @@ import { mountYut } from './games/yut.js';
 import { mountSociety } from './games/society.js';
 import { mountMemento } from './games/memento.js';
 import { mountWallGo } from './games/wallgo.js';
+import { mountMinusAuction } from './games/minusauction.js';
 
 const screen = $('#screen');
 let current = null;
@@ -119,6 +120,7 @@ function render() {
       else if (id === 'society') current = mountSociety(screen, params, gameCtx);
       else if (id === 'memento') current = mountMemento(screen, params, gameCtx);
       else if (id === 'wallgo') current = mountWallGo(screen, params, gameCtx);
+      else if (id === 'minusauction') current = mountMinusAuction(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       const st = loadState();
       socialOverlay = mountGameSocial({

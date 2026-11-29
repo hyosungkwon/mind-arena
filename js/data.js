@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '3.1.0';
+export const APP_VERSION = '3.2.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -393,6 +393,22 @@ const RULES_WALLGO = `
   <li>내 말만 들어 있는 <b>단독 점유 영토 칸 수의 총합</b>이 가장 큰 플레이어가 승리합니다! (동점이면 단일 최대 영토 크기 비교)</li>
 </ul>`;
 
+const RULES_MINUSAUCTION = `
+<h4>한눈에</h4>
+<p><b>3~35 마이너스 카드 33장 중 9장을 비공개로 빼고</b> 남은 24장으로 겨루는 3~5인 심리 경매 게임입니다.</p>
+<div class="kv"><span>인원</span><span>3~5인 (AI 채우기 지원)</span></div>
+<div class="kv"><span>시작 칩</span><span>3~4인 11칩 · 5인 9칩</span></div>
+<h4>매 턴 선택 (2가지)</h4>
+<ul>
+  <li><b>칩 1개 내고 패스</b>: 내 칩 1개를 카드 위에 올려두고 다음 사람에게 넘깁니다. (칩이 0이면 패스 불가)</li>
+  <li><b>카드 가져오기</b>: 중앙의 마이너스 카드와 그 위에 쌓인 칩을 모두 가져옵니다. 가져간 사람이 다음 카드의 선공이 됩니다.</li>
+</ul>
+<h4>연속 숫자 묶음 · 승리 조건</h4>
+<ul>
+  <li>내가 가진 카드 중 <b>연속된 숫자(예: -18, -19, -20)</b>는 <b>가장 작은 숫자(-18) 1개만 감점</b>됩니다!</li>
+  <li>남은 칩 1개는 <b>+1점</b>으로 계산하며, <code>보유 칩 - 감점 합</code>이 가장 높은 플레이어가 우승합니다.</li>
+</ul>`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -505,6 +521,12 @@ export const GAMES = [
     genres: ['전략', '보드'], roundLabel: '7×7 · 영역 분할',
     desc: '매 턴 말을 0~2칸 이동하고 사방 중 한 곳에 벽을 세워 자기만의 단독 영토를 가장 넓게 가두는 전략 보드게임.',
     playable: true, phase: 4, accent: 'cyan', icon: '🧱', rules: RULES_WALLGO,
+  },
+  {
+    id: 'minusauction', name: '마이너스 경매', sub: 'MINUS AUCTION', players: 5, playersLabel: '3~5인',
+    genres: ['경매', '심리'], roundLabel: '24장 · 연속 감면',
+    desc: '칩을 내고 넘길지, 쌓인 칩과 함께 연속 숫자로 낚아챌지 눈치싸움을 벌이는 3~5인 대표 심리 경매전.',
+    playable: true, phase: 4, accent: 'crimson', icon: '🏷', rules: RULES_MINUSAUCTION,
   },
 ];
 

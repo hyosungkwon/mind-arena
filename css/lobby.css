@@ -861,3 +861,42 @@
 .aw-c.own-b { background: rgba(99, 230, 255, .22); color: var(--cyan); }
 .aw-c.w-r { border-right: 3px solid var(--gold-hi); }
 .aw-c.w-b { border-bottom: 3px solid var(--gold-hi); }
+
+/* v3.2.0 — 마이너스 경매 로비 카드 아트 */
+.gc-art-ma::before {
+  background:
+    radial-gradient(85% 120% at 24% -10%, rgba(255, 95, 109, .28), transparent 65%),
+    radial-gradient(75% 110% at 84% 115%, rgba(217, 182, 95, .26), transparent 66%);
+}
+.art-ma {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-bottom: 14px;
+}
+.ama-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 95, 109, .55);
+  background: linear-gradient(160deg, #321620, #160c11);
+  box-shadow: 0 12px 22px -12px rgba(0, 0, 0, .95);
+}
+.ama-card b { font-family: var(--font-display); font-size: 26px; color: #ff8c99; line-height: 1; }
+.ama-card i { font-style: normal; font-size: 13px; font-weight: 800; color: var(--gold-hi); }
+.ama-chain {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 182, 95, .42);
+  background: rgba(217, 182, 95, .14);
+  color: var(--gold-hi);
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  font-weight: 800;
+}

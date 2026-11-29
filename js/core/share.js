@@ -118,7 +118,7 @@ export function buildProfileCardCanvas(avatarImg = null) {
   const myT = myTitle();
   ctx.fillStyle = '#a3acc2';
   ctx.font = '600 16px system-ui, sans-serif';
-  ctx.fillText(`${myT.ico} ${myT.name}  |  ${por.name} · 14종 완성형`, 120, 152);
+  ctx.fillText(`${myT.ico} ${myT.name}  |  ${por.name} · 16종 아케이드`, 120, 152);
 
   // 4개 지표 카드
   const stats = [

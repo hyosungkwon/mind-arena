@@ -2976,3 +2976,167 @@ body.is-game .screen { padding-top: 10px; }
 }
 .wg-fs.is-win { border-color: var(--gold); background: var(--gold-soft); }
 .wg-fs b { font-family: var(--font-num); color: var(--gold-hi); }
+
+/* ==========================================================================
+   v3.2.0 — 마이너스 경매 (MINUS AUCTION · 3~5인 심리 경매전)
+   ========================================================================== */
+.ma-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 8px;
+}
+.ma-card-big {
+  width: 146px;
+  padding: 14px 12px 12px;
+  border-radius: 18px;
+  border: 2px solid rgba(255, 95, 109, .58);
+  background:
+    radial-gradient(90% 90% at 30% 10%, rgba(255, 95, 109, .22), transparent 65%),
+    linear-gradient(165deg, #27151d, #120b10);
+  box-shadow: 0 20px 38px -18px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.ma-card-big.is-link {
+  border-color: var(--gold-hi);
+  background:
+    radial-gradient(90% 90% at 30% 10%, rgba(217, 182, 95, .28), transparent 65%),
+    linear-gradient(165deg, #2d2515, #14110b);
+  box-shadow: 0 0 26px -6px rgba(217, 182, 95, .55), 0 20px 38px -18px rgba(0, 0, 0, .95);
+}
+.ma-cb-k { font-size: 11px; font-weight: 800; color: var(--ink-dim); letter-spacing: .04em; }
+.ma-card-big.is-link .ma-cb-k { color: var(--gold-hi); }
+.ma-cb-num {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 1;
+  color: #ff8e9b;
+  text-shadow: 0 8px 20px rgba(255, 95, 109, .4);
+}
+.ma-card-big.is-link .ma-cb-num { color: var(--gold-hi); text-shadow: 0 8px 20px rgba(217, 182, 95, .45); }
+.ma-cb-pot {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 182, 95, .42);
+  background: rgba(217, 182, 95, .14);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--gold-hi);
+}
+.ma-cb-pot b { font-family: var(--font-num); font-size: 15px; }
+.ma-stage-turn { font-size: 12.5px; color: var(--ink-dim); text-align: center; }
+.ma-stage-turn b { color: var(--gold-hi); }
+
+.ma-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.ma-actions .btn { font-size: 13px; padding: 12px 8px; }
+.ma-take-btn {
+  border-color: rgba(255, 95, 109, .48) !important;
+  background: rgba(255, 95, 109, .14) !important;
+  color: #ffd5da !important;
+}
+
+.ma-players {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.ma-p {
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ma-p.is-turn {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  box-shadow: 0 0 0 1px rgba(217, 182, 95, .36);
+}
+.ma-p.is-me { border-color: rgba(99, 230, 255, .35); }
+.ma-p-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.ma-p-name { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; }
+.ma-p-name em { font-style: normal; }
+.ma-p-name i {
+  font-style: normal;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--gold-hi);
+  color: #161005;
+  margin-left: 3px;
+}
+.ma-p.ma-a em { color: var(--gold-hi); }
+.ma-p.ma-b em { color: var(--cyan); }
+.ma-p.ma-c em { color: var(--violet); }
+.ma-p.ma-d em { color: var(--red); }
+.ma-p.ma-e em { color: var(--green); }
+.ma-p-chips { font-size: 12px; color: var(--ink-dim); font-family: var(--font-num); }
+.ma-p-chips b { color: var(--ink); }
+.ma-p-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 22px;
+  align-items: center;
+}
+.ma-no-cards { font-size: 11px; color: var(--ink-faint); }
+.ma-mini-c {
+  padding: 2px 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 95, 109, .36);
+  background: rgba(255, 95, 109, .12);
+  color: #ffb8c0;
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.ma-chain {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(217, 182, 95, .48);
+  background: rgba(217, 182, 95, .14);
+  font-family: var(--font-num);
+  font-size: 11.5px;
+}
+.ma-chain b { color: var(--gold-hi); font-weight: 900; }
+.ma-chain i { font-style: normal; color: var(--ink-mute); text-decoration: line-through; opacity: .75; }
+
+.ma-rank-list { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 14px; }
+.ma-rk-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12.5px;
+}
+.ma-rk-row.is-win { border-color: var(--gold); background: var(--gold-soft); }
+.ma-rk-n { font-weight: 900; color: var(--gold-hi); }
+.ma-rk-name { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma-rk-det { font-family: var(--font-num); font-size: 11.5px; color: var(--ink-mute); }
+.ma-rk-sc { font-family: var(--font-num); color: var(--ink); }
