@@ -3427,3 +3427,81 @@ body.is-game .screen { padding-top: 10px; }
   font-size: 11px; color: var(--ink-mute);
 }
 .ih-tier-row b { color: var(--gold-hi); font-family: var(--font-num); }
+
+/* ==========================================================================
+   그라데이션 (GRADATION) — 비밀 배치 · 통 7개 · 색만 보이는 숫자 대결
+   ========================================================================== */
+.gd-place { margin-top: 4px; }
+.gd-sec-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 11px; font-weight: 800; letter-spacing: .03em; color: var(--ink-mute);
+  margin-bottom: 8px;
+}
+.gd-sec-head b { font-family: var(--font-num); font-size: 14px; color: var(--gold-hi); }
+.gd-sec-head b.over { color: var(--red); }
+
+.gd-boxes, .gd-my-boxes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.gd-box {
+  position: relative;
+  aspect-ratio: 0.72;
+  min-height: 68px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px;
+  padding: 4px 2px;
+  color: var(--ink);
+  overflow: hidden;
+}
+.gd-box.c-black { background: linear-gradient(180deg, #1b1d26, #0a0b10); }
+.gd-box.c-gray { background: linear-gradient(180deg, #454b5c, #242833); }
+.gd-box.c-light { background: linear-gradient(180deg, #98a2b6, #6a7386); color: #10131a; }
+.gd-box.c-white { background: linear-gradient(180deg, #f4f7fd, #d6dce8); color: #10131a; }
+.gd-box-n { font-family: var(--font-display); font-size: 22px; line-height: 1; }
+.gd-box-i { font-size: 8.5px; opacity: .55; font-family: var(--font-num); }
+.gd-box.is-empty .gd-box-n { opacity: .28; }
+.gd-box.is-empty { border-style: dashed; }
+.gd-box.is-pick { outline: 2px solid var(--gold); outline-offset: 1px; }
+.gd-box.is-played { opacity: .38; }
+.gd-box.is-played .gd-box-n { opacity: 1; }
+.gd-box-x {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  font-size: 8px; font-weight: 900; letter-spacing: .06em;
+  background: rgba(0, 0, 0, .45); color: #fff; padding: 1px 0;
+}
+.gd-box.is-opp.is-played { opacity: .85; }
+
+.gd-palette { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 10px; }
+.gd-cube {
+  position: relative;
+  padding: 9px 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink);
+  font-family: var(--font-num); font-size: 15px; font-weight: 700;
+}
+.gd-cube i {
+  position: absolute; right: 3px; bottom: 1px;
+  font-style: normal; font-size: 8px; color: var(--ink-faint);
+}
+.gd-cube.is-full { opacity: .3; }
+.gd-place-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.gd-place-actions .btn-gold { margin-left: auto; }
+
+.gd-board { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.gd-row { }
+.gd-side { display: flex; flex-direction: column; gap: 6px; }
+.gd-lbl { font-size: 11px; font-weight: 800; color: var(--ink-mute); letter-spacing: .03em; }
+.gd-my-boxes.opp .gd-box { aspect-ratio: 1.35; }
+.gd-wait { text-align: center; font-size: 13px; color: var(--ink-mute); padding: 30px 10px; }
+.gd-mini {
+  display: inline-grid; place-items: center;
+  width: 24px; height: 28px; border-radius: 6px;
+  font-family: var(--font-num); font-size: 12px; font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+.gd-mini.c-black { background: #0b0c11; color: #fff; }
+.gd-mini.c-gray { background: #3a3f4d; color: #fff; }
+.gd-mini.c-light { background: #8b95a9; color: #10131a; }
+.gd-mini.c-white { background: #eef2fa; color: #10131a; }
