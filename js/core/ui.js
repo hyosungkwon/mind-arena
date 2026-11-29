@@ -21,20 +21,56 @@ export function sleep(ms) {
   return new Promise((res) => setTimeout(res, ms));
 }
 
-/* ---------- 토스트 ---------- */
-let toastTimer = 0;
+/* ---------- 토스트 ----------
+   · 토스트마다 자기 타이머를 따로 갖는다.
+     (예전에는 전역 타이머 하나를 공유해서, 뒤에 뜬 토스트가 앞 토스트의 타이머를
+      clearTimeout 해 버리는 순간 앞 토스트는 is-out도 못 붙이고 DOM에 영원히 남았다.
+      화면을 이동해도 하단에 계속 겹쳐 보이던 버그의 원인)
+   · 최대 3개까지만 쌓고, 넘치면 가장 오래된 것을 즉시 정리한다.
+   · is-out 애니메이션이 어떤 이유로 끝나지 않아도 강제 제거 타이머가 남아 있다. */
+const TOAST_MAX = 3;
+const TOAST_OUT_MS = 240;
+const toastTimers = new WeakMap();
+
+function dismissToast(node) {
+  if (!node || !node.isConnected || node.dataset.out === '1') return;
+  node.dataset.out = '1';
+  const timer = toastTimers.get(node);
+  if (timer) {
+    clearTimeout(timer);
+    toastTimers.delete(node);
+  }
+  node.classList.add('is-out');
+  const remove = () => { if (node.isConnected) node.remove(); };
+  node.addEventListener('animationend', (e) => { if (e.target === node) remove(); }, { once: true });
+  window.setTimeout(remove, TOAST_OUT_MS + 200);
+}
+
 export function toast(message, ms = 1900) {
   const host = document.getElementById('toast-host');
   if (!host) return;
+  const live = Array.from(host.querySelectorAll('.toast:not(.is-out)'));
+  while (live.length >= TOAST_MAX) dismissToast(live.shift());
   const node = document.createElement('div');
   node.className = 'toast';
   node.textContent = message;
+  node.setAttribute('role', 'status');
   host.appendChild(node);
-  clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => {
-    node.classList.add('is-out');
-    window.setTimeout(() => node.remove(), 260);
-  }, ms);
+  toastTimers.set(node, window.setTimeout(() => dismissToast(node), Math.max(600, Number(ms) || 1900)));
+}
+
+/* 화면 전환 등에서 남아 있는 토스트를 즉시 정리 */
+export function clearToasts() {
+  const host = document.getElementById('toast-host');
+  if (!host) return;
+  Array.from(host.children).forEach((node) => {
+    const timer = toastTimers.get(node);
+    if (timer) {
+      clearTimeout(timer);
+      toastTimers.delete(node);
+    }
+    node.remove();
+  });
 }
 
 /* ---------- 모달 ---------- */
@@ -79,9 +115,10 @@ export function openModal({
   document.body.style.overflow = 'hidden';
 
   let closed = false;
-  function close() {
+  function close(opts) {
     if (closed) return;
     closed = true;
+    const silent = !!(opts && opts.silent);
     back.style.animation = 'fade-in .18s ease reverse forwards';
     const i = stack.indexOf(close);
     if (i >= 0) stack.splice(i, 1);
@@ -89,7 +126,7 @@ export function openModal({
       back.remove();
       if (!stack.length) document.body.style.overflow = '';
     }, 170);
-    if (onClose) onClose();
+    if (onClose && !silent) onClose();
     notifyModal(stack.length > 0);
   }
   let onClose = null;
@@ -114,8 +151,9 @@ export function openModal({
   return api;
 }
 
-export function closeAllModals() {
-  stack.slice().forEach((fn) => fn());
+/* silent: 화면 전환 시처럼 onClose 콜백(확인 시트 resolve 등)까지 실행하지 않고 DOM만 정리 */
+export function closeAllModals(opts = {}) {
+  stack.slice().forEach((fn) => fn(opts));
 }
 
 document.addEventListener('keydown', (e) => {

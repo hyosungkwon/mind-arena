@@ -2,7 +2,7 @@
    main.js — 부트스트랩 · 해시 라우터 · 상단/설정
    ========================================================================== */
 
-import { $, esc, openModal, toast, icons } from './core/ui.js';
+import { $, esc, openModal, toast, icons, closeAllModals } from './core/ui.js';
 import { loadState, setPlayers, setPref } from './core/store.js';
 import { setSound, soundOn, setBgm, bgmOn, sfx } from './core/sfx.js';
 import { initFx } from './core/fx.js';
@@ -46,6 +46,11 @@ function parseHash() {
 
 function teardown() {
   document.body.classList.remove('is-spectator');
+  /* 화면을 떠날 때 남아 있는 모달·커튼도 함께 정리한다.
+     (뒤로가기나 해시 이동으로 화면이 바뀌면 레이어가 덮인 채 남아 조작을 막던 문제) */
+  closeAllModals({ silent: true });
+  document.querySelectorAll('#layer .modal-back, #layer .curtain').forEach((n) => n.remove());
+  document.body.style.overflow = '';
   const specBar = document.getElementById('ma-spec-bar');
   if (specBar) specBar.remove();
   if (socialOverlay && typeof socialOverlay.destroy === 'function') {
