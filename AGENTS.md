@@ -16,6 +16,7 @@
 - **다음 기능 작업은 `ROADMAP.md` §8(단계별 로드맵)에서 고른다.** 브레인스토밍으로 방향을 새로 만들지 않는다.
 - `ROADMAP.md` §3.4의 **미확정 값(시작 포인트·판돈·시즌 길이 등)은 임의로 정하지 않는다.** 제안만 하고 사용자 확인을 받는다.
 - 그래픽·비주얼·사운드 고도화는 PC Gemini 담당이다(§5 역할 분담). 로직·DB 스키마를 그래픽 작업 명목으로 바꾸지 않는다.
+- **아바타 작업은 `ROADMAP.md` §11 사양을 먼저 읽는다.** 원형 뱃지형 초상은 아바타가 아니라 프로필 아이콘이다. 목표는 「바람의나라·도깨비의 세계」식 **전신/반신 SD 캐릭터 + 슬롯 레이어 의상**이며, 지금의 뱃지형을 유지·확대하는 작업은 개편이 아니다.
 
 ---
 
@@ -73,21 +74,25 @@ git push origin main
 |---|---|
 | `index.html` | 앱 셸(상단바 · `#screen` · 하단 탭 · `#layer` · 토스트) |
 | `js/main.js` | 부트스트랩, 해시 라우터(`#/lobby`, `#/stats`, `#/online`, `#/game/:id?mode=`), 설정 모달 |
-| `js/data.js` | 게임 카탈로그(14종) · 규칙서 HTML · `APP_VERSION` · `PERSONAS` · 인원 필터 |
+| `js/data.js` | 게임 카탈로그(**16종**) · 규칙서 HTML · `APP_VERSION` · `PERSONAS` · 인원 필터 |
 | `js/core/store.js` | localStorage 상태(전적·이름·설정). 키: `mind_arena_v1` |
 | `js/core/stats.js` | history 기반 파생 집계(승률·연승·모드/게임별) |
-| `js/core/ui.js` | 토스트 · 모달 · 확인 시트 · **커튼** · 공용 아이콘 |
+| `js/core/ui.js` | 토스트(토스트별 타이머) · 모달 · 확인 시트 · **커튼** · 공용 아이콘 |
 | `js/core/sfx.js` | WebAudio 효과음(외부 파일 없음) |
 | `js/core/belief.js` | 흑과 백 추리 엔진(타일 집합 확률분포) |
+| `js/core/avatar.js` | 아바타 카탈로그 · 렌더러 · 의상실 모달 (**§11 개편 대상**) |
+| `js/core/wallet.js` · `season.js` · `seasonpass.js` · `missions.js` · `records.js` · `share.js` · `social.js` · `art.js` · `fx.js` | 3재화 지갑·시즌·패스·미션/칭호·기록·공유카드·이모티콘/채팅·게임 아트·연출 |
 | `js/core/turn-timer.js` | 매 턴 제한시간 카운트다운(커튼·모달 중 정지) |
 | `js/core/net.js` | Firebase 연결 · 6자리 방 코드 · 세션 · 하트비트 · 마스킹 스냅샷 · 액션 · 온라인 랭킹 |
 | `js/core/netplay.js` | 온라인 대전 공용(호스트/게스트 기록·연결 상태·결과 처리) |
 | `js/views/*` | 화면 단위 렌더러 (`renderXxx(root, params, ctx) → { destroy }`) — `lobby`, `stats`, `online` |
-| `js/games/*` | 게임 모듈 (`mountXxx(root, params, ctx) → { destroy }`) — `blackwhite`, `indianpoker`, `twosidepoker`, `gyeolhap`, `samepicture`, `mathpuzzle` |
+| `js/games/*` | 게임 모듈 (`mountXxx(root, params, ctx) → { destroy }`) — **16종**: `blackwhite`, `indianpoker`, `twosidepoker`, `gyeolhap`, `samepicture`, `mathpuzzle`, `twelve`, `betrps`, `monorail`, `quattro`, `yut`, `minority`, `society`, `memento`, `wallgo`, `minusauction` |
 
 ### 규칙
 - **빌드 없음**: `import` 경로는 항상 상대 경로 + `.js` 확장자까지 쓴다. 번들러·npm 의존성 금지.
 - **화면 모듈은 `destroy()`를 반환**해야 한다. 라우터가 이동 시 호출하며, 타이머·이벤트 리스너·네트워크 구독을 정리한다.
+- **토스트는 토스트마다 자기 타이머**를 갖는다(전역 타이머 공유 금지 — v3.4.1에서 고친 버그). 동시 최대 3개, `pointer-events: none`, 애니메이션 미발생 대비 강제 제거 타이머 유지.
+- **화면 전환 시 모달·커튼·레이어 잔여물은 라우터 `teardown()`이 정리**한다. 새 화면이 레이어에 덮이면 안 된다.
 - **이벤트는 root에 위임**한다. `paint()`에서 `innerHTML`을 갈아끼워도 리스너가 살아 있어야 한다.
 - **상태는 localStorage**: 저장 스키마를 바꾸면 `store.js`의 `normalize()`에서 기존 저장본 마이그레이션을 처리한다.
 - **전적 기록**은 `addMatch({ gameId, mode, winner, scoreA, scoreB, names, meta })` 하나로만 남긴다.
@@ -96,9 +101,10 @@ git push origin main
 - **한 기기 돌려쓰기**에서는 반드시 `showCurtain({ name, tag, text })`로 화면을 넘긴다. 상대 패·카드가 새면 안 된다.
 - **온라인은 호스트 권한 구조**: 호스트(A)가 게임 상태를 갖고, 게스트(B)에게는 **자기 화면용 마스킹 스냅샷만** `stateB`로 게시한다. 상대 타일 숫자·상대 카드·남은 덱은 **DB에도 기록하지 않는다**. 게스트 액션은 `acts`로 호스트에 전달한다.
 - **새 게임 추가**: `data.js`의 `GAMES`에 항목 추가(+ `rules` HTML) → `js/games/<id>.js` 작성 → `main.js` 라우터에 `mount` 등록 → `sw.js`의 `CORE`에 파일 추가 → **`ROADMAP.md` §7 표 상태 갱신**.
-  - 현재는 `playable: true`인 게임만 카드에 버튼이 붙는다. 준비 중 게임은 `playable: false`, `phase: 2~4`.
+  - 현재 카탈로그 16종은 전부 `playable: true`. 새 게임은 `playable: false`로 먼저 넣고 검증 후 연다.
+- **아바타 파츠 추가**: `js/core/avatar2-parts.js` 매니페스트 + `assets/avatar2/{slot}/` + `sw.js` `CORE` + `ROADMAP.md` §11.5 파츠 수 갱신. 에셋 규격(512×768·동일 포즈·투명 WebP)을 벗어나면 합성에서 어긋난다.
 
-### 3.5 온라인 기술 상세 (v1.4.0)
+### 3.5 온라인 기술 상세 (v1.4.0 → v3.4.1)
 
 - **Firebase 프로젝트**: `korea-land-4e0c2` — 기존 부동산/RPG 서비스와 **같은 프로젝트의 하위 경로**만 사용한다.
 - **경로**: `mind_arena/rooms/{CODE}`(meta·beats·stateB·acts), `mind_arena/leaderboard/{pid}`.
@@ -108,6 +114,8 @@ git push origin main
 - **하트비트**: 5초 주기, 45초 유예. 백그라운드 탭은 타이머가 조여져 끊김 배너가 뜰 수 있다(실사용 두 기기에서는 없음).
 - **한 기기 2인 테스트**: 주소 뒤에 **`?tab=1`** 을 붙여 새 탭을 열면 그 탭만 별도 `playerId`·닉네임을 써서 같은 브라우저의 다른 탭과 대전할 수 있다. (같은 브라우저의 두 번째 창이 그냥 들어오면 `same_browser`로 거부된다.)
 - **랭킹**: `recordLeaderboard({ pid, name, win, loss, draw })` 트랜잭션. 필드 `name, wins, losses, draws, games, streak, best, updatedAt`. `.indexOn`을 추가하지 않기 위해 **클라이언트 정렬**을 유지한다(규칙 변경 최소화).
+- **좌석**: 최대 6석(A~F). 게임별 인원 옵션은 `js/views/online.js`의 `MATCH_DEFAULTS`(quattro·yut·wallgo 2~4 / society 4~6 / minority 5~6 / minusauction 3~5).
+- **공개 방·관전**: `leaderboard/__public_rooms` 목록, 관전자는 마스킹 스냅샷만 수신.
 - **알려진 한계**: 호스트가 나가면 판 종료(호스트 이전 없음), 호스트 클라이언트가 권한자(서버 검증 없음). 포인트 정산을 붙이기 전 `ROADMAP.md` §3.5의 검증 방안을 먼저 검토한다.
 
 ---
