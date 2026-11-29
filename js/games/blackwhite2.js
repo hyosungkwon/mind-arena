@@ -834,8 +834,7 @@ export function mountBlackWhite2(root, params, ctx) {
   }
 
   function lampLabel(p) {
-    const mine = p === S.viewer;
-    const known = !online || isHost || mine || revealAll();
+    const known = p === S.viewer || revealAll();
     if (known) return `${S.remaining[p]}P`;
     const [lo, hi] = lampRange(lampLit(p));
     return `${lo}~${hi}P <i>추정</i>`;

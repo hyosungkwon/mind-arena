@@ -3244,3 +3244,145 @@ body.is-game .screen { padding-top: 10px; }
 .bw2-goal { margin-top: 10px; text-align: center; font-size: 11.5px; color: var(--ink-faint); line-height: 1.6; }
 .bw2-mini-color.black { color: #dfe3ee; }
 .bw2-mini-color.white { color: var(--gold-hi); }
+
+/* ==========================================================================
+   시크릿 넘버 (SECRET NUMBER) — 1~100 추리 · 티켓 단서 · 추리 노트
+   ========================================================================== */
+.sn-board {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  background: linear-gradient(168deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.sn-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+.sn-me, .sn-opp { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.sn-lbl { font-size: 11px; font-weight: 800; letter-spacing: .04em; color: var(--ink-mute); }
+.sn-q {
+  font-family: var(--font-display); font-size: 40px; line-height: 1;
+  color: var(--violet);
+  text-shadow: 0 0 18px rgba(180, 155, 255, .35);
+}
+.sn-ones { font-size: 11px; color: var(--ink-mute); }
+.sn-ones b { color: var(--gold-hi); font-family: var(--font-num); font-size: 13px; }
+.sn-tk-left { font-size: 10.5px; color: var(--ink-faint); }
+.sn-mid { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sn-round { font-size: 10px; font-weight: 900; letter-spacing: .14em; color: var(--ink-faint); }
+.sn-prog { display: flex; gap: 4px; }
+.sn-prog i { width: 16px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .12); }
+.sn-prog i.is-done { background: var(--gold); }
+.sn-prog i.is-now { background: rgba(217, 182, 95, .45); }
+
+.sn-clue-box { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.sn-sec-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; font-weight: 800; letter-spacing: .04em; color: var(--ink-mute);
+  margin-bottom: 8px;
+}
+.sn-clue-list { display: flex; flex-direction: column; gap: 5px; }
+.sn-clue-row {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .025);
+  font-size: 12.5px;
+}
+.sn-clue-tk {
+  width: 22px; height: 22px; border-radius: 6px;
+  display: grid; place-items: center;
+  background: var(--violet) ; color: #12101c;
+  font-weight: 900; font-size: 12px;
+}
+.sn-clue-txt { font-weight: 700; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; }
+.sn-clue-r { font-size: 10px; color: var(--ink-faint); font-family: var(--font-num); }
+.sn-empty { font-size: 12px; color: var(--ink-faint); padding: 8px 2px; }
+
+.sn-pick-area { margin-top: 4px; }
+.sn-tickets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.sn-ticket {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 10px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .035);
+  color: var(--ink-dim);
+}
+.sn-ticket:not(:disabled):active { transform: scale(.97); }
+.sn-ticket.is-used { opacity: .3; }
+.sn-tk-sym { font-family: var(--font-display); font-size: 22px; color: var(--violet); line-height: 1.1; }
+.sn-tk-name { font-size: 11px; font-weight: 800; }
+.sn-ticket:disabled { cursor: default; }
+
+.sn-note { padding: 2px 2px 4px; }
+.sn-note-head { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-mute); margin-bottom: 8px; }
+.sn-note-head b { color: var(--gold-hi); }
+.sn-cand-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.sn-cand {
+  position: relative;
+  min-width: 40px;
+  padding: 6px 8px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+  font-family: var(--font-num); font-size: 13px; font-weight: 700;
+  color: var(--ink-dim);
+  text-align: center;
+}
+.sn-cand i { display: block; font-style: normal; font-size: 9px; color: var(--ink-faint); }
+.sn-cand.is-sure { border-color: rgba(217, 182, 95, .6); background: var(--gold-soft); color: var(--gold-hi); }
+.sn-cand.is-sure i { color: var(--gold); }
+
+.sn-guessbox {
+  margin-top: 12px; padding: 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(180, 155, 255, .35);
+  background: linear-gradient(168deg, rgba(180, 155, 255, .1), rgba(255, 255, 255, .015));
+}
+.sn-guess-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: var(--ink-dim); margin-bottom: 10px; }
+.sn-guess-hint { font-size: 11px; color: var(--ink-mute); font-weight: 600; }
+.sn-guess-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.sn-wait { text-align: center; font-size: 13px; color: var(--ink-mute); padding: 20px 10px; }
+
+.sn-modal-note { font-size: 12.5px; color: var(--ink-mute); line-height: 1.65; margin-bottom: 12px; }
+.sn-ticket-grid { display: flex; flex-direction: column; gap: 8px; }
+.sn-ticket-grid .sn-ticket { flex-direction: row; align-items: center; gap: 10px; text-align: left; padding: 12px; }
+.sn-ticket-grid .sn-tk-sym { font-size: 20px; width: 26px; flex: 0 0 26px; }
+.sn-ticket-grid .sn-tk-desc { font-size: 10.5px; font-weight: 500; color: var(--ink-faint); margin-left: auto; max-width: 45%; text-align: right; line-height: 1.4; }
+.sn-clue-big {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(180, 155, 255, .4);
+  background: rgba(180, 155, 255, .1);
+  margin-bottom: 12px;
+}
+.sn-clue-big .sn-clue-tk { width: 34px; height: 34px; font-size: 17px; flex: 0 0 34px; }
+.sn-clue-big b { font-size: 15px; color: var(--ink); line-height: 1.4; }
+
+.sn-res-head, .sn-res-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) 62px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+.sn-res-head { padding: 0 4px 6px; font-size: 10.5px; color: var(--ink-faint); font-weight: 800; }
+.sn-res-row { padding: 8px 4px; border-top: 1px solid var(--line); }
+.sn-res-name { font-weight: 800; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sn-res-num { font-size: 11px; color: var(--ink-mute); }
+.sn-res-num b { font-family: var(--font-num); font-size: 15px; color: var(--gold-hi); }
+.sn-res-ans { font-family: var(--font-num); font-size: 13px; color: var(--ink); }
+.sn-res-ans i { font-style: normal; font-size: 10.5px; margin-left: 3px; }
+.sn-res-ans i.ok { color: var(--green); }
+.sn-res-ans i.no { color: var(--red); }
+.sn-res-clue { display: flex; flex-direction: column; gap: 5px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.sn-res-clue-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.sn-mini-clue {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 8px; border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+  font-size: 11px; color: var(--ink-dim);
+}
+.sn-mini-clue b { color: var(--violet); font-family: var(--font-num); }
