@@ -349,7 +349,7 @@ export function renderLobby(root, params, ctx) {
 
     <div class="filter-wrap">
       <div class="lb-search-row">
-        <input type="search" class="input lb-search-in" id="lb-search" placeholder="🔍 16종 게임 이름·장르 검색…" autocomplete="off" aria-label="게임 검색">
+        <input type="search" class="input lb-search-in" id="lb-search" placeholder="🔍 ${GAMES.length}종 게임 이름·장르 검색…" autocomplete="off" aria-label="게임 검색">
       </div>
       <div class="filter-tabs" role="tablist">
         ${FILTERS.map((f) => `
@@ -366,7 +366,7 @@ export function renderLobby(root, params, ctx) {
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>COMPLETE ARCADE</b> — 로비 카탈로그 <b>16종 100% 플레이 가능</b> · 포인트 경제 · 시즌제 · 일일 미션/출석 · 2.5D 아바타 의상실 · 최대 6인 공개 방/관전을 지원합니다.
+      <b>COMPLETE ARCADE</b> — 로비 카탈로그 <b>${GAMES.length}종 100% 플레이 가능</b> · 포인트 경제 · 시즌제 · 일일 미션/출석 · 2.5D 아바타 의상실 · 최대 6인 공개 방/관전을 지원합니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 비현금 게임 전용 포인트</span>
     </div>
   `;

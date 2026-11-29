@@ -3386,3 +3386,44 @@ body.is-game .screen { padding-top: 10px; }
   font-size: 11px; color: var(--ink-dim);
 }
 .sn-mini-clue b { color: var(--violet); font-family: var(--font-num); }
+
+/* ==========================================================================
+   인디언 홀덤 (SHOWDOWN HOLD'EM) — 공유 카드 2장 · 이마 카드 · 족보 태그
+   ========================================================================== */
+.ih-community {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.ih-comm-lbl {
+  font-size: 9.5px; font-weight: 900; letter-spacing: .2em;
+  color: var(--gold); opacity: .8;
+}
+.ih-comm-cards { display: flex; gap: 8px; }
+.ih-comm-cards .pcard { width: 62px; height: 88px; }
+.ih-comm-cards .pcard .pc-num { font-size: 22px; }
+.ih-comm-cards .pcard .pc-suit { font-size: 8.5px; }
+.ih-forehead .pc-tag {
+  position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%);
+  font-size: 8.5px; font-weight: 900; letter-spacing: .04em;
+  color: var(--violet); white-space: nowrap;
+}
+.ih-tier {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px; font-weight: 900; letter-spacing: .02em;
+  vertical-align: middle;
+}
+.ih-tier.t1 { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(99, 230, 255, .4); }
+.ih-tier.t2 { background: rgba(180, 155, 255, .16); color: var(--violet); border: 1px solid rgba(180, 155, 255, .45); }
+.ih-tier.t3 { background: var(--gold-soft); color: var(--gold-hi); border: 1px solid rgba(217, 182, 95, .55); }
+.ih-tier-row {
+  display: flex; flex-wrap: wrap; gap: 6px 12px;
+  margin-top: 10px;
+  font-size: 11px; color: var(--ink-mute);
+}
+.ih-tier-row b { color: var(--gold-hi); font-family: var(--font-num); }

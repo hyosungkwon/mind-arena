@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction'];
+const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타' };
@@ -48,6 +48,10 @@ export const SETTING_SCHEMA = {
     { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
     { k: 'chips', label: '시작 칩', opts: [[10, '10칩'], [20, '20칩'], [30, '30칩']] },
     { k: 'end', label: '종료 조건', opts: [['rounds', '10라운드'], ['chips', '칩 소진까지']] },
+  ],
+  indianholdem: [
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
+    { k: 'chips', label: '시작 칩', opts: [[10, '10칩'], [20, '20칩'], [30, '30칩']] },
   ],
   twosidepoker: [
     { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
