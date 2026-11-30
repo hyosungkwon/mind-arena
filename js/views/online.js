@@ -663,8 +663,17 @@ export function renderRoom(root, params, ctx) {
     }
     refreshWallets();
 
-    /* 정산 직후처럼 지갑이 바뀌면 대기실 잔액 표시도 갱신한다 */
-    const onWalletChange = () => { if (!destroyed && !navigating) refreshWallets(true); };
+    /* 정산 직후처럼 내 지갑이 바뀌면 대기실 잔액 표시만 갱신한다
+       (지갑 로드 → 이벤트 → 재로드 루프를 만들지 않도록 값이 바뀐 경우에만 다시 그린다) */
+    const onWalletChange = (e) => {
+      if (destroyed || navigating) return;
+      const w = (e && e.detail) || {};
+      const mySeat = session.seat;
+      if (!mySeat || w.balance == null) return;
+      if (seatBals[mySeat] === w.balance) return;
+      seatBals[mySeat] = w.balance;
+      paint();
+    };
     window.addEventListener('ma:wallet-change', onWalletChange);
     cleanups.push(() => window.removeEventListener('ma:wallet-change', onWalletChange));
 
