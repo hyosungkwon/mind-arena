@@ -147,6 +147,7 @@ export const MATCH_DEFAULTS = {
   secretnumber: { timer: 60 },
   indianholdem: { timer: 30, chips: 20 },
   gradation: { timer: 30 },
+  formula: { timer: 60 },
   indianpoker: { timer: 30, chips: 20, end: 'rounds' },
   twosidepoker: { timer: 30, chips: 20 },
   gyeolhap: { soloSec: 90, turnSec: 30, boards: 3 },

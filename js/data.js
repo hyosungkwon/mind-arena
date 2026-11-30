@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.4.0';
+export const APP_VERSION = '4.5.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -560,6 +560,39 @@ const RULES_BW2 = `
 <div class="callout">이 앱은 방송 규칙(99P·9R·5점 선취·5간 표시등·동점 시 33P·3R 연장)을 그대로 따릅니다. 정확한 포인트는 경기 종료 후 라운드 복기에서 모두 공개됩니다.</div>
 `;
 
+const RULES_FORMULA = `
+<h4>한눈에</h4>
+<p>두 사람이 각자 성립하는 <b>9칸 정답 수식</b>을 숨긴 뒤, 매 차례 9칸 수식을 제출해 <b>초록 · 노랑 · 빨강</b> 신호등으로 상대의 수식을 먼저 맞히는 1:1 두뇌 추리전입니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
+<div class="kv"><span>사용 문자</span><span>0~9 · ＋ − × ÷ ^ ＝ (16종 · 중복 가능)</span></div>
+<div class="kv"><span>승리</span><span>9칸 모두 초록 (동시 달성 시 연장 재경기)</span></div>
+<div class="kv"><span>매 턴 제한시간</span><span>무제한 · 30 · 60 · 90초</span></div>
+
+<h4>정답 수식 규칙</h4>
+<ul>
+  <li>정확히 <b>9칸</b>이며, <b>등호(=)가 1개 이상</b> 들어가고 실제로 성립해야 합니다. (예: <code>2^3+16=24</code>, <code>2+3=5=1+4</code>)</li>
+  <li><b>금지</b> — 기호 연속(<code>+-</code> 등), 맨 앞/맨 뒤 기호, <b>0으로 시작하는 두 자리 이상 수</b>(<code>05</code> 금지, 단독 <code>0</code> 허용), 0으로 나누기.</li>
+  <li><b>연산 순서</b> — 제곱(<code>^</code>, 오른쪽부터) → 곱셈·나눗셈(왼쪽부터) → 덧셈·뺄셈(왼쪽부터).</li>
+</ul>
+
+<h4>추리 제출 &amp; 신호등 판정</h4>
+<ul>
+  <li>매 차례 9칸 수식을 동시에 제출합니다. <b>추측 수식은 계산이 틀려도, 등호가 없어도 됩니다</b> — 정보를 캐내는 용도입니다.</li>
+  <li><b>🟢 초록</b> — 자리와 글자 모두 정답.</li>
+  <li><b>🟡 노랑</b> — 정답 수식에 포함되지만 자리가 다름.</li>
+  <li><b>🔴 빨강</b> — 정답 수식에 없거나, 정답에 든 개수보다 많이 씀.</li>
+  <li>판정은 <b>초록을 먼저 확정</b>한 뒤, 남은 정답 글자 수만큼 <b>왼쪽부터 노랑</b>을 배정합니다.</li>
+</ul>
+
+<h4>승부와 재경기</h4>
+<ul>
+  <li>한쪽만 <b>9칸 모두 초록</b>을 띄우면 즉시 승리합니다.</li>
+  <li>같은 차례에 두 사람이 동시에 맞히면 한쪽만 이길 때까지 새 정답 수식으로 <b>연장 재경기</b>(최대 3연장 후 무승부)를 진행합니다.</li>
+</ul>
+
+<div class="callout"><b>팁</b> — 첫 턴에는 계산이 틀려도 서로 다른 9글자(예: <code>12+34×5=6</code>)를 던져 어떤 숫자와 연산자가 쓰였는지 빠르게 좁히는 것이 핵심입니다.</div>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -634,6 +667,21 @@ export const GAMES = [
     accent: 'violet',
     icon: '▤',
     rules: RULES_GD,
+  },
+  {
+    id: 'formula',
+    name: '수식 신호등',
+    sub: 'FORMULA TRAFFIC',
+    players: 2,
+    playersLabel: '2인 (1:1)',
+    genres: ['추리', '퍼즐', '수싸움'],
+    roundLabel: '9칸 · 신호등 추리',
+    desc: '서로 숨긴 9칸 정답 수식을 초록·노랑·빨강 신호등 단서만으로 먼저 해독하는 1:1 결승 두뇌전.',
+    playable: true,
+    phase: 5,
+    accent: 'green',
+    icon: '🚦',
+    rules: RULES_FORMULA,
   },
   {
     id: 'indianpoker',

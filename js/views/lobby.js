@@ -200,6 +200,56 @@ function artFor(g) {
       <div class="art-vs">MINUS AUCTION · 3~5P</div>
     </div>`;
   }
+  if (g.id === 'blackwhite2') {
+    return `<div class="gc-art gc-art-bw2">
+      <div class="art-glow"></div>
+      <div class="art-bw2">
+        <div class="abw2-pts"><b>99P</b><span class="abw2-leds"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="abw2-chips"><span class="t-black">0~9</span><span class="t-white">10+</span></div>
+      </div>
+      <div class="art-vs">BLACK &amp; WHITE II · 99P</div>
+    </div>`;
+  }
+  if (g.id === 'secretnumber') {
+    return `<div class="gc-art gc-art-sn">
+      <div class="art-glow"></div>
+      <div class="art-sn">
+        <span class="asn-num">?<b>7</b></span>
+        <div class="asn-tix"><span>+</span><span>×</span><span>÷</span><span>0</span></div>
+      </div>
+      <div class="art-vs">SECRET NUMBER · 1~100</div>
+    </div>`;
+  }
+  if (g.id === 'indianholdem') {
+    return `<div class="gc-art gc-art-poker">
+      <div class="art-cards">
+        <div class="art-card c1">7</div>
+        <div class="art-card c2">8</div>
+        <div class="art-card c3">?</div>
+      </div>
+      <div class="art-vs">SHOWDOWN HOLD'EM</div>
+    </div>`;
+  }
+  if (g.id === 'gradation') {
+    return `<div class="gc-art gc-art-gd">
+      <div class="art-glow"></div>
+      <div class="art-gd">
+        <i class="c-black"></i><i class="c-dark"></i><i class="c-light"></i><i class="c-white"></i><i class="c-light"></i><i class="c-dark"></i><i class="c-black"></i>
+      </div>
+      <div class="art-vs">GRADATION · SUM ≤ 30</div>
+    </div>`;
+  }
+  if (g.id === 'formula') {
+    return `<div class="gc-art gc-art-ft">
+      <div class="art-glow"></div>
+      <div class="art-ft">
+        <span class="aft-c g">2</span><span class="aft-c g">^</span><span class="aft-c g">3</span>
+        <span class="aft-c y">+</span><span class="aft-c g">1</span><span class="aft-c r">6</span>
+        <span class="aft-c g">=</span><span class="aft-c y">2</span><span class="aft-c g">4</span>
+      </div>
+      <div class="art-vs">FORMULA TRAFFIC · 9 SLOTS</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>
