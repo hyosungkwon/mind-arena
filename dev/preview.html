@@ -68,6 +68,29 @@
   frame.addEventListener('load', hook);
   hook();
   if (h) frame.src = '../index.html' + h;
+
+  /* ?bench=1 — 전 게임을 390px 화면에서 차례로 열어 오류·가로 넘침을 한 번에 기록한다 */
+  const benchIds = ['blackwhite','blackwhite2','secretnumber','indianholdem','gradation','indianpoker','twosidepoker','gyeolhap','samepicture','mathpuzzle','twelve','betrps','monorail','quattro','minority','yut','society','memento','wallgo','minusauction'];
+  async function bench() {
+    const report = [];
+    window.__maReport = report;
+    const w = frame.contentWindow;
+    const d = frame.contentDocument;
+    for (const id of benchIds) {
+      window.__maErrs.length = 0;
+      w.location.hash = `#/game/${id}?mode=ai`;
+      await new Promise((r) => setTimeout(r, 900));
+      const startBtn = [...d.querySelectorAll('button')].find((b) => /대전 시작|바로 시작/.test(b.textContent) && b.offsetParent);
+      let started = false;
+      if (startBtn) { startBtn.click(); started = true; await new Promise((r) => setTimeout(r, 1600)); }
+      const m = window.__maMeasure();
+      report.push({ id, started, ...m, errs: window.__maErrs.slice(0, 5) });
+    }
+    window.__maDone = true;
+    frame.contentWindow.location.hash = '#/lobby';
+    return report;
+  }
+  if (new URLSearchParams(location.search).has('bench')) bench();
 </script>
 </body>
 </html>
