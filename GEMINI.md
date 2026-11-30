@@ -9,8 +9,9 @@
 
 ```
 README.md      → 지금 되는 것 (게임 20종 · 온라인 · 경제/시즌 · 아바타 · 실행 방법)
-ROADMAP.md     → 왜/어디로 가는가 (방향 · 구현/미구현 총괄 · Phase 9~12 · **§11 아바타 사양**)
+ROADMAP.md     → 왜/어디로 가는가 (방향 · 구현/미구현 총괄 · Phase 9~12 · **§11 아바타 사양** · **§11.12 PNG 스킨 사양**)
 AGENTS.md      → 어떻게 작업하는가 (버전 · 검증 · 커밋 · 아키텍처 · 금지 사항)
+assets/avatar/README.md → 아바타 PNG 규격·파일 목록·합성·모션 코드 (그림은 피클 제작)
 ```
 
 - **오늘의 최우선 작업은 `ROADMAP.md` §8 Phase 10 — 1:1 게임 구현이다(소유자 확정 2026-11-29: "1대1게임을 어느정도 가고, 다음 다인으로").** 1:1 후보의 상세 룰은 **§7.3.1**에 정리되어 있다. 1:1을 충분히 채운 뒤에 Phase 11 다인으로 넘어간다.
@@ -31,7 +32,7 @@ AGENTS.md      → 어떻게 작업하는가 (버전 · 검증 · 커밋 · 아�
 - 게임: **22종 전부 플레이 가능**(AI · 돌려쓰기 · 온라인 2~6인) — 1:1 6종(흑과 백 II · 시크릿 넘버 · 인디언 홀덤 · 그라데이션 · 수식 신호등 · 기억의 미로) 추가
 - 경제: 포인트 `P`(참가 포인트·랭킹) · 코인 `C`(의상) · 젬 `💎`(시즌 보상) — 3재화 분리
 - 성장: 4주 시즌 · 12단계 시즌 패스 · 일일 미션 3종 · 7일 출석 · 칭호 11종
-- 아바타: **v2 전신 SD 2.5D 캐릭터 + 11슬롯 레이어 의상 33종** (`js/core/avatar2-parts.js` + `assets/avatar2/`, Phase 9 완료)
+- 아바타: **v2 전신 SD 2.5D 캐릭터 + 11슬롯 레이어 의상 33종** (`js/core/avatar2-parts.js` + `assets/avatar2/`, Phase 9 완료) — **2026-12-01부터 「풀세트 스킨 + 모자」 PNG로 전환 중**(`assets/avatar/` 10장 커밋됨 · 코드 적용은 §7.4)
 
 ---
 
@@ -91,7 +92,8 @@ js/core/stats.js    전적 집계
 js/core/ui.js       toast / modal / confirmSheet / curtain / icons
 js/core/sfx.js      WebAudio 효과음·BGM
 js/core/fx.js       컨페티·비네트 연출
-js/core/avatar.js   아바타 카탈로그·렌더러·의상실 모달  ← **§11 개편 대상**
+js/core/avatar.js   아바타 카탈로그·렌더러·의상실 모달  ← **§11 / §11.12 개편 대상**
+assets/avatar/      2등신 SD 스킨 6 · 모자 4 (512×512 투명 PNG — 그림은 피클 담당, 코드는 읽기만)
 js/core/art.js      게임별 카드·타일 아트
 js/core/belief.js   흑과 백 추리 엔진
 js/core/turn-timer.js  매 턴 제한시간
@@ -145,6 +147,8 @@ dev/firebase-rules.backup.json  보안 규칙 백업
 
 ## 7. 아바타 리뉴얼 작업 지침 (최우선 · `ROADMAP.md` §11 요약)
 
+> **2026-12-01 소유자 확정: 방식은 「풀세트 스킨 + 모자」(폴짝 스타일)다.** 그림은 이미 `assets/avatar/`에 커밋되어 있으니 **새로 그리지 말고 불러오기만 한다.** 규격·파일 목록은 `assets/avatar/README.md`, 사양은 `ROADMAP.md` §11.12, 작업 순서는 이 문서 §7.4.
+
 ### 7.1 목표
 - **전신/반신 SD 2.5D 캐릭터 본체** + 슬롯별 의상 레이어(상의·하의·모자·망토·신발·무기·소품).
 - 뱃지형 초상은 **작은 자리(≤48px)의 프로필 아이콘으로만** 남긴다.
@@ -162,6 +166,35 @@ dev/firebase-rules.backup.json  보안 규칙 백업
 - 기존 초상 이미지를 원형으로 크게 키워 "전신 캐릭터"라고 하지 않는다.
 - 방송 캐릭터·의상 복제, 실사풍 이미지, 상표·로고를 넣지 않는다.
 - 첫 릴리스에서 파츠 33종(§11.5)을 넘기지 않는다.
+- **아바타·의상실 캐릭터를 SVG·캔버스 도형으로 새로 그리지 않는다.** `assets/avatar/`의 PNG를 쓰지 않고 코드로 그린 캐릭터는 개편이 아니다(§7.4).
+
+### 7.4 PNG 에셋 방식 작업 순서 (2026-12-01 확정 — 이대로 실행)
+
+**들어온 것**: `assets/avatar/skins/*.png` 6장(수련 도복·청옥 도포·골드 턱시도·용린 갑주·명탐정 코트·아레나 전략가) + `assets/avatar/hats/*.png` 4장(미니 왕관·탐정 베레모·게이밍 헤드셋·별빛 마법사 모자). 모두 **512×512 투명 PNG**, 캐릭터 높이 340px·발바닥 y=494·몸 중심 x=256으로 좌표가 완전히 같다.
+
+1. `git pull` 로 PNG를 받는다. **파일을 수정·리사이즈·재저장하지 않는다.**
+2. **매니페스트**: `js/core/avatar-skins.js`(신규)에 스킨·모자 목록을 만든다.
+   ```js
+   export const SKINS = [
+     { id: 'dobok', name: '수련 도복', kind: 'free', price: 0, img: './assets/avatar/skins/skin_dobok.png' },
+     { id: 'dopo', name: '청옥 도포', kind: 'shop', price: 180, img: './assets/avatar/skins/skin_dopo.png' },
+     /* tuxedo · dragon(한정) · detective · strategist */
+   ];
+   export const HATS = [
+     { id: 'none', name: '모자 없음', kind: 'free', price: 0, img: null },
+     { id: 'crown', name: '미니 골드 왕관', kind: 'shop', price: 150, img: './assets/avatar/hats/hat_crown.png' },
+     /* beret · headphones(한정) · wizard */
+   ];
+   export const DEFAULT_LOOK = { skin: 'dobok', hat: 'none' };
+   ```
+3. **합성**: 스킨 `<img>` 1장 + 모자 `<img>` 1장을 겹친다. 마크업·CSS는 `assets/avatar/README.md`의 `.ma-avatar.av-png` 그대로. 모자 없으면 `<img>`를 렌더하지 않는다.
+4. **모션**: CSS 키프레임으로 숨쉬기(scaleY 1.00↔1.02, 3.2s)·바운스(translateY 0↔-4px)·기울기(rotate ±2deg). 스킨과 모자가 **같은 부모**에 있어야 같이 움직인다. `transform-origin: 50% 100%`, `prefers-reduced-motion`에서는 끈다.
+5. **적용 위치**: 의상실 미리보기(220px) → 로비 아바타 스트립(96~120px) → 온라인 대기실·좌석(72~96px) → 게임 결과·전적 카드. 작은 자리(≤48px)만 기존 `renderAvatarBadge()` 뱃지 폴백.
+6. **저장·마이그레이션**: `localStorage` `mind_arena_v1` → `players.look = { skin, hat }` 추가. 기존 `avatar`(v2 11슬롯)·`wardrobe`는 지우지 말고, 첫 실행 시 `top`/`hat` id를 가장 가까운 스킨·모자로 매핑해 `look`을 1회 만든다(보유 아이템 손실 0).
+7. **상점·해금**: 기존 `evaluateItemStatus` 규칙을 그대로 재사용한다(코인 C 구매 · 한정판은 시즌 피크/승수 조건). 가격은 `ROADMAP.md` §11.12 표를 쓰고 **임의로 바꾸지 않는다.**
+8. **마무리**: `sw.js` `CORE`에 PNG 10장 등록 + `APP_VERSION`/`VERSION` 갱신(예: `v4.7.0`), `ROADMAP.md` §11.12 체크리스트 갱신, 390×844에서 가로 넘침 0·콘솔 에러 0 확인.
+
+> 새 스킨·모자가 필요하면 직접 그리지 말고 `ROADMAP.md` §11.12 "필요 에셋"에 적어 피클에게 넘긴다. 그림은 피클 담당, 코드는 이쪽 담당이다.
 
 ---
 
