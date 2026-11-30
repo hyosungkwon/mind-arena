@@ -295,7 +295,7 @@ export function renderLobby(root, params, ctx) {
         <span>${title0.ico} ${esc(title0.name)}</span>
       </div>
       <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
-      <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI 대전부터 온라인 방까지, 두뇌로 겨루는 한 판을 시작하세요.</p>
+      <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI 대전부터 온라인 방까지, 두뇌로 겨루는 한 판.</p>
 
       <div class="record-strip">
         <a href="#/online">
