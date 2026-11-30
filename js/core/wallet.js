@@ -213,6 +213,12 @@ export async function settleMultiOnlinePoints({
 
   try {
     const { db, dbApi } = await ensureFirebase();
+    const claimed = await claimMatchSettlement(settlementKeyOf(room));
+    if (!claimed) {
+      const balancesLater = {};
+      for (const p of humans) balancesLater[p.seat] = (await loadWallet(p.pid, p.name)).balance;
+      return { stake: rawStake, deltas, balances: balancesLater, hasBots: !!hasBots, alreadySettled: true };
+    }
     if (effectiveStake > 0 && winner && winner !== 'draw' && humans.some((p) => p.seat === winner)) {
       const winGain = effectiveStake * (humans.length - 1);
       for (const p of humans) {
@@ -265,6 +271,38 @@ export async function verifyStakeBalances({ hostPid, guestPid, stake }) {
   return { ok: true, stake: s, hostBal: hw.balance, guestBal: gw.balance };
 }
 
+/**
+ * 정산 1회 보장 — 같은 방·같은 판(startedAt)은 한 번만 정산한다.
+ * 호스트·게스트가 동시에 끝을 감지하거나, 새로고침 후 다시 결과 화면에 들어와도 이중 차감이 없다.
+ * claim 키: mind_arena/leaderboard/__settles/{roomCode}_{startedAt}
+ */
+export async function claimMatchSettlement(roomKey) {
+  const key = String(roomKey || '').replace(/[^A-Za-z0-9_-]/g, '');
+  if (!key) return true;
+  try {
+    const { db, dbApi } = await ensureFirebase();
+    const ref = dbApi.ref(db, `mind_arena/leaderboard/__settles/${key}`);
+    let claimed = false;
+    const tx = await dbApi.runTransaction(ref, (cur) => {
+      if (cur && cur.done) { claimed = false; return undefined; }
+      claimed = true;
+      return { done: true, ts: serverNow() };
+    });
+    return !!(tx && tx.committed) && claimed;
+  } catch (e) {
+    console.warn('[wallet] settle claim fallback', e);
+    return true; // 정산 자체를 막지 않는다
+  }
+}
+
+/** 정산 키 (방 코드 + 판 시작 시각) */
+export function settlementKeyOf(room) {
+  const m = (room && room.meta) || {};
+  const code = (room && room.code) || m.code || '';
+  if (!code) return '';
+  return `${code}_${Number(m.startedAt) || Number(m.createdAt) || 0}`;
+}
+
 async function applyPointDeltaTx(pid, delta) {
   const { db, dbApi } = await ensureFirebase();
   const ref = dbApi.ref(db, `${W_BASE}/${pid}`);
@@ -297,6 +335,13 @@ export async function settleOnlinePoints({ room, gameId, winner, scoreA, scoreB,
 
   try {
     const { db, dbApi } = await ensureFirebase();
+    const claimed = await claimMatchSettlement(settlementKeyOf(room));
+    if (!claimed) {
+      // 이미 이 판은 정산됨 — 포인트는 건드리지 않고 잔액만 확인
+      const balA = hostPid ? (await loadWallet(hostPid, names && names.A)).balance : null;
+      const balB = guestPid ? (await loadWallet(guestPid, names && names.B)).balance : null;
+      return { stake: rawStake, requestedStake: rawStake, capped: false, delta: { A: 0, B: 0 }, balA, balB, alreadySettled: true };
+    }
     if (effectiveStake > 0 && hostPid && guestPid && winner !== 'draw') {
       const pairKey = [hostPid, guestPid].sort().join('_');
       const pairRef = dbApi.ref(db, `${P_BASE}/${todayKST()}/${pairKey}`);

@@ -9,7 +9,7 @@ import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, bac
 import { settleOnlinePoints, settleMultiOnlinePoints, loadWallet, formatPoints } from './wallet.js';
 import { loadCurrentSeason, loadMySeason, recordSeasonMatch } from './season.js';
 import { recordGameWin } from './records.js';
-import { toast } from './ui.js';
+import { toast, openModal } from './ui.js';
 
 export function roomOf(ctx) {
   return (ctx && ctx.room) || null;
@@ -32,6 +32,25 @@ export function backToRoom(ctx, room) {
     return;
   }
   const code = room && room.code;
+  const meta = (room && room.meta) || {};
+  /* 진행 중인 판에서 나가면 그대로 이탈된다. 먼저 몰수패가 된다는 것을 알리고 확인을 받는다. */
+  if (room && meta.status === 'playing') {
+    let confirmed = false;
+    const api = openModal({
+      kicker: 'LEAVE MATCH',
+      title: '대전에서 나갈까요?',
+      body: `<p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.65">지금 나가면 <b>몰수패</b>로 기록되고 참가 포인트가 정산됩니다.<br>상대 화면에는 몰수승으로 결과가 남습니다.</p>`,
+      foot: `<button class="btn btn-ghost" data-act="stay" type="button">계속하기</button>
+             <button class="btn btn-danger" data-act="leave" type="button">몰수패로 나가기</button>`,
+    });
+    api.foot.querySelector('[data-act="stay"]').addEventListener('click', () => api.close());
+    api.foot.querySelector('[data-act="leave"]').addEventListener('click', () => {
+      confirmed = true;
+      api.close();
+      ctx.go(code ? `#/room/${code}` : '#/online');
+    });
+    return confirmed;
+  }
   if (room) backToLobby().catch(() => {});
   ctx.go(code ? `#/room/${code}` : '#/online');
 }
@@ -71,6 +90,22 @@ export function pushSnapshot(snap) {
 }
 
 const recorded = new WeakSet();
+/* 같은 방·같은 판의 로컬 전적을 한 번만 남기기 위한 키 집합 */
+const recordedKeys = new Set();
+
+/* 정산이 시작된 판 — 화면을 떠날 때 몰수 처리가 겹치지 않도록 */
+const finishingKeys = new Set();
+
+export function isMatchFinishing(room) {
+  const k = matchRecordKey(room);
+  return !!k && finishingKeys.has(k);
+}
+
+export function matchRecordKey(room) {
+  if (!room || !room.code) return '';
+  const m = room.meta || {};
+  return `${room.code}_${Number(m.startedAt) || Number(m.createdAt) || 0}`;
+}
 
 /** 게스트: 결과 스냅샷을 처음 받았을 때 이 기기에 전적을 남긴다 (내 좌석 B → 로컬 기준 A로 정규화) */
 export function recordOnlineMatchOnce(state, { gameId, winner, scoreA, scoreB, names, code, extra }) {
@@ -78,6 +113,9 @@ export function recordOnlineMatchOnce(state, { gameId, winner, scoreA, scoreB, n
   if (s && s.isSpectator) return;
   if (!state || recorded.has(state)) return;
   recorded.add(state);
+  const key = matchRecordKey(s);
+  if (key && recordedKeys.has(key)) return; // 이 기기에서 이미 이 판을 기록함
+  if (key) recordedKeys.add(key);
   const myWinner = winner === 'draw' ? 'draw' : winner === 'B' ? 'A' : 'B';
   const myNames = names ? { A: names.B || '게스트', B: names.A || '호스트' } : { A: '나', B: '상대' };
   const stake = Math.max(0, Math.round(Number(s && s.meta && s.meta.stake) || 0));
@@ -109,7 +147,12 @@ export function resetOnlineRecord(state) {
 /** 호스트: 경기 종료 → 포인트 정산 + 시즌 집계 + 방 상태 + 로컬 전적 + 온라인 랭킹(양쪽) */
 export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, names, extra }) {
   const m = (room && room.meta) || {};
+  /* 이미 몰수 처리된 판이면 게임 모듈의 늦은 종료 처리는 무시한다 */
+  if (room && room.__forfeitSettled && !(extra && extra.forfeit)) return;
+  finishingKeys.add(matchRecordKey(room));
   const stake = Math.max(0, Math.round(Number(m.stake) || 0));
+  const callerSeat = (room && room.seat) || 'A';
+  const myNames = names || { A: m.hostName || '호스트', B: m.guestName || '게스트' };
   const season = await loadCurrentSeason().catch(() => ({ id: 'S1' }));
   const seasonId = (season && season.id) || 'S1';
 
@@ -119,7 +162,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
     winner,
     scoreA,
     scoreB,
-    names,
+    names: myNames,
     stake,
     seasonId,
   });
@@ -130,7 +173,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
     winner,
     scoreA,
     scoreB,
-    names,
+    names: myNames,
     stake: settled.stake,
     delta: settled.delta,
     capped: settled.capped,
@@ -138,31 +181,42 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
     ...(extra || {}),
   };
 
-  addMatch({
-    gameId,
-    mode: 'online',
-    winner,
-    scoreA,
-    scoreB,
-    names,
-    meta: { online: true, seasonId, stake: settled.stake, delta: settled.delta.A, roomCode: room ? room.code : '', ...(extra || {}) },
-  });
+  // 게스트가 종료를 감지한 경우, 이 기기 기준(내 좌석 = A)으로 전적을 뒤집어 남긴다
+  const albumKey = matchRecordKey(room);
+  if (!albumKey || !recordedKeys.has(albumKey)) {
+    if (albumKey) recordedKeys.add(albumKey);
+    const localWinner = callerSeat === 'A' ? winner : (winner === 'draw' ? 'draw' : winner === 'A' ? 'B' : 'A');
+    addMatch({
+      gameId,
+      mode: 'online',
+      winner: localWinner,
+      scoreA: callerSeat === 'A' ? scoreA : scoreB,
+      scoreB: callerSeat === 'A' ? scoreB : scoreA,
+      names: callerSeat === 'A' ? myNames : { A: myNames.B || '게스트', B: myNames.A || '호스트' },
+      meta: { online: true, seasonId, stake: settled.stake, delta: callerSeat === 'A' ? settled.delta.A : settled.delta.B, roomCode: room ? room.code : '', ...(extra || {}) },
+    });
+  }
 
+  const myDelta = callerSeat === 'A' ? settled.delta.A : settled.delta.B;
+  const myBal = callerSeat === 'A' ? settled.balA : settled.balB;
   if (stake > 0) {
-    if (settled.capped) {
+    if (settled.alreadySettled) {
+      toast('이 판은 이미 정산되었습니다 (이중 정산 없음)', 2200);
+    } else if (settled.capped) {
       toast('같은 상대 일일 포인트 상한(5판) 도달 · 친선으로 처리됨', 2800);
     } else if (winner === 'draw') {
       toast(`무승부 · 참가 포인트 ${formatPoints(settled.stake)} 반환`, 2400);
-    } else if (winner === 'A') {
-      toast(`+${formatPoints(settled.stake)} 획득!${settled.balA != null ? ` (잔액 ${formatPoints(settled.balA)})` : ''}`, 2600);
     } else {
-      toast(`-${formatPoints(settled.stake)} 정산${settled.balA != null ? ` (잔액 ${formatPoints(settled.balA)})` : ''}`, 2600);
+      const won = myDelta > 0;
+      toast(`${won ? '+' : '-'}${formatPoints(settled.stake)} ${won ? '획득!' : '정산'}${myBal != null ? ` (잔액 ${formatPoints(myBal)})` : ''}`, 2600);
     }
   }
 
   try {
     await netEndGame(result);
   } catch (e) { console.warn('[netplay] end', e); }
+
+  if (settled.alreadySettled) return; // 랭킹·시즌은 이미 반영됨
 
   const hostPid = m.hostPid || '';
   const guestPid = m.guestPid || '';
@@ -175,7 +229,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
       await Promise.all([
         recordLeaderboard({
           pid: hostPid,
-          name: names.A,
+          name: myNames.A,
           win: hostWin,
           loss: guestWin,
           draw,
@@ -185,7 +239,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
         recordSeasonMatch({
           seasonId,
           pid: hostPid,
-          name: names.A,
+          name: myNames.A,
           win: hostWin,
           loss: guestWin,
           draw,
@@ -195,7 +249,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
         recordGameWin({
           gameId,
           pid: hostPid,
-          name: names.A,
+          name: myNames.A,
           avatar: m.hostAvatar || (m.seats && m.seats.A && m.seats.A.avatar) || null,
           win: hostWin,
           loss: guestWin,
@@ -208,7 +262,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
       await Promise.all([
         recordLeaderboard({
           pid: guestPid,
-          name: names.B,
+          name: myNames.B,
           win: guestWin,
           loss: hostWin,
           draw,
@@ -218,7 +272,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
         recordSeasonMatch({
           seasonId,
           pid: guestPid,
-          name: names.B,
+          name: myNames.B,
           win: guestWin,
           loss: hostWin,
           draw,
@@ -228,7 +282,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
         recordGameWin({
           gameId,
           pid: guestPid,
-          name: names.B,
+          name: myNames.B,
           avatar: m.guestAvatar || (m.seats && m.seats.B && m.seats.B.avatar) || null,
           win: guestWin,
           loss: hostWin,
@@ -243,6 +297,8 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
 /** 호스트: 다인(2~4인) 온라인 매치 종료 → 승자 승리 보상 100% 정산 + 시즌/랭킹 반영 (봇 포함 시 정산 제외) */
 export async function finishMultiOnlineMatch({ room, gameId, winner, participants = [], hasBots = false, extra = {} }) {
   const m = (room && room.meta) || {};
+  if (room && room.__forfeitSettled && !(extra && extra.forfeit)) return;
+  finishingKeys.add(matchRecordKey(room));
   const stake = Math.max(0, Math.round(Number(m.stake) || 0));
   const season = await loadCurrentSeason().catch(() => ({ id: 'S1' }));
   const seasonId = (season && season.id) || 'S1';
@@ -257,6 +313,10 @@ export async function finishMultiOnlineMatch({ room, gameId, winner, participant
     seasonId,
   });
 
+  if (settled.alreadySettled) {
+    toast('이 판은 이미 정산되었습니다 (이중 정산 없음)', 2200);
+    return;
+  }
   const me = participants.find((p) => p.seat === 'A') || { name: '호스트' };
   const others = participants.filter((p) => p.seat !== 'A').map((p) => p.name).join('·');
   addMatch({
@@ -326,6 +386,9 @@ export function recordMultiOnlineMatchOnce(state, { gameId, winner, mySeat, part
   if (s && s.isSpectator) return;
   if (!state || recorded.has(state)) return;
   recorded.add(state);
+  const key = matchRecordKey(s);
+  if (key && recordedKeys.has(key)) return;
+  if (key) recordedKeys.add(key);
   const me = participants.find((p) => p.seat === mySeat) || { name: '나' };
   const others = participants.filter((p) => p.seat !== mySeat).map((p) => p.name).join('·');
   const myWinner = winner === 'draw' ? 'draw' : winner === mySeat ? 'A' : 'B';

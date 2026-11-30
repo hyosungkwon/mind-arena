@@ -415,6 +415,7 @@ export function renderOnline(root, params, ctx) {
         }
         const msg = r.reason === 'not_found' ? '그 코드의 방이 없습니다'
           : r.reason === 'closed' ? '종료된 방입니다'
+            : r.reason === 'ended' ? '이미 끝난 대전입니다. 새 방을 만들거나 다른 방에 입장해 주세요'
             : r.reason === 'same_browser' ? '같은 브라우저에서는 게스트로 입장할 수 없습니다. 시크릿 창이나 다른 기기를 써 주세요'
               : '입장하지 못했습니다';
         toast(msg, 2800);
@@ -479,9 +480,19 @@ export function renderOnline(root, params, ctx) {
   paintPublicRooms();
   paintRank();
 
+  /* 열린 공개 방 목록을 주기적으로 새로 받아온다(다른 사람의 방 개설·종료가 바로 보이도록) */
+  const pubTimer = window.setInterval(() => {
+    if (destroyed || document.hidden) return;
+    paintPublicRooms();
+  }, 12000);
+  const onVis = () => { if (!document.hidden && !destroyed) paintPublicRooms(); };
+  document.addEventListener('visibilitychange', onVis);
+
   return {
     destroy() {
       destroyed = true;
+      window.clearInterval(pubTimer);
+      document.removeEventListener('visibilitychange', onVis);
       root.removeEventListener('click', onClick);
       codeEl.removeEventListener('input', onCodeInput);
     },
@@ -681,6 +692,28 @@ export function renderRoom(root, params, ctx) {
       lastPresence = sig;
       paint();
     }));
+
+    /* 호스트가 대기실에서 사라지면 게스트가 무한 대기하지 않도록 정리한다 */
+    let hostGoneTimer = 0;
+    cleanups.push(session.onPresence((opp) => {
+      if (destroyed || navigating || isHost) return;
+      const hostOnline = !!(session.peers && session.peers.A && session.peers.A.online);
+      if (hostOnline) {
+        if (hostGoneTimer) { window.clearTimeout(hostGoneTimer); hostGoneTimer = 0; toast('호스트와 다시 연결되었습니다', 1600); }
+        return;
+      }
+      if (hostGoneTimer) return;
+      hostGoneTimer = window.setTimeout(() => {
+        hostGoneTimer = 0;
+        if (destroyed || navigating) return;
+        const still = !!(session.peers && session.peers.A && session.peers.A.online);
+        if (still) return;
+        navigating = true;
+        toast('호스트가 방을 떠났습니다. 온라인 허브로 돌아갑니다', 2600);
+        closeSession({ silent: true }).finally(() => ctx.go('#/online'));
+      }, 20000);
+    }));
+    cleanups.push(() => { if (hostGoneTimer) window.clearTimeout(hostGoneTimer); });
 
     cleanups.push(session.onClosed(() => {
       if (destroyed || navigating) return;

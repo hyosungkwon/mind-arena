@@ -13,6 +13,7 @@ import { renderLobby } from './views/lobby.js';
 import { renderStats } from './views/stats.js';
 import { renderOnline, renderRoom } from './views/online.js';
 import { currentSession, resumeRoom, normalizeCode, closeSession } from './core/net.js';
+import { mountOnlineGuard, abandonOnlineMatch } from './core/online-guard.js';
 import { rewardMatchCoins, formatCoins } from './core/wallet.js';
 import { rewardMatchPassXp } from './core/seasonpass.js';
 import { mountBlackWhite } from './games/blackwhite.js';
@@ -40,6 +41,7 @@ const screen = $('#screen');
 let current = null;
 let socialOverlay = null;
 let rafPending = false;
+let mountedOnline = null; // 진행 중인 온라인 게임(화면을 떠날 때 몰수 처리 판단용)
 
 function parseHash() {
   const raw = (location.hash || '').replace(/^#\/?/, '');
@@ -64,12 +66,26 @@ function teardown() {
   if (current && typeof current.destroy === 'function') {
     try { current.destroy(); } catch { /* noop */ }
   }
+  if (mountedOnline && mountedOnline.guard) {
+    try { mountedOnline.guard.destroy(); } catch { /* noop */ }
+  }
+  mountedOnline = null;
   current = null;
 }
 
 function render() {
   const { segs, params } = parseHash();
   const route = segs[0] || 'lobby';
+  /* 화면을 떠나는 순간에도 진행 중이던 온라인 판이면 몰수패로 정산한다.
+     (뒤로가기·해시 이동처럼 게임 화면의 나가기 버튼을 거치지 않는 경우 포함) */
+  if (mountedOnline) {
+    const sameGame = route === 'game'
+      && segs[1] === mountedOnline.id
+      && normalizeCode(params.get('room') || '') === mountedOnline.code;
+    if (!sameGame) {
+      try { abandonOnlineMatch(mountedOnline.room); } catch { /* noop */ }
+    }
+  }
   teardown();
   screen.innerHTML = '';
 
@@ -137,6 +153,14 @@ function render() {
       else if (id === 'wallgo') current = mountWallGo(screen, params, gameCtx);
       else if (id === 'minusauction') current = mountMinusAuction(screen, params, gameCtx);
       else { go('#/lobby'); return; }
+      if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
+        mountedOnline = {
+          id,
+          code: gameCtx.room.code,
+          room: gameCtx.room,
+          guard: mountOnlineGuard({ room: gameCtx.room, ctx: { go }, gameId: id }),
+        };
+      }
       const st = loadState();
       socialOverlay = mountGameSocial({
         mode: params.get('mode') || 'ai',

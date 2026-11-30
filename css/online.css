@@ -872,3 +872,86 @@ body.is-spectator .game-shell button:not(.ghead-back):not([data-act="rules"]):no
 body.is-spectator #screen {
   padding-top: 52px;
 }
+
+/* ==========================================================================
+   v4.3.0 — 온라인 이탈·연결 끊김 유예 카운트다운 · 몰수 결과
+   ========================================================================== */
+.ma-guard {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + var(--safe-b));
+  transform: translateX(-50%);
+  z-index: 240;
+  width: min(430px, calc(100vw - 24px));
+  padding: 14px 16px 15px;
+  border-radius: 18px;
+  border: 1px solid var(--line-strong);
+  background: rgba(16, 24, 33, .96);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 22px 48px -22px rgba(0, 0, 0, 1);
+  animation: fade-in .2s ease;
+}
+.ma-guard .mg-k {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 800;
+}
+.ma-guard .mg-title { display: block; margin-top: 4px; font-size: 15px; color: var(--ink); }
+.ma-guard .mg-sub { margin: 4px 0 9px; font-size: 12.5px; color: var(--ink-mute); line-height: 1.5; }
+.ma-guard .mg-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .09);
+  overflow: hidden;
+}
+.ma-guard .mg-bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transition: width .25s linear;
+}
+.ma-guard .mg-count {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  font-family: var(--font-num);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--gold-hi);
+}
+
+.ma-forfeit {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(120% 70% at 50% 0%, rgba(20, 28, 38, .96), rgba(7, 10, 14, .98));
+  animation: fade-in .22s ease;
+}
+.ma-forfeit[hidden] { display: none; }
+.ma-forfeit .mf-card {
+  width: min(420px, 100%);
+  text-align: center;
+  padding: 26px 22px 22px;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  box-shadow: var(--shadow-2);
+}
+.ma-forfeit h2 {
+  margin: 12px 0 10px;
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 1.22;
+  color: var(--ink);
+}
+.ma-forfeit p { color: var(--ink-dim); font-size: 13.5px; line-height: 1.7; }
+.ma-forfeit .mf-actions { margin-top: 18px; display: flex; gap: 9px; }
+.ma-forfeit .mf-actions .btn { flex: 1; }

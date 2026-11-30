@@ -375,7 +375,11 @@ export async function closeSession({ silent = false } = {}) {
   try {
     if (!s.isSpectator) {
       const { db, dbApi } = await firebase();
-      await dbApi.remove(dbApi.ref(db, `mind_arena/rooms/${s.code}/beats/${s.seat}`));
+      const beatRef = dbApi.ref(db, `mind_arena/rooms/${s.code}/beats/${s.seat}`);
+      /* 내 접속 해제 예약은 반드시 먼저 취소한다.
+         안 그러면 다음 사람이 같은 좌석에 앉은 뒤 이 연결이 끊길 때 남의 하트비트를 0으로 덮어쓴다. */
+      try { await dbApi.onDisconnect(beatRef).cancel(); } catch { /* noop */ }
+      await dbApi.remove(beatRef);
     }
   } catch { /* noop */ }
   if (!silent) emit(s._l.leave, s);
@@ -420,17 +424,22 @@ export async function removePublicRoom(code) {
 
 export async function fetchPublicRooms(limit = 16) {
   try {
-    const { db, dbApi } = await firebase();
-    const snap = await dbApi.get(dbApi.ref(db, PUBLIC_ROOMS_PATH));
+    const { db: dbref, dbApi } = await firebase();
+    const snap = await dbApi.get(dbApi.ref(dbref, PUBLIC_ROOMS_PATH));
     if (!snap.exists()) return [];
     const now = serverNow();
     const list = [];
+    const stale = [];
     snap.forEach((child) => {
       const v = child.val();
-      if (!v || !v.code || v.status === 'closed') return;
-      if (!v.updatedAt || (now - v.updatedAt) > PUBLIC_ROOM_TTL_MS) return;
+      if (!v || !v.code || v.status === 'closed') { if (v && v.code) stale.push(v.code); return; }
+      if (!v.updatedAt || (now - v.updatedAt) > PUBLIC_ROOM_TTL_MS) { stale.push(v.code); return; }
       list.push(v);
     });
+    /* 유통기한이 지난 공개 방 항목은 목록에서 지우고 DB에서도 정리한다(유령 방 누적 방지) */
+    if (stale.length) {
+      stale.slice(0, 8).forEach((c) => { removePublicRoom(c).catch(() => {}); });
+    }
     const rankOf = (r) => {
       if (r.status === 'lobby' && (r.onlineCount || 1) < (r.maxSeats || 2)) return 0;
       if (r.status === 'lobby') return 1;
@@ -494,6 +503,8 @@ export async function joinRoom(code) {
   const meta = await roomExists(code);
   if (!meta) return { ok: false, reason: 'not_found' };
   if (meta.status === 'closed') return { ok: false, reason: 'closed' };
+  /* 이미 끝난 판은 새로 들어갈 수 없다(결과만 관전). 예전에는 'ended'가 입장을 막지 못해 끝난 방에 앉았다. */
+  if (meta.status === 'ended') return { ok: false, reason: 'ended' };
 
   const { db, dbApi } = await firebase();
   const pid = playerId();
