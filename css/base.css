@@ -60,6 +60,9 @@ body {
   font-size: 15.5px;
   line-height: 1.55;
   letter-spacing: -0.012em;
+  /* 한국어는 어절 단위로 줄바꿈 — '시/작하세요'처럼 단어 중간이 잘리지 않게 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   min-height: 100dvh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -1153,7 +1156,7 @@ svg { display: block; }
 /* 인게임 아바타 HUD + 말풍선 */
 .soc-hud {
   position: fixed;
-  top: calc(56px + env(safe-area-inset-top, 0px));
+  top: calc(8px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 42;
@@ -1162,7 +1165,7 @@ svg { display: block; }
   padding: 0 14px;
   pointer-events: none;
 }
-body.is-game .screen { padding-top: 44px; }
+body.is-game .screen { padding-top: 52px; }
 .soc-avatars {
   display: flex;
   align-items: center;

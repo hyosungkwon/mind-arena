@@ -34,8 +34,40 @@
   <div class="cap">MIND ARENA · 390 × 844 preview</div>
 </div>
 <script>
+  /* 390×844 검증용 하네스: 앱 안에서 난 콘솔 오류를 모아 window.__maErrs 로 노출한다 */
   const h = new URLSearchParams(location.search).get('h');
-  if (h) document.getElementById('f').src = '../index.html' + h;
+  const frame = document.getElementById('f');
+  window.__maErrs = [];
+  window.__maMeasure = () => {
+    const f = document.getElementById('f');
+    const d = f.contentDocument, w = f.contentWindow;
+    const de = d.documentElement;
+    const vw = w.innerWidth;
+    const wide = [];
+    d.querySelectorAll('#screen button, #screen .btn, #screen input').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width && (r.right > vw + 1 || r.left < -1)) wide.push((el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 22));
+    });
+    return {
+      hash: w.location.hash.slice(0, 48),
+      vw,
+      overflowX: de.scrollWidth - vw,
+      overflowY: de.scrollHeight - de.clientHeight,
+      clipped: [...new Set(wide)].slice(0, 6),
+      errs: window.__maErrs.slice(0, 6),
+      version: (d.querySelector('.ver') || {}).textContent || '',
+    };
+  };
+  function hook() {
+    const w = frame.contentWindow;
+    if (!w || w.__hooked) return;
+    w.__hooked = true;
+    w.addEventListener('error', (e) => window.__maErrs.push(String(e.message)));
+    w.addEventListener('unhandledrejection', (e) => window.__maErrs.push('rej:' + String((e.reason && e.reason.message) || e.reason)));
+  }
+  frame.addEventListener('load', hook);
+  hook();
+  if (h) frame.src = '../index.html' + h;
 </script>
 </body>
 </html>
