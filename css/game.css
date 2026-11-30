@@ -992,7 +992,7 @@
 /* ---------- 게임 화면에서는 상단 브랜드 바 숨김 ---------- */
 body.is-game .topbar { display: none; }
 body.is-game #app { padding-bottom: 10px; }
-body.is-game .screen { padding-top: 10px; }
+body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 겹치지 않게 */
 
 /* ---------- 규칙서 ---------- */
 .rulebook { font-size: 14.5px; line-height: 1.78; color: var(--ink-dim); }

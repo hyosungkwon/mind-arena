@@ -85,6 +85,7 @@ git push origin main
 | `js/core/turn-timer.js` | 매 턴 제한시간 카운트다운(커튼·모달 중 정지) |
 | `js/core/net.js` | Firebase 연결 · 6자리 방 코드 · 세션 · 하트비트 · 마스킹 스냅샷 · 액션 · 온라인 랭킹 |
 | `js/core/netplay.js` | 온라인 대전 공용(호스트/게스트 기록·연결 상태·결과 처리) |
+| `js/core/online-guard.js` | 온라인 이탈·연결 끊김 감시(15초 유예 → 몰수승/몰수패, 정산 1회 보장) |
 | `js/views/*` | 화면 단위 렌더러 (`renderXxx(root, params, ctx) → { destroy }`) — `lobby`, `stats`, `online` |
 | `js/games/*` | 게임 모듈 (`mountXxx(root, params, ctx) → { destroy }`) — **20종**: `blackwhite`, `blackwhite2`, `secretnumber`, `indianpoker`, `indianholdem`, `twosidepoker`, `gyeolhap`, `samepicture`, `mathpuzzle`, `twelve`, `betrps`, `monorail`, `quattro`, `yut`, `minority`, `society`, `memento`, `wallgo`, `minusauction`, `gradation` |
 

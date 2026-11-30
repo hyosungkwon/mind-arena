@@ -27,9 +27,9 @@ AGENTS.md      → 어떻게 작업하는가 (버전 · 검증 · 커밋 · 아�
 빌드 없는 정적 웹앱(HTML + CSS + ES Modules), GitHub Pages 배포, Firebase RTDB 기반 실시간 온라인 방.
 
 - 라이브: https://hyosungkwon.github.io/mind-arena/
-- 현재 버전: **v4.1.3** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
+- 현재 버전: **v4.3.2** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
 - 게임: **20종 전부 플레이 가능**(AI · 돌려쓰기 · 온라인 2~6인) — 1:1 4종(흑과 백 II · 시크릿 넘버 · 인디언 홀덤 · 그라데이션) 추가
-- 경제: 포인트 `P`(판돈·랭킹) · 코인 `C`(의상) · 젬 `💎`(시즌 보상) — 3재화 분리
+- 경제: 포인트 `P`(참가 포인트·랭킹) · 코인 `C`(의상) · 젬 `💎`(시즌 보상) — 3재화 분리
 - 성장: 4주 시즌 · 12단계 시즌 패스 · 일일 미션 3종 · 7일 출석 · 칭호 11종
 - 아바타: 2.5D 초상 뱃지 + SVG 오버레이 → **§11 사양의 레이어 캐릭터로 전면 개편 예정**
 
@@ -97,7 +97,7 @@ js/core/belief.js   흑과 백 추리 엔진
 js/core/turn-timer.js  매 턴 제한시간
 js/core/net.js      Firebase 연결·방 코드·세션·하트비트·마스킹 스냅샷
 js/core/netplay.js  온라인 대전 공용(호스트/게스트 기록·연결·결과)
-js/core/wallet.js   3재화 지갑·판돈·정산
+js/core/wallet.js   3재화 지갑·참가 포인트·정산
 js/core/season.js   시즌 메타·랭킹
 js/core/seasonpass.js 12단계 시즌 패스
 js/core/missions.js 일일 미션·출석·칭호

@@ -1165,7 +1165,6 @@ svg { display: block; }
   padding: 0 14px;
   pointer-events: none;
 }
-body.is-game .screen { padding-top: 52px; }
 .soc-avatars {
   display: flex;
   align-items: center;

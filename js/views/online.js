@@ -645,7 +645,8 @@ export function renderRoom(root, params, ctx) {
     }
 
     let lastBalKey = '';
-    function refreshWallets() {
+    function refreshWallets(force = false) {
+      if (force) lastBalKey = '';
       const activeSeats = SEAT_ORDER.slice(0, maxSeatsOf());
       const entries = activeSeats.map((st) => [st, seatInfo(st)]);
       const key = entries.map(([st, info]) => `${st}:${(info && info.pid) || ''}`).join('|');
@@ -661,6 +662,11 @@ export function renderRoom(root, params, ctx) {
       });
     }
     refreshWallets();
+
+    /* 정산 직후처럼 지갑이 바뀌면 대기실 잔액 표시도 갱신한다 */
+    const onWalletChange = () => { if (!destroyed && !navigating) refreshWallets(true); };
+    window.addEventListener('ma:wallet-change', onWalletChange);
+    cleanups.push(() => window.removeEventListener('ma:wallet-change', onWalletChange));
 
     cleanups.push(session.onMetaChange(() => {
       if (destroyed || navigating) return;
