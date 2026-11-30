@@ -94,7 +94,7 @@ export function recordOnlineMatchOnce(state, { gameId, winner, scoreA, scoreB, n
     loadMySeason().catch(() => {});
     if (stake > 0) {
       loadWallet().then((w) => {
-        if (winner === 'draw') toast(`무승부 · 판돈 ${formatPoints(stake)} 반환`, 2400);
+        if (winner === 'draw') toast(`무승부 · 참가 포인트 ${formatPoints(stake)} 반환`, 2400);
         else if (winner === 'B') toast(`+${formatPoints(stake)} 획득! (잔액 ${formatPoints(w.balance)})`, 2600);
         else toast(`-${formatPoints(stake)} 정산 (잔액 ${formatPoints(w.balance)})`, 2600);
       }).catch(() => {});
@@ -152,7 +152,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
     if (settled.capped) {
       toast('같은 상대 일일 포인트 상한(5판) 도달 · 친선으로 처리됨', 2800);
     } else if (winner === 'draw') {
-      toast(`무승부 · 판돈 ${formatPoints(settled.stake)} 반환`, 2400);
+      toast(`무승부 · 참가 포인트 ${formatPoints(settled.stake)} 반환`, 2400);
     } else if (winner === 'A') {
       toast(`+${formatPoints(settled.stake)} 획득!${settled.balA != null ? ` (잔액 ${formatPoints(settled.balA)})` : ''}`, 2600);
     } else {
@@ -240,7 +240,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
   } catch (e) { console.warn('[netplay] rank', e); }
 }
 
-/** 호스트: 다인(2~4인) 온라인 매치 종료 → 승자 독식 100% 정산 + 시즌/랭킹 반영 (봇 포함 시 정산 제외) */
+/** 호스트: 다인(2~4인) 온라인 매치 종료 → 승자 승리 보상 100% 정산 + 시즌/랭킹 반영 (봇 포함 시 정산 제외) */
 export async function finishMultiOnlineMatch({ room, gameId, winner, participants = [], hasBots = false, extra = {} }) {
   const m = (room && room.meta) || {};
   const stake = Math.max(0, Math.round(Number(m.stake) || 0));
@@ -271,8 +271,8 @@ export async function finishMultiOnlineMatch({ room, gameId, winner, participant
 
   if (stake > 0 && !hasBots) {
     const myDelta = settled.deltas.A || 0;
-    if (winner === 'draw') toast(`무승부 · 판돈 ${formatPoints(stake)} 반환`, 2400);
-    else if (myDelta > 0) toast(`1위 독식 +${formatPoints(myDelta)} 획득!`, 2600);
+    if (winner === 'draw') toast(`무승부 · 참가 포인트 ${formatPoints(stake)} 반환`, 2400);
+    else if (myDelta > 0) toast(`1위 승리 보상 +${formatPoints(myDelta)} 획득!`, 2600);
     else if (myDelta < 0) toast(`${formatPoints(Math.abs(myDelta))} 정산`, 2400);
   } else if (hasBots && stake > 0) {
     toast('AI 봇 포함 경기는 친선(0P)으로 처리됩니다', 2400);
@@ -344,8 +344,8 @@ export function recordMultiOnlineMatchOnce(state, { gameId, winner, mySeat, part
     if (stake > 0 && !hasBots) {
       loadWallet().then((w) => {
         const humans = participants.filter((p) => p && p.pid).length || 2;
-        if (winner === 'draw') toast(`무승부 · 판돈 ${formatPoints(stake)} 반환`, 2400);
-        else if (winner === mySeat) toast(`1위 독식 +${formatPoints(stake * (humans - 1))}! (잔액 ${formatPoints(w.balance)})`, 2600);
+        if (winner === 'draw') toast(`무승부 · 참가 포인트 ${formatPoints(stake)} 반환`, 2400);
+        else if (winner === mySeat) toast(`1위 승리 보상 +${formatPoints(stake * (humans - 1))}! (잔액 ${formatPoints(w.balance)})`, 2600);
         else toast(`-${formatPoints(stake)} 정산 (잔액 ${formatPoints(w.balance)})`, 2400);
       }).catch(() => {});
     }

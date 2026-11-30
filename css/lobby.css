@@ -15,8 +15,8 @@
   gap: 8px;
   padding: 7px 13px;
   border-radius: 999px;
-  border: 1px solid rgba(217, 182, 95, .34);
-  background: rgba(217, 182, 95, .1);
+  border: 1px solid rgba(127, 196, 219, .34);
+  background: rgba(127, 196, 219, .1);
   color: var(--gold);
   font-size: 11.5px;
   font-weight: 800;
@@ -36,11 +36,11 @@
   line-height: .98;
   letter-spacing: .005em;
   font-weight: 400;
-  background: linear-gradient(178deg, #fff 8%, #efe6cf 44%, #b99a55 100%);
+  background: linear-gradient(178deg, #fff 8%, #dbe9f2 44%, #6f9fb0 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  text-shadow: 0 22px 44px rgba(217, 182, 95, .1);
+  text-shadow: 0 22px 44px rgba(127, 196, 219, .1);
 }
 .hero-title span { display: block; }
 .hero-title .thin {
@@ -146,7 +146,7 @@
   color: #17130a;
   background: linear-gradient(170deg, var(--gold-hi), var(--gold));
   border-color: transparent;
-  box-shadow: 0 8px 18px -12px rgba(217, 182, 95, .9);
+  box-shadow: 0 8px 18px -12px rgba(127, 196, 219, .9);
 }
 .filter-tabs button.is-active .n { opacity: .55; }
 
@@ -166,7 +166,7 @@
 .game-card:hover {
   transform: translateY(-2px);
   border-color: rgba(255, 255, 255, .24);
-  box-shadow: 0 28px 54px -26px rgba(0, 0, 0, 1), 0 0 0 1px rgba(217, 182, 95, .12), inset 0 1px 0 rgba(255, 255, 255, .12);
+  box-shadow: 0 28px 54px -26px rgba(0, 0, 0, 1), 0 0 0 1px rgba(127, 196, 219, .12), inset 0 1px 0 rgba(255, 255, 255, .12);
 }
 .game-card::before {
   content: "";
@@ -174,7 +174,7 @@
   top: 0; left: 0; right: 0;
   height: 3px;
   z-index: 3;
-  background: linear-gradient(90deg, rgba(217, 182, 95, 0), rgba(246, 225, 164, .95), rgba(217, 182, 95, 0));
+  background: linear-gradient(90deg, rgba(127, 196, 219, 0), rgba(246, 225, 164, .95), rgba(127, 196, 219, 0));
   pointer-events: none;
 }
 .game-card[data-game="indianpoker"]::before,
@@ -190,7 +190,7 @@
   background: linear-gradient(90deg, rgba(63, 224, 161, 0), rgba(114, 240, 190, .95), rgba(63, 224, 161, 0));
 }
 .game-card[data-game="twelve"]::before {
-  background: linear-gradient(90deg, rgba(255, 95, 109, 0), rgba(255, 140, 130, .95), rgba(217, 182, 95, .9), rgba(255, 95, 109, 0));
+  background: linear-gradient(90deg, rgba(255, 95, 109, 0), rgba(255, 140, 130, .95), rgba(127, 196, 219, .9), rgba(255, 95, 109, 0));
 }
 .game-card:nth-child(2) { animation-delay: .05s; }
 .game-card:nth-child(3) { animation-delay: .1s; }
@@ -223,7 +223,7 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(90% 130% at 78% -20%, rgba(217, 182, 95, .28), transparent 68%),
+    radial-gradient(90% 130% at 78% -20%, rgba(127, 196, 219, .28), transparent 68%),
     radial-gradient(70% 100% at 12% 120%, rgba(99, 230, 255, .14), transparent 70%);
 }
 .gc-art::after {
@@ -284,7 +284,7 @@
   position: absolute;
   width: 180px; height: 180px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(217, 182, 95, .3), transparent);
+  background: radial-gradient(closest-side, rgba(127, 196, 219, .3), transparent);
   filter: blur(18px);
 }
 
@@ -314,7 +314,7 @@
 }
 .art-chip.a { background: #d94a5c; }
 .art-chip.b { background: #3a6fd9; }
-.art-chip.c { background: #d9b65f; }
+.art-chip.c { background: #7fc4db; }
 
 /* 카드 본문 */
 .gc-body { padding: 17px 18px 18px; position: relative; }
@@ -471,7 +471,7 @@
 }
 .art-two-card span { flex: 1; display: grid; place-items: center; font-family: var(--font-display); font-size: 22px; }
 .art-two-card .a-front { color: var(--cyan); border-bottom: 1px dashed rgba(255, 255, 255, .2); background: rgba(99, 230, 255, .07); }
-.art-two-card .a-back { color: var(--gold); background: rgba(217, 182, 95, .07); }
+.art-two-card .a-back { color: var(--gold); background: rgba(127, 196, 219, .07); }
 .art-two-card:nth-child(2) { transform: translateY(-7px); }
 
 .art-gh { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; }
@@ -500,7 +500,7 @@
 }
 .art-mm-t.up {
   background: linear-gradient(165deg, #2c3144, #1a1d28);
-  border-color: rgba(217, 182, 95, .62);
+  border-color: rgba(127, 196, 219, .62);
   padding: 0;
   overflow: hidden;
   box-shadow: 0 8px 16px -8px rgba(0, 0, 0, .95);
@@ -528,9 +528,9 @@
 }
 .art-mp i { font-style: normal; font-size: 15px; color: var(--ink-mute); font-weight: 800; }
 .art-mp b {
-  color: #171308;
+  color: #08191f;
   background: linear-gradient(160deg, var(--gold-hi), var(--gold));
-  border-color: rgba(255, 236, 180, .5);
+  border-color: rgba(216, 242, 250, .5);
 }
 
 /* ==========================================================================
@@ -539,7 +539,7 @@
 .gc-art-twelve::before {
   background:
     radial-gradient(90% 130% at 24% -20%, rgba(255, 95, 109, .26), transparent 66%),
-    radial-gradient(80% 110% at 84% 120%, rgba(217, 182, 95, .28), transparent 68%);
+    radial-gradient(80% 110% at 84% 120%, rgba(127, 196, 219, .28), transparent 68%);
 }
 .art-tj {
   position: absolute;
@@ -580,10 +580,10 @@
 }
 .art-tj-p.mine.king {
   background: linear-gradient(165deg, #fff5d6, #e1bd62 65%, #b58d33);
-  border-color: #fff6dc;
+  border-color: #eaf8fc;
   color: #171005;
   transform: translateY(-5px) rotate(4deg);
-  box-shadow: 0 12px 24px -10px rgba(217, 182, 95, .65), inset 0 1px 0 rgba(255, 255, 255, .7);
+  box-shadow: 0 12px 24px -10px rgba(127, 196, 219, .65), inset 0 1px 0 rgba(255, 255, 255, .7);
 }
 .game-card:hover .art-tj-p.mine.king { transform: translateY(-9px) rotate(5deg); }
 
@@ -610,13 +610,13 @@
 }
 .art-rps-c.hot {
   transform: translateY(-6px) scale(1.06);
-  border-color: rgba(217, 182, 95, .6);
+  border-color: rgba(127, 196, 219, .6);
   background: linear-gradient(165deg, #322b44, #181624);
 }
 .gc-art-rail::before {
   background:
     radial-gradient(90% 130% at 75% -20%, rgba(99, 230, 255, .28), transparent 68%),
-    radial-gradient(70% 100% at 15% 120%, rgba(217, 182, 95, .22), transparent 68%);
+    radial-gradient(70% 100% at 15% 120%, rgba(127, 196, 219, .22), transparent 68%);
 }
 .art-rail {
   position: absolute;
@@ -634,7 +634,7 @@
 /* 콰트로 2~4인 아트 (v2.2.0) */
 .gc-art-qt::before {
   background:
-    radial-gradient(85% 120% at 20% -10%, rgba(217, 182, 95, .28), transparent 65%),
+    radial-gradient(85% 120% at 20% -10%, rgba(127, 196, 219, .28), transparent 65%),
     radial-gradient(75% 110% at 85% 115%, rgba(180, 155, 255, .24), transparent 66%);
 }
 .art-qt {
@@ -657,7 +657,7 @@
   font-weight: 900;
   box-shadow: 0 8px 16px -8px rgba(0, 0, 0, .9);
 }
-.aq-c.a { background: linear-gradient(155deg, #fff1c2, #d9b65f); color: #1b1305; }
+.aq-c.a { background: linear-gradient(155deg, #dcf5fb, #7fc4db); color: #1b1305; }
 .aq-c.b { background: linear-gradient(155deg, #ccf8ff, #54d5f5); color: #041d26; }
 .aq-c.c { background: linear-gradient(155deg, #ebe2ff, #a78bfa); color: #130b29; }
 .aq-c.d { background: linear-gradient(155deg, #ffd1d7, #ff6b7c); color: #24070c; }
@@ -708,7 +708,7 @@
 /* 서바이벌 윷놀이 · 게임 오브 소사이어티 · 메멘토 아트 (v2.5.0) */
 .gc-art-yut::before {
   background:
-    radial-gradient(85% 120% at 25% -10%, rgba(217, 182, 95, .3), transparent 65%),
+    radial-gradient(85% 120% at 25% -10%, rgba(127, 196, 219, .3), transparent 65%),
     radial-gradient(75% 110% at 85% 115%, rgba(255, 140, 82, .22), transparent 66%);
 }
 .art-yut { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; padding-bottom: 14px; }
@@ -731,7 +731,7 @@
 .gc-art-soc::before {
   background:
     radial-gradient(85% 120% at 75% -10%, rgba(99, 230, 255, .28), transparent 65%),
-    radial-gradient(75% 110% at 20% 115%, rgba(217, 182, 95, .24), transparent 66%);
+    radial-gradient(75% 110% at 20% 115%, rgba(127, 196, 219, .24), transparent 66%);
 }
 .art-soc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding-bottom: 14px; }
 .as-vault {
@@ -749,7 +749,7 @@
 .gc-art-mem::before {
   background:
     radial-gradient(85% 120% at 25% -10%, rgba(63, 224, 161, .28), transparent 65%),
-    radial-gradient(75% 110% at 85% 115%, rgba(217, 182, 95, .24), transparent 66%);
+    radial-gradient(75% 110% at 85% 115%, rgba(127, 196, 219, .24), transparent 66%);
 }
 .art-mem {
   position: absolute;
@@ -769,8 +769,8 @@
   border: 1px solid rgba(255, 255, 255, .14);
 }
 .art-mem i.lit {
-  background: linear-gradient(155deg, #fff1c2, #d9b65f);
-  border-color: #fff6dc;
+  background: linear-gradient(155deg, #dcf5fb, #7fc4db);
+  border-color: #eaf8fc;
   box-shadow: 0 0 12px -2px rgba(246, 225, 164, .75);
 }
 
@@ -784,7 +784,7 @@
   border: 1px solid rgba(99, 230, 255, .32);
   background:
     radial-gradient(95% 110% at 100% 0%, rgba(99, 230, 255, .16), transparent 64%),
-    radial-gradient(70% 100% at 0% 100%, rgba(217, 182, 95, .14), transparent 68%),
+    radial-gradient(70% 100% at 0% 100%, rgba(127, 196, 219, .14), transparent 68%),
     linear-gradient(168deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
   box-shadow: var(--shadow-1);
 }
@@ -834,7 +834,7 @@
 /* v3.1.0 — 벽바둑(WALL GO) 로비 카드 아트 */
 .gc-art-wg::before {
   background:
-    radial-gradient(85% 120% at 22% -10%, rgba(217, 182, 95, .26), transparent 65%),
+    radial-gradient(85% 120% at 22% -10%, rgba(127, 196, 219, .26), transparent 65%),
     radial-gradient(75% 110% at 84% 115%, rgba(99, 230, 255, .28), transparent 66%);
 }
 .art-wg {
@@ -857,7 +857,7 @@
   font-weight: 900;
   border: 1px solid rgba(255, 255, 255, .1);
 }
-.aw-c.own-a { background: rgba(217, 182, 95, .24); color: var(--gold-hi); }
+.aw-c.own-a { background: rgba(127, 196, 219, .24); color: var(--gold-hi); }
 .aw-c.own-b { background: rgba(99, 230, 255, .22); color: var(--cyan); }
 .aw-c.w-r { border-right: 3px solid var(--gold-hi); }
 .aw-c.w-b { border-bottom: 3px solid var(--gold-hi); }
@@ -866,7 +866,7 @@
 .gc-art-ma::before {
   background:
     radial-gradient(85% 120% at 24% -10%, rgba(255, 95, 109, .28), transparent 65%),
-    radial-gradient(75% 110% at 84% 115%, rgba(217, 182, 95, .26), transparent 66%);
+    radial-gradient(75% 110% at 84% 115%, rgba(127, 196, 219, .26), transparent 66%);
 }
 .art-ma {
   position: absolute;
@@ -893,8 +893,8 @@
 .ama-chain {
   padding: 3px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(217, 182, 95, .42);
-  background: rgba(217, 182, 95, .14);
+  border: 1px solid rgba(127, 196, 219, .42);
+  background: rgba(127, 196, 219, .14);
   color: var(--gold-hi);
   font-family: var(--font-num);
   font-size: 11.5px;

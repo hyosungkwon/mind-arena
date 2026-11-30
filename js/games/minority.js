@@ -625,7 +625,7 @@ export function mountMinority(root, params, ctx) {
       ? `<div class="result-card qt-res">
           <div class="rc-kicker">${S.winners.includes(mySeat) || S.mode === 'local' ? 'SURVIVED' : 'ELIMINATED'}</div>
           <h2 class="rc-title">${S.winners.length === 1 ? `${esc(winNames)} 단독 생존` : `${esc(winNames)} 공동 생존`}</h2>
-          <p class="rc-sub">총 ${S.round}라운드 · ${S.participants.length}인 참가${isOnline && stake > 0 ? (S.hasBots ? ' · AI 봇 포함(친선 0P)' : (S.winners.length === 1 ? ` · 단독 우승 독식 (${stake}P)` : ' · 공동 생존(판돈 반환 0P)')) : ''}</p>
+          <p class="rc-sub">총 ${S.round}라운드 · ${S.participants.length}인 참가${isOnline && stake > 0 ? (S.hasBots ? ' · AI 봇 포함(친선 0P)' : (S.winners.length === 1 ? ` · 단독 우승 보상 (${stake}P)` : ' · 공동 생존(참가 포인트 반환 0P)')) : ''}</p>
           <div class="rc-btns">
             ${isOnline
               ? (isHost

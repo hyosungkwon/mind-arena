@@ -164,8 +164,8 @@ export function renderOnline(root, params, ctx) {
     const nxt = nextTierOf(ms.peak || ms.points);
     return `<div class="wallet-card" id="on-wallet">
       <div class="wc-top">
-        <span class="wc-k">내 포인트 지갑 · ${esc(s.name)} ${esc(daysLeftLabel(s))}</span>
-        <span class="wc-peak">지갑 최고 ${formatPoints(w.peak || START_POINTS)}</span>
+        <span class="wc-k">내 포인트 · ${esc(s.name)} ${esc(daysLeftLabel(s))}</span>
+        <span class="wc-peak">최고 보유 ${formatPoints(w.peak || START_POINTS)}</span>
       </div>
       <div class="wc-main">
         <b class="wc-bal">${formatPoints(w.balance)}</b>
@@ -179,7 +179,7 @@ export function renderOnline(root, params, ctx) {
         <span>💎 <b>${formatGems(w.gems)}</b></span>
         <button class="wc-share-btn" data-act="share-card" type="button">🎴 카드 공유</button>
       </div>
-      <p class="wc-note"><b>대전 포인트(P)</b>는 온라인 판돈·랭킹 전용(현금 판매 불가), <b>아레나 코인(🪙 C)</b>은 아바타·의상 상점 전용으로 분리되어 있습니다. 잔액 50P 미만 시 1일 1회 100P 무료 리필.</p>
+      <p class="wc-note"><b>대전 포인트(P)</b>는 온라인 참가 포인트·랭킹 전용(현금 판매 불가), <b>아레나 코인(🪙 C)</b>은 아바타·의상 상점 전용으로 분리되어 있습니다. 잔액 50P 미만 시 1일 1회 100P 무료 리필.</p>
     </div>`;
   }
 
@@ -235,7 +235,7 @@ export function renderOnline(root, params, ctx) {
       <h2 id="on-rank-title">${esc(season.name)} 랭킹</h2>
       <div class="rank-toggle">
         <button type="button" data-rmode="season" class="is-active">시즌</button>
-        <button type="button" data-rmode="all">전체 지갑</button>
+        <button type="button" data-rmode="all">전체 포인트</button>
       </div>
     </div>
     <div id="on-rank" class="rank-box"><div class="rank-empty">불러오는 중…</div></div>
@@ -489,7 +489,7 @@ export function renderOnline(root, params, ctx) {
 }
 
 /* ======================================================================
-   온라인 랭킹 목록 (허브 · 전적 탭 공용 — 시즌 / 전체 지갑)
+   온라인 랭킹 목록 (허브 · 전적 탭 공용 — 시즌 / 전체 포인트)
    ====================================================================== */
 export async function renderRankList(host, limit = 20, mode = 'season', seasonId = null) {
   if (!host) return;
@@ -725,7 +725,7 @@ export function renderRoom(root, params, ctx) {
         ? 'AI 봇 포함 · 친선전 (0P · 랭킹 제외)'
         : stake > 0
           ? (maxSeats > 2
-            ? `1위 독식 100% · 패자 각 −${formatPoints(stake)}`
+            ? `1위 승리 보상 100% · 패자 각 −${formatPoints(stake)}`
             : `승자 +${formatPoints(stake)} · 패자 −${formatPoints(stake)}`)
           : '친선전 (포인트 변동 없음)';
 
@@ -834,7 +834,7 @@ export function renderRoom(root, params, ctx) {
 
         ${playersHtml}
 
-        <div class="section-head"><h2>판돈 선택</h2><span class="sub">${stakeSub}</span></div>
+        <div class="section-head"><h2>참가 포인트 선택</h2><span class="sub">${stakeSub}</span></div>
         <div class="room-settings" style="margin-bottom:4px">
           <div class="rs-block">
             <div class="seg seg-3">

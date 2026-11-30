@@ -1,8 +1,8 @@
 /* ==========================================================================
    games/society.js — 게임 오브 소사이어티 (SOCIETY · 4~6인 협력·배신 심리전)
    · 매 라운드 각자 보유 코인(초기 10)에서 공동 금고에 0~3코인을 비밀 기여
-   · 공동 금고가 목표(인원 × 1.5 올림) 이상 모이면 1.5배 증식 후 전원 균등 배당!
-   · 목표 미달 시 배당 없이 최소 기여자(배신자)에게 −2코인 벌금!
+   · 공동 금고가 목표(인원 × 1.5 올림) 이상 모이면 1.5배 증식 후 전원 균등 분배!
+   · 목표 미달 시 분배 없이 최소 기여자(배신자)에게 −2코인 벌금!
    · 목표 달성에 편승해 0코인으로 무임승차할지, 함께 지킬지 겨루는 공공재 딜레마
    · AI 대전 / 돌려쓰기(커튼) / 온라인 최대 6인(A~F) + 빈 좌석 AI 채우기
    ========================================================================== */
@@ -434,7 +434,7 @@ export function mountSociety(root, params, ctx) {
 
         <div class="setup-note">
           각자 <b>${START_COINS}코인</b>으로 시작해 매 라운드 <b>0~3코인</b>을 공동 금고에 비밀 기여합니다.
-          목표(<b>${goalFor(S.seatCount)}코인</b>) 달성 시 <b>1.5배 균등 배당</b>, 실패 시 <b>최소 기여자 −2코인 벌금</b>!
+          목표(<b>${goalFor(S.seatCount)}코인</b>) 달성 시 <b>1.5배 균등 분배</b>, 실패 시 <b>최소 기여자 −2코인 벌금</b>!
         </div>
 
         <button class="btn btn-gold btn-block btn-lg" data-act="start" type="button">게임 시작</button>
@@ -462,7 +462,7 @@ export function mountSociety(root, params, ctx) {
       else headline = `공동 목표 ${goal}코인 · 이번 라운드 기여할 코인을 고르세요`;
     } else if (rev) {
       headline = rev.success
-        ? `공동 목표 달성! (${rev.totalPool}/${rev.goal}) → 전원 +${rev.share}코인 배당!`
+        ? `공동 목표 달성! (${rev.totalPool}/${rev.goal}) → 전원 +${rev.share}코인 분배!`
         : `공동 목표 실패 (${rev.totalPool}/${rev.goal}) → 최소 기여자 ${rev.penalized.length ? '−2코인 벌금!' : '전원 동률(벌금 없음)'}`;
     }
 
@@ -472,14 +472,14 @@ export function mountSociety(root, params, ctx) {
             <span class="sv-title-grp">${societyVaultSVG()}<span>공동 금고</span></span>
             <b>${rev.totalPool} / ${rev.goal} 코인</b>
           </div>
-          <div class="sv-sub">${rev.success ? `1.5배 증식(${rev.bonusPool}) → 인당 +${rev.share}코인 배당` : '목표 미달 · 배당 없음 · 최소 기여자 −2코인 벌금'}</div>
+          <div class="sv-sub">${rev.success ? `1.5배 증식(${rev.bonusPool}) → 인당 +${rev.share}코인 분배` : '목표 미달 · 분배 없음 · 최소 기여자 −2코인 벌금'}</div>
         </div>`
       : `<div class="soc-vault">
           <div class="sv-row">
             <span class="sv-title-grp">${societyVaultSVG()}<span>이번 라운드 공동 목표</span></span>
             <b>${goal} 코인 이상</b>
           </div>
-          <div class="sv-sub">달성 시 1.5배 균등 배당 · 실패 시 최소 기여자 −2코인 벌금</div>
+          <div class="sv-sub">달성 시 1.5배 균등 분배 · 실패 시 최소 기여자 −2코인 벌금</div>
         </div>`;
 
     const commitBtns = canCommit
@@ -521,7 +521,7 @@ export function mountSociety(root, params, ctx) {
       ? `<div class="result-card qt-res">
           <div class="rc-kicker">${S.winners.includes(mySeat) || S.mode === 'local' ? 'VICTORY' : 'FINISH'}</div>
           <h2 class="rc-title">${S.winners.length === 1 ? `${esc(winNames)} 최종 우승` : `${esc(winNames)} 공동 1위`}</h2>
-          <p class="rc-sub">${S.rounds}라운드 · 최고 보유 ${pOf(S.winners[0]).coins}코인${isOnline && stake > 0 ? (S.hasBots ? ' · AI 봇 포함(친선 0P)' : (S.winners.length === 1 ? ` · 1위 독식 (${stake}P)` : ' · 공동 1위(판돈 반환 0P)')) : ''}</p>
+          <p class="rc-sub">${S.rounds}라운드 · 최고 보유 ${pOf(S.winners[0]).coins}코인${isOnline && stake > 0 ? (S.hasBots ? ' · AI 봇 포함(친선 0P)' : (S.winners.length === 1 ? ` · 1위 승리 보상 (${stake}P)` : ' · 공동 1위(참가 포인트 반환 0P)')) : ''}</p>
           <div class="rc-btns">
             ${isOnline
               ? (isHost

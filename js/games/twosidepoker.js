@@ -1,7 +1,7 @@
 /* ==========================================================================
    games/twosidepoker.js — 양면 포커 (Two-Sided Poker)
    앞면 1~10 · 뒷면 1~10 이 짝지어진 20장.
-   내 뒷면과 상대 앞면만 보이는 상태에서, 앞면/양면 베팅으로 겨루는 심리전.
+   내 뒷면과 상대 앞면만 보이는 상태에서, 앞면/양면 승부로 겨루는 심리전.
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
@@ -143,7 +143,7 @@ export function mountTwoSidePoker(root, params, ctx) {
   function timerCap() {
     if (S.roundResult) return '라운드 종료';
     if (S.thinking) return '상대 사고 중';
-    if (canActNow(S.viewer)) return S.mode === 'local' ? `${nameOf(S.viewer)} 차례` : '베팅 차례';
+    if (canActNow(S.viewer)) return S.mode === 'local' ? `${nameOf(S.viewer)} 차례` : '승부 차례';
     return '대기';
   }
 
@@ -327,7 +327,7 @@ export function mountTwoSidePoker(root, params, ctx) {
       paint();
       await showCurtain({
         name: nameOf(first),
-        tag: `ROUND ${S.round} · 베팅 차례`,
+        tag: `ROUND ${S.round} · 승부 차례`,
         text: '내 <b>뒷면</b>과 상대의 <b>앞면</b>만 보입니다.',
         hint: '화면을 터치해 카드를 확인하세요',
       });
@@ -366,7 +366,7 @@ export function mountTwoSidePoker(root, params, ctx) {
     }
   }
 
-  async function passTo(p, tag = '베팅 차례') {
+  async function passTo(p, tag = '승부 차례') {
     S.turn = p;
     S.busy = true;
     paint();
@@ -421,7 +421,7 @@ export function mountTwoSidePoker(root, params, ctx) {
       S.side = declare;
       S.sideOwner = p;
       S.lastAction = { type: 'bet', player: p, side: declare };
-      logAct(p, `${amt}칩 베팅 · ${declare === 'both' ? '양면' : '앞면'} 승부`, 'green');
+      logAct(p, `${amt}칩 승부 · ${declare === 'both' ? '양면' : '앞면'} 승부`, 'green');
       sfx.chip();
       passTurn();
       return;
@@ -799,7 +799,7 @@ export function mountTwoSidePoker(root, params, ctx) {
         <div class="seg seg-4">
           ${TIMER_OPTIONS.map((t) => `<button type="button" data-timer="${t}" class="${S.timerSec === t ? 'is-active gold' : ''}">${t > 0 ? `${t}초` : '무제한'}</button>`).join('')}
         </div>
-        <p class="seg-note">베팅 차례가 오면 카운트다운이 시작됩니다. 시간이 끝나면 체크할 수 있으면 자동 체크, 콜할 칩이 있으면 자동 다이입니다.</p>
+        <p class="seg-note">승부 차례가 오면 카운트다운이 시작됩니다. 시간이 끝나면 체크할 수 있으면 자동 체크, 콜할 칩이 있으면 자동 다이입니다.</p>
       </div>
 
       <div class="setup-block">
@@ -968,17 +968,17 @@ export function mountTwoSidePoker(root, params, ctx) {
 
     if (tc === 0) {
       return `<div class="ip-controls">
-        <div class="ip-ctl-head"><span>${esc(nameOf(v))} · 베팅</span><span class="to-call zero">체크 가능</span></div>
+        <div class="ip-ctl-head"><span>${esc(nameOf(v))} · 승부</span><span class="to-call zero">체크 가능</span></div>
         ${declareSeg}
         <div class="bet-amount">
-          <span class="lbl">베팅</span>
+          <span class="lbl">승부</span>
           <div class="bet-chips">
             ${amounts.map((a) => `<button class="bet-chip ${a === S.betAmount ? 'is-active' : ''}" data-amt="${a}" type="button">${a}</button>`).join('')}
           </div>
         </div>
         <div class="ip-btns">
           <button class="btn btn-ghost" data-act="check" type="button">체크</button>
-          <button class="btn btn-gold" data-act="bet" type="button">${S.betAmount}칩 베팅</button>
+          <button class="btn btn-gold" data-act="bet" type="button">${S.betAmount}칩 승부</button>
         </div>
       </div>`;
     }

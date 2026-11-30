@@ -750,7 +750,7 @@ export function mountYut(root, params, ctx) {
       ? `<div class="result-card qt-res">
           <div class="rc-kicker">${S.winner === mySeat || S.mode === 'local' ? 'VICTORY' : 'DEFEAT'}</div>
           <h2 class="rc-title">${esc(winP.name)} 완주 우승!</h2>
-          <p class="rc-sub">${S.participants.length}인 · 말 ${S.tokensPerPlayer}개${isOnline && stake > 0 ? (S.hasBots ? ' · AI 봇 포함(친선 0P)' : ` · 승자 독식 판돈 ${stake}P`) : ''}</p>
+          <p class="rc-sub">${S.participants.length}인 · 말 ${S.tokensPerPlayer}개${isOnline && stake > 0 ? (S.hasBots ? ' · AI 봇 포함(친선 0P)' : ` · 승자 승리 보상 참가 포인트 ${stake}P`) : ''}</p>
           <div class="rc-btns">
             ${isOnline
               ? (isHost

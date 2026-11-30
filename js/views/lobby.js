@@ -14,7 +14,7 @@ import { bwCrest, renderMemoryCrest, rpsEmblem } from '../core/art.js';
 import { myTitle, claimableCount, openMissionsModal } from '../core/missions.js';
 import { passProgress, passClaimableCount, openSeasonPassModal } from '../core/seasonpass.js';
 
-const GENRE_FILTERS = ['전체', '심리', '전략', '베팅', '기억', '퍼즐', '경매'];
+const GENRE_FILTERS = ['전체', '심리', '전략', '수싸움', '기억', '퍼즐', '경매'];
 
 export function openRules(gameId, opts = {}) {
   const g = getGame(gameId);
@@ -113,7 +113,7 @@ function artFor(g) {
         <span class="art-rps-c">${rpsEmblem('paper')}</span>
       </div>
       <div class="art-chips"><i class="art-chip a"></i><i class="art-chip b"></i><i class="art-chip c"></i></div>
-      <div class="art-vs">BETTING RPS</div>
+      <div class="art-vs">PREDICTION RPS</div>
     </div>`;
   }
   if (g.id === 'monorail') {
@@ -295,7 +295,7 @@ export function renderLobby(root, params, ctx) {
         <span>${title0.ico} ${esc(title0.name)}</span>
       </div>
       <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
-      <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI와, 혹은 온라인 방에서 포인트를 걸고 겨뤄보세요.</p>
+      <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI 대전부터 온라인 방까지, 두뇌로 겨루는 한 판을 시작하세요.</p>
 
       <div class="record-strip">
         <a href="#/online">

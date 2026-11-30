@@ -1,6 +1,6 @@
 /* ==========================================================================
    games/blackwhite2.js — 흑과 백 II (BLACK & WHITE: 99)
-   · 각자 99포인트 · 9라운드 · 매 라운드 원하는 만큼 비공개 베팅
+   · 각자 99포인트 · 9라운드 · 매 라운드 원하는 만큼 비공개 승부
    · 낸 포인트는 자릿수만 색으로 공개 (0~9 흑 / 10 이상 백)
    · 남은 포인트는 5칸 표시등(0~19 / 20~39 / 40~59 / 60~79 / 80~99)으로 공개
    · 선이 확정하는 순간 표시등이 갱신 → 후는 그 변화를 보고 낸다
@@ -27,7 +27,7 @@ const OT_ROUNDS = 3;
 const OT_TARGET = 2;
 const TIMER_OPTIONS = [0, 15, 30, 60];
 
-/* 성향별 베팅 성향 */
+/* 성향별 승부 성향 */
 const TUNING = {
   cautious: { push: 0.34, sacrifice: 0.34, read: 0.62, bluff: 0.04 },
   aggressive: { push: 0.62, sacrifice: 0.14, read: 0.8, bluff: 0.14 },
@@ -160,7 +160,7 @@ export function mountBlackWhite2(root, params, ctx) {
     if (S.phase === 'reveal') return '결과 확인';
     if (S.phase === 'match-end') return '경기 종료';
     if (S.thinking) return '상대 사고 중';
-    if (canBidNow(S.viewer)) return S.mode === 'local' ? `${nameOf(S.viewer)} 베팅` : '포인트 선택';
+    if (canBidNow(S.viewer)) return S.mode === 'local' ? `${nameOf(S.viewer)} 승부` : '포인트 선택';
     return '대기';
   }
 
@@ -259,7 +259,7 @@ export function mountBlackWhite2(root, params, ctx) {
         name: nameOf(S.leader),
         tag: `${S.overtime ? '연장 ' : ''}ROUND ${S.round} · 선공`,
         text: '상대에게 보이지 않게 <b>포인트를 정해</b> 제출하세요.<br>0~9는 흑, 10 이상은 백으로만 공개됩니다.',
-        hint: '화면을 터치해 베팅하세요',
+        hint: '화면을 터치해 승부를 거세요',
       });
       if (dead) return;
       S.busy = false;
@@ -269,7 +269,7 @@ export function mountBlackWhite2(root, params, ctx) {
   }
 
   /* ======================================================================
-     베팅
+     승부
      ====================================================================== */
   function submitBid(player, amount) {
     if (dead || !canBidNow(player)) return;
@@ -328,7 +328,7 @@ export function mountBlackWhite2(root, params, ctx) {
       name: nameOf(f),
       tag: `${S.overtime ? '연장 ' : ''}ROUND ${S.round} · 후공`,
       text: `상대(선공)는 <b>${col}</b>을 냈습니다.<br>상대 표시등 ${lampTxt} · 추정 <b>${lo}~${hi}P</b>`,
-      hint: '화면을 터치해 베팅하세요',
+      hint: '화면을 터치해 승부를 거세요',
     });
     if (dead) return;
     S.busy = false;
@@ -756,7 +756,7 @@ export function mountBlackWhite2(root, params, ctx) {
         <div class="lbl">플레이어</div>
         <div class="setup-note">
           ${local
-            ? `<b>${esc(st.players.p1)}</b> · <b>${esc(st.players.p2)}</b> — 베팅마다 커튼이 뜹니다.`
+            ? `<b>${esc(st.players.p1)}</b> · <b>${esc(st.players.p2)}</b> — 승부마다 커튼이 뜹니다.`
             : `<b>${esc(st.players.me)}</b> vs <b>AI · ${esc(persona().name)}</b>`}
         </div>
       </div>`;

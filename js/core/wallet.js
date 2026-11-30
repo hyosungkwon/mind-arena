@@ -1,6 +1,6 @@
 /* ==========================================================================
    core/wallet.js — 3재화 분리 경제 엔진 (v3.3.0)
-   · ① 아레나 포인트 (P · balance): 시작 1,000P · 온라인 판돈(0/50/200P) & 랭킹 전용 (현금 판매 불가)
+   · ① 아레나 포인트 (P · balance): 시작 1,000P · 온라인 참가 포인트(0/50/200P) & 랭킹 전용 (현금 판매 불가)
    · ② 아레나 코인 (🪙 C · coins): 시작 200C · 출석/미션/매 판 보상 → 아바타·의상 상점 전용
    · ③ 스타 젬 (💎 · gems): 시작 0💎 · 시즌 보상 및 추후 순수 코스메틱 과금용 프리미엄 슬롯
    · Firebase 경로: mind_arena/leaderboard/__wallets/{pid}, __matches, __pair_daily (허용 경로 통일)
@@ -20,8 +20,8 @@ export const DAILY_MATCH_COIN_CAP = 30;
 
 export const STAKES = [
   { val: 0, label: '친선 0P', desc: '포인트 변동 없음' },
-  { val: 50, label: '일반 50P', desc: '기본 승부' },
-  { val: 200, label: '하이롤러 200P', desc: '큰 판 승부' },
+  { val: 50, label: '스탠다드 50P', desc: '기본 매치' },
+  { val: 200, label: '프리미엄 200P', desc: '상위 매치' },
 ];
 
 const CACHE_KEY = 'mind_arena_wallet_v2';
@@ -200,7 +200,7 @@ export async function verifyMultiStakeBalances({ participants = [], stake = 0 })
   return { ok: true, stake: s, balances };
 }
 
-/** 다인(2~6인) 온라인 매치 아레나 포인트(P) 정산 — 1위 독식 100% */
+/** 다인(2~6인) 온라인 매치 아레나 포인트(P) 정산 — 1위 승리 보상 100% */
 export async function settleMultiOnlinePoints({
   room, gameId, winner, participants = [], hasBots = false, stake = 0, seasonId = 'S1',
 }) {

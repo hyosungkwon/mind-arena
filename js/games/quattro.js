@@ -663,7 +663,7 @@ export function mountQuattro(root, params, ctx) {
       <div class="result-card qt-res">
         <div class="rc-kicker">${S.winner === 'draw' ? 'DRAW' : (S.winner === mySeat || S.mode === 'local' ? 'VICTORY' : 'DEFEAT')}</div>
         <h2 class="rc-title">${S.winner === 'draw' ? '무승부' : `${esc(winP.name)} 승리`}</h2>
-        <p class="rc-sub">총 ${S.moves}수 · ${boardLabel}${isOnline && stake > 0 ? (S.hasBots ? ' · AI 봇 포함(친선 0P)' : ` · 승자 독식 판돈 ${stake}P`) : ''}</p>
+        <p class="rc-sub">총 ${S.moves}수 · ${boardLabel}${isOnline && stake > 0 ? (S.hasBots ? ' · AI 봇 포함(친선 0P)' : ` · 승자 승리 보상 참가 포인트 ${stake}P`) : ''}</p>
         <div class="rc-btns">
           ${isOnline
             ? (isHost

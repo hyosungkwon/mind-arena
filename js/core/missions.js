@@ -19,7 +19,7 @@ export const CHECKIN_REWARDS = [20, 25, 30, 35, 40, 50, 100];
 export const TITLES = [
   { id: 'novice', name: '아레나 도전자', ico: '✦', kind: 'free', label: '기본 칭호' },
   { id: 'strategist', name: '흑과 백 전략가', ico: '♟', kind: 'game', games: ['blackwhite'], target: 3, label: '흑과 백 3승' },
-  { id: 'highroller', name: '하이롤러', ico: '🃏', kind: 'game', games: ['indianpoker', 'twosidepoker'], target: 3, label: '포커류 합산 3승' },
+  { id: 'highroller', name: '프리미엄', ico: '🃏', kind: 'game', games: ['indianpoker', 'twosidepoker'], target: 3, label: '포커류 합산 3승' },
   { id: 'memory_ace', name: '기억의 달인', ico: '🧠', kind: 'game', games: ['samepicture', 'memento'], target: 2, label: '같은 그림 찾기/메멘토 2승' },
   { id: 'wall_architect', name: '벽바둑 건축가', ico: '🧱', kind: 'game', games: ['wallgo'], target: 2, label: '벽바둑 2승 달성' },
   { id: 'auction_master', name: '경매 승부사', ico: '🏷', kind: 'game', games: ['minusauction'], target: 2, label: '마이너스 경매 2승 달성' },
@@ -288,7 +288,7 @@ export function openMissionsModal({ onUpdate } = {}) {
                   : `<button type="button" class="btn btn-ghost btn-sm" data-go-m="${esc(m.go)}">+${m.reward}C</button>`}
             </div>`).join('')}
         </div>
-        <p class="ms-footnote">획득한 <b>아레나 코인(🪙 C)</b>은 <b>2.5D 아바타·의상 상점</b> 전용이며, 온라인 랭킹·판돈(<b>P</b>)과는 완전히 분리되어 있습니다.</p>
+        <p class="ms-footnote">획득한 <b>아레나 코인(🪙 C)</b>은 <b>2.5D 아바타·의상 상점</b> 전용이며, 온라인 랭킹·참가 포인트(<b>P</b>)과는 완전히 분리되어 있습니다.</p>
       `;
     } else {
       content = `

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   games/betrps.js — 베팅 가위바위보 (Betting RPS)
+   games/betrps.js — 예측 가위바위보 (Betting RPS)
    관전자 9명(가위·바위·보 각 3장)의 숨겨진 패를 상대로
-   도전자(승부)와 베팅자(승/무/패 예측 베팅)가 번갈아 겨루는 심리 베팅 게임.
+   도전자(승부)와 예측자(승/무/패 예측 승부)가 번갈아 겨루는 심리 수싸움 게임.
    AI 대전 / 한 기기 돌려쓰기(커튼) / 온라인 실시간 대전
    ========================================================================== */
 
@@ -165,7 +165,7 @@ export function mountBetRps(root, params, ctx) {
     if (S.phase === 'round-end') return '라운드 종료';
     if (S.thinking) return '상대 고민 중';
     if (canActNow(S.viewer)) {
-      return S.phase === 'challenge' ? '승부 패 선택' : '결과 예측 · 베팅';
+      return S.phase === 'challenge' ? '승부 패 선택' : '결과 예측 · 승부';
     }
     return '대기';
   }
@@ -205,7 +205,7 @@ export function mountBetRps(root, params, ctx) {
       toast('시간 초과 · 자동 패 제출', 1800);
       submitChallenge(S.viewer, pick);
     } else if (S.phase === 'bet') {
-      toast('시간 초과 · 최소 1칩 자동 베팅', 1800);
+      toast('시간 초과 · 최소 1칩 자동 승부', 1800);
       submitBet(S.viewer, S.betPred || 'win', Math.min(1, S.chips[S.viewer]));
     }
   }
@@ -336,7 +336,7 @@ export function mountBetRps(root, params, ctx) {
       await showCurtain({
         name: nameOf(S.challenger),
         tag: `ROUND ${S.round} · 도전자 차례`,
-        text: `관전자 <b>${esc(currentAudience().name)}</b>님과 겨룰 패를 비밀로 고르세요.<br>상대는 당신의 패를 모른 채 승·무·패에 베팅합니다.`,
+        text: `관전자 <b>${esc(currentAudience().name)}</b>님과 겨룰 패를 비밀로 고르세요.<br>상대는 당신의 패를 모른 채 승·무·패에 승부를 겁니다.`,
         hint: '화면을 터치해 패를 선택하세요',
       });
       if (dead) return;
@@ -394,9 +394,9 @@ export function mountBetRps(root, params, ctx) {
       paint();
       await showCurtain({
         name: nameOf(S.bettor),
-        tag: `ROUND ${S.round} · 베팅 차례`,
-        text: `${esc(nameOf(S.challenger))}님이 패를 골랐습니다.<br><b>도전자 승 / 무승부(×2) / 도전자 패</b>에 베팅하세요.`,
-        hint: '화면을 터치해 베팅하세요',
+        tag: `ROUND ${S.round} · 승부 차례`,
+        text: `${esc(nameOf(S.challenger))}님이 패를 골랐습니다.<br><b>도전자 승 / 무승부(×2) / 도전자 패</b>에 승부를 거세요.`,
+        hint: '화면을 터치해 승부를 거세요',
       });
       if (dead) return;
       S.viewer = S.bettor;
@@ -431,7 +431,7 @@ export function mountBetRps(root, params, ctx) {
 
     // 칩 정산:
     // 1) 도전자: 승 +2칩, 무 0칩, 패 -1칩 (최소 0)
-    // 2) 베팅자: 적중 시 +amt (무승부 적중은 +amt*2), 실패 시 -amt (최소 0)
+    // 2) 예측자: 적중 시 +amt (무승부 적중은 +amt*2), 실패 시 -amt (최소 0)
     const cDelta = outcome === 'win' ? 2 : outcome === 'lose' ? -1 : 0;
     const bDelta = hit ? (pred === 'draw' ? amt * 2 : amt) : -amt;
 
@@ -594,7 +594,7 @@ export function mountBetRps(root, params, ctx) {
     return `<div class="ghead">
       <button class="ghead-back" data-act="back" type="button" aria-label="뒤로">${icons.back}</button>
       <div class="ghead-title">
-        <div class="k">BETTING RPS</div>
+        <div class="k">PREDICTION RPS</div>
         <h1>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</h1>
       </div>
       <button class="icon-btn" data-act="rules" type="button" aria-label="규칙">${icons.book}</button>
@@ -614,7 +614,7 @@ export function mountBetRps(root, params, ctx) {
 
   function renderSetup() {
     shell(`
-      ${head('베팅 가위바위보', `${S.startChips}칩 · ${TOTAL_ROUNDS}R`)}
+      ${head('예측 가위바위보', `${S.startChips}칩 · ${TOTAL_ROUNDS}R`)}
       <div class="setup">
         <div class="setup-hero">
           <span class="eyebrow">MATCH SETUP</span>
@@ -628,8 +628,8 @@ export function mountBetRps(root, params, ctx) {
         </div>
 
         <div class="setup-note" style="margin-bottom:14px">
-          <b>배당 규칙</b> — 도전자 승리 +2칩 · 패배 −1칩.<br>
-          베팅자는 <b>승/패 적중 +1배</b>, <b>무승부 적중 +2배</b>, 실패 시 건 칩 손실.
+          <b>분배 규칙</b> — 도전자 승리 +2칩 · 패배 −1칩.<br>
+          예측자는 <b>승/패 적중 +1배</b>, <b>무승부 적중 +2배</b>, 실패 시 건 칩 손실.
         </div>
 
         <button class="btn btn-gold btn-lg btn-block" data-act="start" type="button">바로 시작</button>
@@ -703,7 +703,7 @@ export function mountBetRps(root, params, ctx) {
     if (setupApi || dead) return;
     const api = openModal({
       kicker: 'MATCH SETUP',
-      title: '베팅 가위바위보 · 경기 설정',
+      title: '예측 가위바위보 · 경기 설정',
       className: 'setup-sheet',
       body: sheetBodyHTML(),
       foot: `<button class="btn btn-ghost" data-sheet="quick" type="button">바로 시작</button>
@@ -769,7 +769,7 @@ export function mountBetRps(root, params, ctx) {
 
     return `<div class="rps-stage">
       <div class="rps-head">
-        <span class="rps-role">도전자 <b>${esc(nameOf(S.challenger))}</b> · 베팅자 <b>${esc(nameOf(S.bettor))}</b></span>
+        <span class="rps-role">도전자 <b>${esc(nameOf(S.challenger))}</b> · 예측자 <b>${esc(nameOf(S.bettor))}</b></span>
         <span class="round-pill">R${S.round}/${TOTAL_ROUNDS}</span>
       </div>
       <div class="rps-vs">
@@ -789,7 +789,7 @@ export function mountBetRps(root, params, ctx) {
       </div>
       ${r ? `<div class="rps-banner ${r.hit ? 'ok' : 'no'}">
         <b>${OUTCOME_KO[r.outcome]}</b> (${r.cDelta >= 0 ? `+${r.cDelta}` : r.cDelta}칩) ·
-        베팅 ${OUTCOME_KO[r.pred]} ${r.amt}칩 <b>${r.hit ? `적중 +${r.bDelta}칩` : `실패 ${r.bDelta}칩`}</b>
+        승부 ${OUTCOME_KO[r.pred]} ${r.amt}칩 <b>${r.hit ? `적중 +${r.bDelta}칩` : `실패 ${r.bDelta}칩`}</b>
       </div>` : ''}
     </div>`;
   }
@@ -809,7 +809,7 @@ export function mountBetRps(root, params, ctx) {
     }
     if (!canActNow(v)) {
       const actor = activeActor();
-      return `<div class="ip-controls"><div class="feed-empty">${esc(nameOf(actor))}님이 ${S.phase === 'challenge' ? '승부 패를 고르는 중' : '베팅하는 중'}입니다…</div></div>`;
+      return `<div class="ip-controls"><div class="feed-empty">${esc(nameOf(actor))}님이 ${S.phase === 'challenge' ? '승부 패를 고르는 중' : '승부하는 중'}입니다…</div></div>`;
     }
 
     if (S.phase === 'challenge') {
@@ -821,7 +821,7 @@ export function mountBetRps(root, params, ctx) {
             <span class="rp-ko">${h.ko}</span>
           </button>`).join('')}
         </div>
-        <p class="seg-note">남은 관전자 카운터를 보고 유리한 패를 내거나, 베팅자의 예측을 흔드는 변칙 수를 둘 수 있습니다.</p>
+        <p class="seg-note">남은 관전자 카운터를 보고 유리한 패를 내거나, 예측자의 예측을 흔드는 변칙 수를 둘 수 있습니다.</p>
       </div>`;
     }
 
@@ -829,20 +829,20 @@ export function mountBetRps(root, params, ctx) {
     const validAmts = BET_OPTIONS.filter((a) => a <= stack);
     if (!validAmts.includes(S.betAmt)) S.betAmt = validAmts[validAmts.length - 1] || 1;
     return `<div class="ip-controls">
-      <div class="ip-ctl-head"><span>${esc(nameOf(v))} · 결과 예측 &amp; 베팅</span><span class="to-call">보유 ${S.chips[v]}칩</span></div>
+      <div class="ip-ctl-head"><span>${esc(nameOf(v))} · 결과 예측 &amp; 승부</span><span class="to-call">보유 ${S.chips[v]}칩</span></div>
       <div class="rps-preds">
         ${OUTCOMES.map((o) => `<button type="button" data-pred="${o.id}" class="rps-pred-btn ${S.betPred === o.id ? 'is-active' : ''}">
           <b>${o.ko}</b><small>${o.mult}</small>
         </button>`).join('')}
       </div>
       <div class="bet-amount">
-        <span class="lbl">베팅</span>
+        <span class="lbl">승부</span>
         <div class="bet-chips">
           ${validAmts.map((a) => `<button class="bet-chip ${a === S.betAmt ? 'is-active' : ''}" data-amt="${a}" type="button">${a}</button>`).join('')}
         </div>
       </div>
       <button class="btn btn-gold btn-block btn-lg" data-act="place-bet" type="button">
-        ${OUTCOME_KO[S.betPred]} · ${S.betAmt}칩 베팅 확정
+        ${OUTCOME_KO[S.betPred]} · ${S.betAmt}칩 승부 확정
       </button>
     </div>`;
   }
@@ -854,7 +854,7 @@ export function mountBetRps(root, params, ctx) {
 
   function renderGame() {
     shell(`
-      ${head('베팅 가위바위보', `R${S.round}/${TOTAL_ROUNDS}`)}
+      ${head('예측 가위바위보', `R${S.round}/${TOTAL_ROUNDS}`)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
       ${timerHTML()}
       <div class="ip-wrap">

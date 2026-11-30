@@ -62,7 +62,7 @@ export const AVATAR_PORTRAITS = [
     unlock: { type: 'game_wins', games: ['blackwhite'], target: 5, label: '흑과 백 누적 5승 달성' },
   },
   {
-    id: 'crystal_ace', name: '하이롤러 에이스', img: './assets/memory/m08.webp', kind: 'limited', price: 0, badge: '포커 한정',
+    id: 'crystal_ace', name: '프리미엄 에이스', img: './assets/memory/m08.webp', kind: 'limited', price: 0, badge: '포커 한정',
     unlock: { type: 'game_wins', games: ['indianpoker', 'twosidepoker'], target: 5, label: '인디언/양면 포커 합산 5승' },
   },
   {

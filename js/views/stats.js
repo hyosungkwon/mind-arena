@@ -222,7 +222,7 @@ export function renderStats(root, params) {
           <b>${esc(season.name)} · ${esc(daysLeftLabel(season))}</b>
           <div class="rank-toggle">
             <button type="button" data-rmode="season" class="${rankMode === 'season' ? 'is-active' : ''}">시즌</button>
-            <button type="button" data-rmode="all" class="${rankMode === 'all' ? 'is-active' : ''}">전체 지갑</button>
+            <button type="button" data-rmode="all" class="${rankMode === 'all' ? 'is-active' : ''}">전체 포인트</button>
           </div>
         </div>
         <span>${rankMode === 'season'

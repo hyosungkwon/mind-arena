@@ -3,7 +3,7 @@
    · 1~10 카드 4벌(40장) · 공유 카드 2장 공개 + 각자 카드 1장(내 카드는 못 봄)
    · 트리플 > 스트레이트 > 더블 > 조합 없음 · 같은 족보면 카드 숫자 비교
    · 스트레이트/트리플을 들고 포기하면 10칩 페널티
-   · 무승부면 판돈이 다음 판으로 이월되고 다음 판은 앤티 없이 진행
+   · 무승부면 참가 포인트가 다음 판으로 이월되고 다음 판은 앤티 없이 진행
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
@@ -167,7 +167,7 @@ export function mountIndianHoldem(root, params, ctx) {
   function timerCap() {
     if (S.roundResult) return '라운드 종료';
     if (S.thinking) return '상대 사고 중';
-    if (canActNow(S.viewer)) return '베팅 차례';
+    if (canActNow(S.viewer)) return '승부 차례';
     return '대기';
   }
 
@@ -284,7 +284,7 @@ export function mountIndianHoldem(root, params, ctx) {
       S.committed = { A: 0, B: 0 };
       S.pot = carry;
       S.bet = 0;
-      feed(`R${S.round} 이월 판돈 ${carry}칩 · 앤티 없음`, 'hl');
+      feed(`R${S.round} 이월 참가 포인트 ${carry}칩 · 앤티 없음`, 'hl');
     } else {
       S.committed = { A: ANTE, B: ANTE };
       S.stack.A -= ANTE;
@@ -307,9 +307,9 @@ export function mountIndianHoldem(root, params, ctx) {
       paint();
       showCurtain({
         name: nameOf(S.leader),
-        tag: `ROUND ${S.round} · 베팅`,
+        tag: `ROUND ${S.round} · 승부`,
         text: '공유 카드와 <b>상대 카드</b>가 보입니다.<br>내 카드는 보이지 않습니다.',
-        hint: '화면을 터치해 베팅하세요',
+        hint: '화면을 터치해 승부를 거세요',
       }).then(() => {
         if (dead) return;
         S.busy = false;
@@ -322,7 +322,7 @@ export function mountIndianHoldem(root, params, ctx) {
     }
   }
 
-  /* ---------- 베팅 ---------- */
+  /* ---------- 승부 ---------- */
   function logAct(p, text, cls = '') {
     feed(`${nameOf(p)}: ${text}`, cls);
   }
@@ -353,7 +353,7 @@ export function mountIndianHoldem(root, params, ctx) {
     paint();
     await showCurtain({
       name: nameOf(p),
-      tag: `ROUND ${S.round} · 베팅`,
+      tag: `ROUND ${S.round} · 승부`,
       text: '공유 카드와 <b>상대 카드</b>가 보입니다.<br>내 카드는 보이지 않습니다.',
       hint: '화면을 터치해 계속하세요',
     });
@@ -390,7 +390,7 @@ export function mountIndianHoldem(root, params, ctx) {
       const paid = putIn(p, amt);
       S.bet = S.committed[p];
       S.lastAction = { type: 'bet', player: p };
-      logAct(p, `${paid}칩 베팅`, 'green');
+      logAct(p, `${paid}칩 승부`, 'green');
       sfx.chip();
       passTurn();
       return;
@@ -459,7 +459,7 @@ export function mountIndianHoldem(root, params, ctx) {
     if (cmp === 0) {
       S.carry = S.pot;
       logAct('A', `쇼다운 ${S.cards.A} : ${S.cards.B} — 무승부`, '');
-      feed(`무승부 — 판돈 ${S.pot}칩을 다음 판으로 이월합니다`, 'hl');
+      feed(`무승부 — 참가 포인트 ${S.pot}칩을 다음 판으로 이월합니다`, 'hl');
       sfx.draw();
       S.roundResult = {
         type: 'showdown', winner: 'draw', aCard: S.cards.A, bCard: S.cards.B,
@@ -723,7 +723,7 @@ export function mountIndianHoldem(root, params, ctx) {
         <div class="setup-hero">
           <span class="eyebrow">MATCH SETUP</span>
           <h2>내 카드는 이마 위에</h2>
-          <p>공유 카드 2장과 <b>상대 카드</b>만 보입니다.<br>내 카드는 모른 채, 족보와 베팅으로 겨루세요.</p>
+          <p>공유 카드 2장과 <b>상대 카드</b>만 보입니다.<br>내 카드는 모른 채, 족보와 승부로 겨루세요.</p>
         </div>
 
         <div class="ms-card" data-act="options" role="button" tabindex="0">
@@ -790,7 +790,7 @@ export function mountIndianHoldem(root, params, ctx) {
         <div class="lbl">플레이어</div>
         <div class="setup-note">
           ${local
-            ? `<b>${esc(st.players.p1)}</b> · <b>${esc(st.players.p2)}</b> — 베팅마다 커튼이 뜹니다.`
+            ? `<b>${esc(st.players.p1)}</b> · <b>${esc(st.players.p2)}</b> — 승부마다 커튼이 뜹니다.`
             : `<b>${esc(st.players.me)}</b> vs <b>AI · ${esc(persona().name)}</b>`}
         </div>
       </div>`;
@@ -923,16 +923,16 @@ export function mountIndianHoldem(root, params, ctx) {
       const amts = [1, 2, 3, 5].filter((a) => a <= maxBet);
       if (S.betAmount > maxBet) S.betAmount = Math.max(1, maxBet);
       return `<div class="ip-controls">
-        <div class="ip-ctl-head"><span>${esc(nameOf(v))} · 베팅</span><span class="to-call zero">${canBet ? '체크 가능' : '올인 상태'}</span></div>
+        <div class="ip-ctl-head"><span>${esc(nameOf(v))} · 승부</span><span class="to-call zero">${canBet ? '체크 가능' : '올인 상태'}</span></div>
         ${canBet ? `<div class="bet-amount">
-          <span class="lbl">베팅</span>
+          <span class="lbl">승부</span>
           <div class="bet-chips">
             ${amts.map((a) => `<button class="bet-chip ${a === S.betAmount ? 'is-active' : ''}" data-amt="${a}" type="button">${a}</button>`).join('')}
           </div>
         </div>` : ''}
         <div class="ip-btns">
           <button class="btn btn-ghost" data-act="check" type="button">체크</button>
-          <button class="btn btn-gold" data-act="bet" type="button" ${canBet ? '' : 'disabled'}>${S.betAmount}칩 베팅</button>
+          <button class="btn btn-gold" data-act="bet" type="button" ${canBet ? '' : 'disabled'}>${S.betAmount}칩 승부</button>
         </div>
       </div>`;
     }
@@ -995,7 +995,7 @@ export function mountIndianHoldem(root, params, ctx) {
       if (res.type === 'fold') {
         subText = `${esc(nameOf(res.folder))} 다이${res.penalty ? ` · 페널티 ${res.penalty}칩` : ''} — <b>${esc(nameOf(res.winner))}</b> 팟 획득`;
       } else if (res.winner === 'draw') {
-        subText = `쇼다운 무승부 — 판돈 ${res.pot}칩을 다음 판으로 이월`;
+        subText = `쇼다운 무승부 — 참가 포인트 ${res.pot}칩을 다음 판으로 이월`;
       } else {
         subText = `쇼다운 <b>${esc(nameOf(res.winner))}</b> 승리 — ${res.aCard} : ${res.bCard}`;
       }
