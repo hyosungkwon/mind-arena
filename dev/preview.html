@@ -43,16 +43,17 @@
     const d = f.contentDocument, w = f.contentWindow;
     const de = d.documentElement;
     const vw = w.innerWidth;
+    const sc = d.querySelector('#screen') || d.body;
     const wide = [];
-    d.querySelectorAll('#screen button, #screen .btn, #screen input').forEach((el) => {
+    d.querySelectorAll('#screen button, #screen .btn, #screen input, #screen .grid, #screen .board').forEach((el) => {
       const r = el.getBoundingClientRect();
       if (r.width && (r.right > vw + 1 || r.left < -1)) wide.push((el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 22));
     });
     return {
       hash: w.location.hash.slice(0, 48),
       vw,
-      overflowX: de.scrollWidth - vw,
-      overflowY: de.scrollHeight - de.clientHeight,
+      overflowX: Math.max(de.scrollWidth - vw, sc.scrollWidth - sc.clientWidth),
+      overflowY: Math.max(de.scrollHeight - de.clientHeight, sc.scrollHeight - sc.clientHeight),
       clipped: [...new Set(wide)].slice(0, 6),
       errs: window.__maErrs.slice(0, 6),
       version: (d.querySelector('.ver') || {}).textContent || '',
@@ -91,7 +92,7 @@
       await waitFor(() => (w.location.hash || '').includes(`/game/${id}`), 2500);
       await waitFor(() => { const sc = d.querySelector('#screen'); return sc && sc.querySelector('.game-shell, .empty-state'); }, 4000);
       await new Promise((r) => setTimeout(r, 500));
-      const startBtn = [...d.querySelectorAll('button')].find((b) => /대전 시작|바로 시작/.test(b.textContent) && b.getClientRects().length);
+      const startBtn = [...d.querySelectorAll('button')].find((b) => /대전 시작|대결 시작|바로 시작|시작하기/.test(b.textContent) && b.getClientRects().length);
       let started = false;
       if (startBtn) { startBtn.click(); started = true; await new Promise((r) => setTimeout(r, 1800)); }
       const m = window.__maMeasure();

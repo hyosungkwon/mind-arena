@@ -319,18 +319,23 @@ export function renderOnline(root, params, ctx) {
     host.innerHTML = `<div class="pub-room-list">
       ${list.map((r) => {
         const isPlaying = r.status === 'playing';
+        const isEnded = r.status === 'ended';
         const isFull = (r.onlineCount || 1) >= (r.maxSeats || 2);
         const isMine = r.hostPid && r.hostPid === me;
-        const canJoin = !isMine && !isPlaying && !isFull;
+        const canJoin = !isMine && !isPlaying && !isFull && !isEnded;
         const stakeTxt = r.stake > 0 ? `${formatPoints(r.stake)}` : '친선 0P';
         const statusBadge = isPlaying
           ? `<span class="pr-st is-live">진행 중</span>`
-          : (isFull ? `<span class="pr-st is-full">만원</span>` : `<span class="pr-st is-open">대기 중</span>`);
+          : isEnded
+            ? `<span class="pr-st is-full">판 종료</span>`
+            : (isFull ? `<span class="pr-st is-full">만원</span>` : `<span class="pr-st is-open">대기 중</span>`);
         const actionBtn = isMine
           ? `<button type="button" class="btn btn-ghost btn-sm" data-pub-resume="${esc(r.code)}">복귀</button>`
-          : canJoin
-            ? `<button type="button" class="btn btn-gold btn-sm" data-pub-join="${esc(r.code)}">입장</button>`
-            : `<button type="button" class="btn btn-sm pr-spec-btn" data-pub-spec="${esc(r.code)}">👁 관전</button>`;
+          : isEnded
+            ? ''
+            : canJoin
+              ? `<button type="button" class="btn btn-gold btn-sm" data-pub-join="${esc(r.code)}">입장</button>`
+              : `<button type="button" class="btn btn-sm pr-spec-btn" data-pub-spec="${esc(r.code)}">👁 관전</button>`;
         return `<div class="pub-room-row" data-pub-code="${esc(r.code)}">
           ${renderAvatarSVG(normalizeAvatar(r.hostAvatar), { size: 34, cls: 'pr-av' })}
           <div class="pr-info">

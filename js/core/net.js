@@ -713,6 +713,12 @@ function resetPublishBuffer() {
 /** 상대 접속 상태 고정 배너 (게임 화면 공통) */
 function paintNetStatus(opp) {
   const old = document.getElementById('net-status');
+  /* 게임 화면에서만 고정 배너를 띄운다(허브·대기실에 지난 방의 끊김 배너가 남지 않도록) */
+  const onGame = /^#\/game\//.test(location.hash || '');
+  if (!onGame) {
+    if (old) old.remove();
+    return;
+  }
   let shouldShow = false;
   let text = '상대 연결이 끊겼습니다 — 재접속을 기다리는 중…';
   if (session && opp) {

@@ -74,6 +74,8 @@ export function mountOnlineGuard({ room, ctx, gameId }) {
   }
 
   function hideCard() {
+    const banner = document.getElementById('net-status');
+    if (banner) banner.remove();
     if (pending) {
       window.clearInterval(pending.tick);
       pending = null;
@@ -87,6 +89,8 @@ export function mountOnlineGuard({ room, ctx, gameId }) {
     titleEl.textContent = `${nm}님 연결이 끊겼습니다`;
     subEl.textContent = `유예 시간 안에 돌아오면 그대로 이어집니다. 지나면 몰수승으로 정리됩니다.`;
     card.hidden = false;
+    const banner = document.getElementById('net-status');
+    if (banner) banner.remove(); // 같은 내용의 고정 배너는 카운트다운 카드로 대체
     pending = { seat, deadline: Date.now() + graceMs, tick: 0 };
     const step = () => {
       if (!pending || dead) return;
