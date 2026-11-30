@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.5.0';
+export const APP_VERSION = '4.6.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -593,6 +593,31 @@ const RULES_FORMULA = `
 <div class="callout"><b>팁</b> — 첫 턴에는 계산이 틀려도 서로 다른 9글자(예: <code>12+34×5=6</code>)를 던져 어떤 숫자와 연산자가 쓰였는지 빠르게 좁히는 것이 핵심입니다.</div>
 `;
 
+const RULES_MEMORYMAZE = `
+<h4>한눈에</h4>
+<p><b>7×7 미로판</b>에 보이지 않는 벽 <b>32개</b>가 숨겨져 있습니다. 두 사람은 서로 다른 모서리에서 출발해 <b>대각선 반대편 모서리</b>에 먼저 닿으면 승리합니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
+<div class="kv"><span>보드</span><span>7×7 · 보이지 않는 벽 32개 (양쪽 최단 거리 동일)</span></div>
+<div class="kv"><span>이동</span><span>매 턴 가로·세로 정확히 3칸 (더블찬스 2회 → 6칸)</span></div>
+<div class="kv"><span>매 턴 제한시간</span><span>무제한 · 20 · 30 · 45초</span></div>
+
+<h4>진행</h4>
+<ul>
+  <li>1턴 선공은 무작위. <b>A는 A1 → G7</b>, <b>B는 A7 → G1</b>으로 향합니다.</li>
+  <li>자기 차례에 가로·세로로 <b>정확히 3칸</b> 이동합니다(대각선 불가, 중간 정지 불가).</li>
+  <li>이동 중 <b>도착점에 닿으면</b> 남은 칸과 상관없이 <b>즉시 승리</b>합니다. 상대와 같은 칸에 있어도 됩니다.</li>
+</ul>
+
+<h4>보이지 않는 벽 &amp; 더블찬스</h4>
+<ul>
+  <li>벽이 있는 경계를 넘으려 하면 <b>충돌 위치가 양쪽 모두에게 잠시 드러난 뒤</b>, 즉시 <b>출발점으로 복귀</b>하고 턴이 끝납니다.</li>
+  <li><b>바닥에 벽 표시를 남길 수 없습니다</b> — 충돌했던 벽의 위치를 머릿속에 기억해야 합니다.</li>
+  <li><b>더블찬스 (각 2회)</b>: 턴의 첫 이동 전에 발동하면 그 턴은 <b>정확히 6칸</b> 이동합니다.</li>
+</ul>
+
+<div class="callout"><b>읽는 법</b> — 내가 벽에 부딪혀 알아낸 정보는 상대도 함께 봅니다. 초반에 위험한 경로를 탐색해 두고, 길을 익힌 뒤 더블찬스 6칸으로 단숨에 돌파하세요. 경기 종료 후 32개 벽 전체가 공개됩니다.</div>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -682,6 +707,21 @@ export const GAMES = [
     accent: 'green',
     icon: '🚦',
     rules: RULES_FORMULA,
+  },
+  {
+    id: 'memorymaze',
+    name: '기억의 미로',
+    sub: 'MEMORY MAZE',
+    players: 2,
+    playersLabel: '2인 (1:1)',
+    genres: ['기억', '전략', '보드'],
+    roundLabel: '7×7 · 보이지 않는 벽 32',
+    desc: '보이지 않는 벽 32개를 몸으로 부딪혀 기억하고, 3칸 이동과 더블찬스(6칸)로 대각선 도착점에 먼저 닿는 1:1 데스매치.',
+    playable: true,
+    phase: 5,
+    accent: 'cyan',
+    icon: '🧭',
+    rules: RULES_MEMORYMAZE,
   },
   {
     id: 'indianpoker',

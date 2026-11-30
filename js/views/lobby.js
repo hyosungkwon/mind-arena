@@ -250,6 +250,17 @@ function artFor(g) {
       <div class="art-vs">FORMULA TRAFFIC · 9 SLOTS</div>
     </div>`;
   }
+  if (g.id === 'memorymaze') {
+    return `<div class="gc-art gc-art-mmz">
+      <div class="art-glow"></div>
+      <div class="art-mmz">
+        <span class="ammz-c b">B</span><span class="ammz-c"></span><span class="ammz-c hit-r"></span><span class="ammz-c ga">★</span>
+        <span class="ammz-c"></span><span class="ammz-c hit-b"></span><span class="ammz-c"></span><span class="ammz-c"></span>
+        <span class="ammz-c a">A</span><span class="ammz-c"></span><span class="ammz-c"></span><span class="ammz-c gb">★</span>
+      </div>
+      <div class="art-vs">MEMORY MAZE · 32 HIDDEN WALLS</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

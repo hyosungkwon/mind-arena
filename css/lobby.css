@@ -1132,3 +1132,36 @@
 .art-gd .c-dark { background: #3f4659; }
 .art-gd .c-light { background: #8e97ad; }
 .art-gd .c-white { background: #eef2fa; }
+
+.gc-art-mmz::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(99, 230, 255, .26), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(255, 95, 109, .24), transparent 64%);
+}
+.art-mmz {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 24px);
+  gap: 3px;
+  align-content: center;
+  justify-content: center;
+  padding-bottom: 14px;
+}
+.ammz-c {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .04);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 900;
+}
+.ammz-c.a { background: rgba(127, 196, 219, .28); color: var(--gold-hi); border-color: var(--gold); }
+.ammz-c.b { background: rgba(180, 155, 255, .28); color: #e8ddff; border-color: var(--violet); }
+.ammz-c.ga { color: var(--gold-hi); border-style: dashed; }
+.ammz-c.gb { color: #d8c7ff; border-style: dashed; }
+.ammz-c.hit-r { border-right: 3px solid var(--red); }
+.ammz-c.hit-b { border-bottom: 3px solid var(--red); }

@@ -22,6 +22,7 @@ import { mountSecretNumber } from './games/secretnumber.js';
 import { mountIndianHoldem } from './games/indianholdem.js';
 import { mountGradation } from './games/gradation.js';
 import { mountFormula } from './games/formula.js';
+import { mountMemoryMaze } from './games/memorymaze.js';
 import { mountIndianPoker } from './games/indianpoker.js';
 import { mountTwoSidePoker } from './games/twosidepoker.js';
 import { mountGyeolHap } from './games/gyeolhap.js';
@@ -139,6 +140,7 @@ function render() {
       else if (id === 'indianholdem') current = mountIndianHoldem(screen, params, gameCtx);
       else if (id === 'gradation') current = mountGradation(screen, params, gameCtx);
       else if (id === 'formula') current = mountFormula(screen, params, gameCtx);
+      else if (id === 'memorymaze') current = mountMemoryMaze(screen, params, gameCtx);
       else if (id === 'indianpoker') current = mountIndianPoker(screen, params, gameCtx);
       else if (id === 'twosidepoker') current = mountTwoSidePoker(screen, params, gameCtx);
       else if (id === 'gyeolhap') current = mountGyeolHap(screen, params, gameCtx);

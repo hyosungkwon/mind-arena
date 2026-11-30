@@ -27,8 +27,8 @@ AGENTS.md      → 어떻게 작업하는가 (버전 · 검증 · 커밋 · 아�
 빌드 없는 정적 웹앱(HTML + CSS + ES Modules), GitHub Pages 배포, Firebase RTDB 기반 실시간 온라인 방.
 
 - 라이브: https://hyosungkwon.github.io/mind-arena/
-- 현재 버전: **v4.5.0** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
-- 게임: **21종 전부 플레이 가능**(AI · 돌려쓰기 · 온라인 2~6인) — 1:1 5종(흑과 백 II · 시크릿 넘버 · 인디언 홀덤 · 그라데이션 · 수식 신호등) 추가
+- 현재 버전: **v4.6.0** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
+- 게임: **22종 전부 플레이 가능**(AI · 돌려쓰기 · 온라인 2~6인) — 1:1 6종(흑과 백 II · 시크릿 넘버 · 인디언 홀덤 · 그라데이션 · 수식 신호등 · 기억의 미로) 추가
 - 경제: 포인트 `P`(참가 포인트·랭킹) · 코인 `C`(의상) · 젬 `💎`(시즌 보상) — 3재화 분리
 - 성장: 4주 시즌 · 12단계 시즌 패스 · 일일 미션 3종 · 7일 출석 · 칭호 11종
 - 아바타: **v2 전신 SD 2.5D 캐릭터 + 11슬롯 레이어 의상 33종** (`js/core/avatar2-parts.js` + `assets/avatar2/`, Phase 9 완료)
