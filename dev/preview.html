@@ -89,8 +89,9 @@
       window.__maErrs.length = 0;
       w.location.hash = `#/game/${id}?mode=ai`;
       await waitFor(() => (w.location.hash || '').includes(`/game/${id}`), 2500);
-      await new Promise((r) => setTimeout(r, 700));
-      const startBtn = [...d.querySelectorAll('button')].find((b) => /대전 시작|바로 시작/.test(b.textContent) && b.offsetParent);
+      await waitFor(() => { const sc = d.querySelector('#screen'); return sc && sc.querySelector('.game-shell, .empty-state'); }, 4000);
+      await new Promise((r) => setTimeout(r, 500));
+      const startBtn = [...d.querySelectorAll('button')].find((b) => /대전 시작|바로 시작/.test(b.textContent) && b.getClientRects().length);
       let started = false;
       if (startBtn) { startBtn.click(); started = true; await new Promise((r) => setTimeout(r, 1800)); }
       const m = window.__maMeasure();
