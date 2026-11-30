@@ -71,20 +71,30 @@
 
   /* ?bench=1 — 전 게임을 390px 화면에서 차례로 열어 오류·가로 넘침을 한 번에 기록한다 */
   const benchIds = ['blackwhite','blackwhite2','secretnumber','indianholdem','gradation','indianpoker','twosidepoker','gyeolhap','samepicture','mathpuzzle','twelve','betrps','monorail','quattro','minority','yut','society','memento','wallgo','minusauction'];
+  async function waitFor(fn, ms = 4000) {
+    const until = Date.now() + ms;
+    while (Date.now() < until) {
+      if (fn()) return true;
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    return false;
+  }
   async function bench() {
     const report = [];
     window.__maReport = report;
     const w = frame.contentWindow;
     const d = frame.contentDocument;
+    await waitFor(() => d.querySelector('.hero, .game-shell'), 6000); // 앱 부트 대기
     for (const id of benchIds) {
       window.__maErrs.length = 0;
       w.location.hash = `#/game/${id}?mode=ai`;
-      await new Promise((r) => setTimeout(r, 900));
+      await waitFor(() => (w.location.hash || '').includes(`/game/${id}`), 2500);
+      await new Promise((r) => setTimeout(r, 700));
       const startBtn = [...d.querySelectorAll('button')].find((b) => /대전 시작|바로 시작/.test(b.textContent) && b.offsetParent);
       let started = false;
-      if (startBtn) { startBtn.click(); started = true; await new Promise((r) => setTimeout(r, 1600)); }
+      if (startBtn) { startBtn.click(); started = true; await new Promise((r) => setTimeout(r, 1800)); }
       const m = window.__maMeasure();
-      report.push({ id, started, ...m, errs: window.__maErrs.slice(0, 5) });
+      report.push({ id, started, screen: (d.querySelector('#screen') || {}).innerText ? d.querySelector('#screen').innerText.slice(0, 24) : '', ...m, errs: window.__maErrs.slice(0, 5) });
     }
     window.__maDone = true;
     frame.contentWindow.location.hash = '#/lobby';
