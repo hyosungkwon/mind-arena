@@ -2,6 +2,8 @@
    store.js — localStorage 상태 저장소
    ========================================================================== */
 
+import { normalizeAvatarV2, migrateWardrobeV1ToV2 } from './avatar2-parts.js';
+
 const KEY = 'mind_arena_v1';
 
 export const DEFAULT_STATE = {
@@ -52,7 +54,12 @@ export function loadState() {
     }
   }
   const base = clone(DEFAULT_STATE);
+  const needsAvatarMigration = !!(parsed && parsed.players && (
+    (parsed.players.avatar && parsed.players.avatar.version !== 2)
+    || (parsed.players.wardrobe && !Array.isArray(parsed.players.wardrobe.parts))
+  ));
   memo = normalize(parsed, base);
+  if (needsAvatarMigration) saveState(memo);
   return memo;
 }
 
@@ -60,6 +67,12 @@ function normalize(saved, base) {
   if (!saved || typeof saved !== 'object') return base;
   const out = { ...base, ...saved };
   out.players = { ...base.players, ...(saved.players || {}) };
+  if (out.players.avatar && out.players.avatar.version !== 2) {
+    out.players.avatar = normalizeAvatarV2(out.players.avatar);
+  }
+  if (out.players.wardrobe) {
+    out.players.wardrobe = migrateWardrobeV1ToV2(out.players.wardrobe);
+  }
   out.prefs = { ...base.prefs, ...(saved.prefs || {}) };
   out.history = Array.isArray(saved.history) ? saved.history.filter(isMatch).slice(-300) : [];
   out.version = 1;

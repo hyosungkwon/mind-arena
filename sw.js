@@ -3,7 +3,7 @@
    전략: network-first (항상 최신) → 오프라인일 때만 캐시 폴백
    ========================================================================== */
 
-const VERSION = 'mind-arena-v4.3.4';
+const VERSION = 'mind-arena-v4.4.0';
 
 const CORE = [
   './',
@@ -22,6 +22,7 @@ const CORE = [
   './js/core/sfx.js',
   './js/core/fx.js',
   './js/core/share.js',
+  './js/core/avatar2-parts.js',
   './js/core/avatar.js',
   './js/core/art.js',
   './js/core/social.js',
@@ -71,6 +72,41 @@ const CORE = [
   './assets/memory/m10.webp',
   './assets/memory/m11.webp',
   './assets/memory/m12.webp',
+  './assets/avatar2/accessory/acc_talisman.webp',
+  './assets/avatar2/accessory/acc_visor.webp',
+  './assets/avatar2/body/sd_body_a.webp',
+  './assets/avatar2/body/sd_body_b.webp',
+  './assets/avatar2/bottom/bottom_gi_basic.webp',
+  './assets/avatar2/bottom/bottom_royal_gold.webp',
+  './assets/avatar2/bottom/bottom_silk_jade.webp',
+  './assets/avatar2/bottom/bottom_slacks_navy.webp',
+  './assets/avatar2/cape/cape_jeonseung.webp',
+  './assets/avatar2/cape/cape_velvet.webp',
+  './assets/avatar2/face/face_mystic.webp',
+  './assets/avatar2/face/face_sharp.webp',
+  './assets/avatar2/face/face_smile.webp',
+  './assets/avatar2/face/face_smirk.webp',
+  './assets/avatar2/hair/hair_long_silver.webp',
+  './assets/avatar2/hair/hair_long_silver_back.webp',
+  './assets/avatar2/hair/hair_short_black.webp',
+  './assets/avatar2/hair/hair_topknot_ink.webp',
+  './assets/avatar2/hair/hair_wave_gold.webp',
+  './assets/avatar2/hair/hair_wave_gold_back.webp',
+  './assets/avatar2/hat/hat_crown.webp',
+  './assets/avatar2/hat/hat_foxmask.webp',
+  './assets/avatar2/hat/hat_gat.webp',
+  './assets/avatar2/hat/hat_horns.webp',
+  './assets/avatar2/shoes/shoes_boots_gold.webp',
+  './assets/avatar2/shoes/shoes_straw.webp',
+  './assets/avatar2/skin/skin_1.webp',
+  './assets/avatar2/skin/skin_2.webp',
+  './assets/avatar2/skin/skin_3.webp',
+  './assets/avatar2/top/top_armor_dragon.webp',
+  './assets/avatar2/top/top_dopo_royal.webp',
+  './assets/avatar2/top/top_gi_basic.webp',
+  './assets/avatar2/top/top_tux_gold.webp',
+  './assets/avatar2/weapon/weapon_fan.webp',
+  './assets/avatar2/weapon/weapon_sword.webp',
   './dev/preview.html',
 ];
 

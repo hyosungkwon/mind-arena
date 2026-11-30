@@ -1328,6 +1328,302 @@ svg { display: block; }
 }
 .soc-chat-in { min-height: 36px; padding: 0 10px; font-size: 12.5px; flex: 1; min-width: 0; }
 
+/* ==========================================================================
+   v4.4.0 — 전신 SD 2.5D 아바타 v2 · 슬롯 레이어 합성 · 4탭 의상실 (ROADMAP §11)
+   ========================================================================== */
+.ma-avatar.av2 {
+  position: relative;
+  display: inline-block;
+  width: var(--av-w, 120px);
+  height: var(--av-h, 180px);
+  border-radius: 16px;
+  overflow: hidden;
+  flex: none;
+  user-select: none;
+}
+.av2-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(64% 48% at 50% 34%, var(--av-a, #3d2e10) 0%, var(--av-b, #120e07) 88%),
+    radial-gradient(48% 10% at 50% 95%, rgba(0, 0, 0, .55) 0%, transparent 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+}
+.av2-bg::after {
+  content: "";
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: 3%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, .55), transparent 72%);
+}
+.av-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.av-layer[data-z="5"] { z-index: 5; }
+.av-layer[data-z="10"] { z-index: 10; }
+.av-layer[data-z="15"] { z-index: 15; }
+.av-layer[data-z="20"] { z-index: 20; }
+.av-layer[data-z="22"] { z-index: 22; }
+.av-layer[data-z="30"] { z-index: 30; }
+.av-layer[data-z="35"] { z-index: 35; }
+.av-layer[data-z="40"] { z-index: 40; }
+.av-layer[data-z="50"] { z-index: 50; }
+.av-layer[data-z="55"] { z-index: 55; }
+.av-layer[data-z="60"] { z-index: 60; }
+.av-layer[data-z="65"] { z-index: 65; }
+.av-layer[data-z="70"] { z-index: 70; }
+.av-layer[data-z="75"] { z-index: 75; }
+
+/* 48px 이하 상반신 크롭 프로필 뱃지 */
+.ma-avatar.av2-badge {
+  position: relative;
+  display: inline-block;
+  width: var(--av-size, 40px);
+  height: var(--av-size, 40px);
+  border-radius: 0;
+  flex: none;
+  overflow: visible;
+}
+.av2-badge-clip {
+  position: absolute;
+  inset: 2px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 28%, var(--av-a, #3d2e10), var(--av-b, #120e07));
+}
+.av2-badge.frame-hex .av2-badge-clip {
+  border-radius: 0;
+  clip-path: polygon(50% 2%, 93% 26%, 93% 74%, 50% 98%, 7% 74%, 7% 26%);
+}
+.av2-badge.frame-diamond .av2-badge-clip {
+  border-radius: 0;
+  clip-path: polygon(50% 2%, 98% 50%, 50% 98%, 2% 50%);
+}
+.av2-badge.frame-shield .av2-badge-clip {
+  border-radius: 0;
+  clip-path: polygon(50% 3%, 91% 16%, 91% 46%, 80% 74%, 50% 97%, 20% 74%, 9% 46%, 9% 16%);
+}
+.av2-badge-stack {
+  position: absolute;
+  left: -13%;
+  top: -12%;
+  width: 126%;
+  height: 189%;
+  pointer-events: none;
+}
+.av2-frame-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 80;
+}
+
+/* 전신 의상실 모달 스테이지 & 4탭 */
+.av2-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(127, 196, 219, .24);
+  background: radial-gradient(85% 95% at 50% 20%, rgba(127, 196, 219, .1), rgba(0, 0, 0, .28));
+}
+.av2-stage-row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 220px;
+}
+.av2-stage-char {
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .95);
+}
+.av2-stage-side {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(10, 12, 18, .82);
+}
+.av2-mini-cap {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink-mute);
+  white-space: nowrap;
+}
+.av2-tabs button {
+  font-size: 11px;
+  padding: 7px 4px;
+  white-space: nowrap;
+}
+.av2-slot-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.av2-slot-chips::-webkit-scrollbar { display: none; }
+.av2-slot-chip {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .035);
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.av2-slot-chip.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-hi);
+}
+.av2-slot-chip.has-lock {
+  border-color: rgba(255, 174, 92, .5);
+}
+.av2-part-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.av2-part-card {
+  padding: 8px 6px 7px;
+}
+.av2-thumb {
+  position: relative;
+  width: 64px;
+  height: 70px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: radial-gradient(circle at 50% 35%, rgba(127, 196, 219, .15), rgba(8, 10, 16, .85));
+}
+.av2-thumb.is-none {
+  display: grid;
+  place-items: center;
+  color: var(--ink-mute);
+  font-size: 20px;
+  font-weight: 900;
+}
+.av2-thumb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.av2-thumb-img.is-back { z-index: 1; }
+.av2-thumb-img:not(.is-back) { z-index: 2; }
+.av2-thumb.slot-hair .av2-thumb-img,
+.av2-thumb.slot-face .av2-thumb-img,
+.av2-thumb.slot-hat .av2-thumb-img,
+.av2-thumb.slot-accessory .av2-thumb-img {
+  transform: scale(1.9) translateY(21%);
+}
+.av2-thumb.slot-top .av2-thumb-img {
+  transform: scale(1.85) translateY(-6%);
+}
+.av2-thumb.slot-bottom .av2-thumb-img {
+  transform: scale(2.05) translateY(-27%);
+}
+.av2-thumb.slot-shoes .av2-thumb-img {
+  transform: scale(2.35) translateY(-40%);
+}
+.alb-short {
+  font-style: normal;
+  color: var(--red);
+  font-weight: 800;
+}
+.av2-inline-warn {
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 95, 109, .45);
+  background: rgba(255, 95, 109, .12);
+  color: #ffd5da;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.av2-col-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(127, 196, 219, .36);
+  background: rgba(127, 196, 219, .1);
+}
+.av2-col-summary b { display: block; font-size: 13.5px; color: var(--ink); }
+.av2-col-summary span { display: block; font-size: 11px; color: var(--ink-dim); margin-top: 2px; }
+.av2-col-pct {
+  font-family: var(--font-num);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--gold-hi);
+}
+.av2-lim-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.av2-lim-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+}
+.av2-lim-row.is-open {
+  border-color: rgba(63, 224, 161, .45);
+  background: rgba(63, 224, 161, .08);
+}
+.av2-lim-row .av2-thumb {
+  width: 48px;
+  height: 54px;
+  flex: none;
+}
+.av2-lim-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.av2-lim-info b { font-size: 12.5px; color: var(--ink); }
+.av2-lim-info small { font-size: 10.5px; color: var(--ink-mute); font-weight: 700; margin-left: 4px; }
+.av2-lim-info span { font-size: 11px; color: var(--ink-dim); }
+
+@media (max-width: 375px) {
+  .av2-part-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .av2-stage-side { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

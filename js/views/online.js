@@ -828,7 +828,7 @@ export function renderRoom(root, params, ctx) {
           <div class="rp ${isHost ? 'is-me' : ''} ${isHost ? 'is-here' : (seatOnline('A') ? 'is-here' : 'is-away')}">
             <span class="rp-dot"></span>
             <div class="rp-row">
-              ${renderAvatarSVG(hostAv, { size: 32, cls: 'rp-av' })}
+              ${renderAvatarSVG(hostAv, { height: 62, full: true, cls: 'rp-av' })}
               <div class="rp-info">
                 <span class="rp-name">${esc(leftName)}${isHost ? '<i>나</i>' : ''}</span>
                 <span class="rp-tag">호스트${seatBals.A != null ? ` · <b>${formatPoints(seatBals.A)}</b>` : ''}</span>
@@ -838,7 +838,7 @@ export function renderRoom(root, params, ctx) {
           <div class="rp right ${!isHost && !isSpec ? 'is-me' : ''} ${!isHost && !isSpec ? 'is-here' : (rightHere ? 'is-here' : (botSlot ? 'is-bot' : 'is-away'))}">
             <span class="rp-dot"></span>
             <div class="rp-row" style="padding-left:0;padding-right:10px;flex-direction:row-reverse">
-              ${renderAvatarSVG(guestAv, { size: 32, cls: 'rp-av' })}
+              ${renderAvatarSVG(guestAv, { height: 62, full: true, cls: 'rp-av' })}
               <div class="rp-info" style="align-items:flex-end">
                 <span class="rp-name">${esc(rightName)}${!isHost && !isSpec ? '<i>나</i>' : ''}</span>
                 <span class="rp-tag">${(isHost || isSpec) ? (rightHere ? (guestReady ? '준비 완료' : '입장함') : (botSlot ? 'AI 봇 자동 참가' : '기다리는 중')) : '게스트'}${rightHere && seatBals.B != null ? ` · <b>${formatPoints(seatBals.B)}</b>` : ''}</span>

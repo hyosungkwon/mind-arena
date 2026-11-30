@@ -9,7 +9,7 @@ import { openModal, esc, toast, icons } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { cachedWallet, loadWallet, formatPoints, formatCoins, formatGems } from '../core/wallet.js';
 import { cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason, daysLeftLabel, tierOf } from '../core/season.js';
-import { myAvatar, renderAvatarSVG, openAvatarModal } from '../core/avatar.js';
+import { myAvatar, renderAvatarSVG, openAvatarModal, avatarComboLabel } from '../core/avatar.js';
 import { bwCrest, renderMemoryCrest, rpsEmblem } from '../core/art.js';
 import { myTitle, claimableCount, openMissionsModal } from '../core/missions.js';
 import { passProgress, passClaimableCount, openSeasonPassModal } from '../core/seasonpass.js';
@@ -297,6 +297,16 @@ export function renderLobby(root, params, ctx) {
       <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
       <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI 대전부터 온라인 방까지, 두뇌로 겨루는 한 판.</p>
 
+      <button type="button" class="hero-char-strip" data-act="avatar" aria-label="내 전신 SD 아바타 꾸미기">
+        <span class="hcs-av" id="lb-char-full">${renderAvatarSVG(myAvatar(), { height: 96, full: true })}</span>
+        <span class="hcs-info">
+          <span class="hcs-k">MY SD CHARACTER</span>
+          <b id="lb-char-name">${esc(state.players.me || '나')}</b>
+          <span class="hcs-combo" id="lb-char-combo">${esc(avatarComboLabel(myAvatar()))}</span>
+        </span>
+        <span class="hcs-go">의상실 ›</span>
+      </button>
+
       <div class="record-strip">
         <a href="#/online">
           <span class="k">대전 포인트</span>
@@ -454,8 +464,7 @@ export function renderLobby(root, params, ctx) {
       sfx.tap();
       openAvatarModal({
         onSave: (av) => {
-          const slot = root.querySelector('#lb-av-slot');
-          if (slot) slot.innerHTML = renderAvatarSVG(av, { size: 30 });
+          syncLobbyAvatar(av);
           refreshLobbyHud(cachedWallet());
         },
       });
@@ -491,6 +500,19 @@ export function renderLobby(root, params, ctx) {
       toast(`${g ? g.name : ''} — Phase ${g ? g.phase : ''}에서 열립니다`, 1800);
     }
   }
+  function syncLobbyAvatar(av) {
+    const cur = av || myAvatar();
+    const slot = root.querySelector('#lb-av-slot');
+    if (slot) slot.innerHTML = renderAvatarSVG(cur, { size: 30 });
+    const fullEl = root.querySelector('#lb-char-full');
+    if (fullEl) fullEl.innerHTML = renderAvatarSVG(cur, { height: 96, full: true });
+    const comboEl = root.querySelector('#lb-char-combo');
+    if (comboEl) comboEl.textContent = avatarComboLabel(cur);
+  }
+  function onAvatarChange(ev) {
+    if (destroyed) return;
+    syncLobbyAvatar(ev && ev.detail);
+  }
   const searchEl = root.querySelector('#lb-search');
   function onSearch() {
     query = (searchEl && searchEl.value || '').trim();
@@ -498,6 +520,7 @@ export function renderLobby(root, params, ctx) {
   }
   root.addEventListener('click', onClick);
   if (searchEl) searchEl.addEventListener('input', onSearch);
+  window.addEventListener('ma:avatar-change', onAvatarChange);
 
   paint();
   loadWallet().then((w) => {
@@ -521,6 +544,7 @@ export function renderLobby(root, params, ctx) {
       destroyed = true;
       root.removeEventListener('click', onClick);
       if (searchEl) searchEl.removeEventListener('input', onSearch);
+      window.removeEventListener('ma:avatar-change', onAvatarChange);
     },
   };
 }

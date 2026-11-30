@@ -1,9 +1,10 @@
 /* ==========================================================================
-   core/avatar.js — MIND ARENA 2.5D 아바타 스튜디오 · 의상 상점 · 한정판 해금 (v2.9.0)
-   · Gemini 생성 2.5D 일러스트 아바타 12종 (기본 4 · 포인트 상점 4 · 시즌/게임 한정판 4)
-   · 의상·장식 레이어 8종 (무료 · 포인트 상점 · 시즌 티어 한정판)
-   · 프레임 6종 × 배경 오라 8종 조합 + 비현금 게임 포인트(P) 구매/해금
-   · 확장성: 신규 2.5D 캐릭터/의상 WebP를 assets/avatars/에 추가해 카탈로그에 바로 등록 가능
+   core/avatar.js — MIND ARENA 전신 SD 2.5D 아바타 v2 · 슬롯 레이어 의상실 (v4.4.0)
+   · ROADMAP.md §11 사양 구현:
+     - 512×768 고정 캔버스 33종 파츠(무료 15 · 코인 상점 13 · 시즌/게임 한정판 5)
+     - z-order 기반 전신 SD 레이어 합성 + 48px 이하 상반신 크롭 뱃지 폴백
+     - 4탭 의상실 (캐릭터 / 의상 / 프레임·배경 / 보유·해금) + 220px 전신 미리보기
+     - v1 → v2 무손실 마이그레이션 및 Firebase __wardrobe 클라우드 동기화
    ========================================================================== */
 
 import { loadState, update } from './store.js';
@@ -13,6 +14,25 @@ import { sfx } from './sfx.js';
 import { cachedWallet, loadWallet, spendCoins, formatCoins, formatGems } from './wallet.js';
 import { cachedMySeason } from './season.js';
 import { ensureFirebase, playerId, serverNow } from './net.js';
+import {
+  DEFAULT_AVATAR_V2,
+  AVATAR2_SLOTS,
+  AVATAR2_PARTS,
+  PARTS_BY_ID,
+  PARTS_BY_SLOT,
+  partById,
+  slotMeta,
+  normalizeAvatarV2,
+  migrateWardrobeV1ToV2,
+} from './avatar2-parts.js';
+
+export {
+  DEFAULT_AVATAR_V2,
+  AVATAR2_SLOTS,
+  AVATAR2_PARTS,
+  PARTS_BY_SLOT,
+  partById,
+};
 
 export const AVATAR_BGS = [
   { id: 'gold', name: '골드 오라', a: '#3d2e10', b: '#120e07', ring: '#f6e1a4' },
@@ -34,145 +54,163 @@ export const AVATAR_FRAMES = [
   { id: 'double', name: '더블 링' },
 ];
 
-/**
- * 2.5D 일러스트 아바타 카탈로그
- * kind: 'free' | 'shop' | 'limited'
- * unlock: { type: 'season_peak' | 'game_wins', games?: string[], target: number, label: string }
- */
-export const AVATAR_PORTRAITS = [
-  // 기본 무료 (4종)
-  { id: 'fox_spirit', name: '황금 여우 책사', img: './assets/memory/m01.webp', kind: 'free', price: 0, badge: '기본' },
-  { id: 'sapphire_owl', name: '사파이어 올빼미', img: './assets/memory/m02.webp', kind: 'free', price: 0, badge: '기본' },
-  { id: 'emerald_cat', name: '에메랄드 캣', img: './assets/memory/m04.webp', kind: 'free', price: 0, badge: '기본' },
-  { id: 'lunar_crest', name: '초승달 수호자', img: './assets/memory/m10.webp', kind: 'free', price: 0, badge: '기본' },
-
-  // 코인 상점 (4종 — 아레나 코인 C 구매 · 랭킹 포인트와 분리)
-  { id: 'velvet_mask', name: '벨벳 팬텀 가면', img: './assets/memory/m11.webp', kind: 'shop', price: 250, badge: '250C' },
-  { id: 'starlight_glass', name: '별빛 시간술사', img: './assets/memory/m07.webp', kind: 'shop', price: 350, badge: '350C' },
-  { id: 'ruby_dragon', name: '루비 드래곤 로드', img: './assets/memory/m03.webp', kind: 'shop', price: 450, badge: '450C' },
-  { id: 'phoenix_plume', name: '불사조 플레임', img: './assets/memory/m09.webp', kind: 'shop', price: 550, badge: '550C' },
-
-  // 시즌 · 특정 게임 한정판 (4종 — 조건 달성 시 자동 해금)
-  {
-    id: 's1_crown', name: '시즌 1 다이아 왕관', img: './assets/memory/m05.webp', kind: 'limited', price: 0, badge: '시즌 한정',
-    unlock: { type: 'season_peak', target: 600, label: '시즌 피크 600P (다이아) 달성' },
-  },
-  {
-    id: 'vault_key', name: '흑과 백의 황금 열쇠', img: './assets/memory/m12.webp', kind: 'limited', price: 0, badge: '흑과 백 한정',
-    unlock: { type: 'game_wins', games: ['blackwhite'], target: 5, label: '흑과 백 누적 5승 달성' },
-  },
-  {
-    id: 'crystal_ace', name: '프리미엄 에이스', img: './assets/memory/m08.webp', kind: 'limited', price: 0, badge: '포커 한정',
-    unlock: { type: 'game_wins', games: ['indianpoker', 'twosidepoker'], target: 5, label: '인디언/양면 포커 합산 5승' },
-  },
-  {
-    id: 'celestial_compass', name: '기억의 천체 나침반', img: './assets/memory/m06.webp', kind: 'limited', price: 0, badge: '기억력 한정',
-    unlock: { type: 'game_wins', games: ['samepicture', 'memento'], target: 3, label: '같은 그림 찾기/메멘토 합산 3승' },
-  },
-];
-
-/**
- * 의상 · 액세서리 오버레이 레이어 (무료 · 포인트 상점 · 시즌 한정판)
- */
-export const AVATAR_OUTFITS = [
-  {
-    id: 'none', name: '기본 (장식 없음)', kind: 'free', price: 0, badge: '기본',
-    svg: '',
-  },
-  {
-    id: 'collar_tux', name: '골드 턱시도 칼라', kind: 'free', price: 0, badge: '기본',
-    svg: '<path d="M13 54c5-5 11-8 19-8s14 3 19 8v6H13z" fill="#131622" opacity=".92"/><path d="M22 48l10 10 10-10" fill="none" stroke="#f6e1a4" stroke-width="2" stroke-linejoin="round"/><polygon points="32,52 28,55 32,58 36,55" fill="#d9b65f"/>',
-  },
-  {
-    id: 'cloak_velvet', name: '로열 벨벳 망토', kind: 'shop', price: 150, badge: '150C',
-    svg: '<path d="M9 52c4-7 11-10 23-10s19 3 23 10v8H9z" fill="#5e1424" opacity=".9"/><path d="M12 52c5-5 12-7 20-7s15 2 20 7" fill="none" stroke="#f6e1a4" stroke-width="2"/><circle cx="32" cy="49" r="3" fill="#f6e1a4" stroke="#5e1424" stroke-width="1"/>',
-  },
-  {
-    id: 'crown_mini', name: '미니 로열 왕관', kind: 'shop', price: 200, badge: '200C',
-    svg: '<path d="M21 15l3-8 8 5 8-5 3 8z" fill="#f6e1a4" stroke="#8a6318" stroke-width="1.2" stroke-linejoin="round"/><circle cx="32" cy="11.5" r="1.6" fill="#63e6ff"/>',
-  },
-  {
-    id: 'visor_neon', name: '네온 사이버 바이저', kind: 'shop', price: 200, badge: '200C',
-    svg: '<rect x="17" y="25" width="30" height="8" rx="4" fill="rgba(7,22,32,0.72)" stroke="#63e6ff" stroke-width="1.8"/><path d="M21 29h8M35 29h8" stroke="#ccf7ff" stroke-width="2" stroke-linecap="round"/>',
-  },
-  {
-    id: 'halo_divine', name: '아레나 황금 광륜', kind: 'shop', price: 300, badge: '300C',
-    svg: '<ellipse cx="32" cy="10" rx="14" ry="3.2" fill="none" stroke="#f6e1a4" stroke-width="2.4"/><ellipse cx="32" cy="10" rx="14" ry="3.2" fill="none" stroke="#fff7dc" stroke-width="1" opacity=".8"/>',
-  },
-  {
-    id: 'wings_gold', name: '플래티넘 황금 날개', kind: 'limited', price: 0, badge: '시즌 한정',
-    unlock: { type: 'season_peak', target: 350, label: '시즌 피크 350P (플래티넘) 달성' },
-    svg: '<path d="M5 36c3-9 8-13 13-14-3 5-3 10-1 15-4 1-8 1-12-1zM59 36c-3-9-8-13-13-14 3 5 3 10 1 15 4 1 8 1 12-1z" fill="#f6e1a4" stroke="#8a6318" stroke-width="1"/>',
-  },
-  {
-    id: 'laurel_champ', name: '챔피언 월계관', kind: 'limited', price: 0, badge: '그랜드마스터 한정',
-    unlock: { type: 'season_peak', target: 1000, label: '시즌 피크 1000P (그랜드마스터) 달성' },
-    svg: '<path d="M12 46c-5-8-5-20 2-28M52 46c5-8 5-20-2-28" fill="none" stroke="#f6e1a4" stroke-width="2.6" stroke-linecap="round"/><circle cx="11" cy="30" r="2.2" fill="#fff1c2"/><circle cx="53" cy="30" r="2.2" fill="#fff1c2"/><circle cx="13" cy="39" r="2.2" fill="#f6e1a4"/><circle cx="51" cy="39" r="2.2" fill="#f6e1a4"/>',
-  },
-];
-
 export const AVATAR_AURAS = [
-  { id: 'none', name: '없음', svg: '' },
-  { id: 'stars', name: '별빛', svg: '<circle cx="13" cy="15" r="2" fill="#f6e1a4"/><circle cx="51" cy="17" r="1.8" fill="#63e6ff"/><circle cx="49" cy="49" r="2" fill="#f6e1a4"/>' },
-  { id: 'flame', name: '불꽃', svg: '<path d="M50 12c3 3 3 7 0 10-2-2-2-5 0-10zM14 12c-3 3-3 7 0 10 2-2 2-5 0-10z" fill="#ff7383"/>' },
-  { id: 'bolt', name: '번개', svg: '<path d="M51 10l-4 7h4l-4 7" stroke="#63e6ff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' },
-  { id: 'sparkle', name: '프리즘', svg: '<path d="M50 14l1.5 3.5L55 19l-3.5 1.5L50 24l-1.5-3.5L45 19l3.5-1.5z" fill="#fff4cf"/><circle cx="14" cy="48" r="2" fill="#63e6ff"/>' },
+  {
+    id: 'none', name: '없음',
+    badgeSvg: '',
+    backSvg: '',
+    frontSvg: '',
+  },
+  {
+    id: 'stars', name: '별빛',
+    badgeSvg: '<circle cx="13" cy="15" r="2" fill="#f6e1a4"/><circle cx="51" cy="17" r="1.8" fill="#63e6ff"/><circle cx="49" cy="49" r="2" fill="#f6e1a4"/>',
+    backSvg: '<circle cx="100" cy="170" r="18" fill="rgba(246,225,164,.16)"/><circle cx="410" cy="240" r="24" fill="rgba(99,230,255,.14)"/>',
+    frontSvg: '<g fill="#f6e1a4"><path d="M88 188l6 14 14 6-14 6-6 14-6-14-14-6 14-6z"/><circle cx="424" cy="210" r="7" fill="#63e6ff"/><path d="M402 520l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" opacity=".9"/></g>',
+  },
+  {
+    id: 'flame', name: '불꽃',
+    badgeSvg: '<path d="M50 12c3 3 3 7 0 10-2-2-2-5 0-10zM14 12c-3 3-3 7 0 10 2-2 2-5 0-10z" fill="#ff7383"/>',
+    backSvg: '<ellipse cx="256" cy="690" rx="170" ry="62" fill="rgba(255,95,109,.18)"/>',
+    frontSvg: '<g fill="#ff7d6b" opacity=".9"><path d="M92 590c16-32 8-58 22-82 14 26 26 52 8 82-8 14-24 14-30 0z"/><path d="M406 560c14-28 6-52 18-72 12 22 22 46 6 72-6 12-20 12-24 0z" fill="#ffae5c"/></g>',
+  },
+  {
+    id: 'bolt', name: '번개',
+    badgeSvg: '<path d="M51 10l-4 7h4l-4 7" stroke="#63e6ff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    backSvg: '<path d="M120 140L78 290h56L94 450" stroke="rgba(99,230,255,.35)" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    frontSvg: '<path d="M412 160l-28 74h30l-34 86" stroke="#63e6ff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M104 420l-20 50h22l-24 58" stroke="#c8f7ff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  },
+  {
+    id: 'sparkle', name: '프리즘',
+    badgeSvg: '<path d="M50 14l1.5 3.5L55 19l-3.5 1.5L50 24l-1.5-3.5L45 19l3.5-1.5z" fill="#fff4cf"/><circle cx="14" cy="48" r="2" fill="#63e6ff"/>',
+    backSvg: '<circle cx="256" cy="360" r="195" fill="none" stroke="rgba(180,155,255,.22)" stroke-width="6" stroke-dasharray="14 14"/>',
+    frontSvg: '<g><path d="M100 220l8 20 20 8-20 8-8 20-8-20-20-8 20-8z" fill="#fff4cf"/><path d="M410 310l7 16 16 7-16 7-7 16-7-16-16-7 16-7z" fill="#b49bff"/><circle cx="118" cy="540" r="7" fill="#63e6ff"/></g>',
+  },
 ];
 
 // 하위 호환 export
+export const AVATAR_PORTRAITS = AVATAR2_PARTS.filter((p) => p.slot === 'top');
+export const AVATAR_OUTFITS = AVATAR2_PARTS.filter((p) => p.slot === 'cape' || p.slot === 'hat');
 export const AVATAR_EMBLEMS = AVATAR_PORTRAITS;
 
-export const DEFAULT_AVATAR = {
-  portrait: 'fox_spirit',
-  outfit: 'collar_tux',
-  bg: 'gold',
-  frame: 'ring',
-  aura: 'stars',
-};
+export const DEFAULT_AVATAR = DEFAULT_AVATAR_V2;
 
 export const AI_AVATARS = {
-  cautious: { portrait: 'sapphire_owl', outfit: 'collar_tux', bg: 'cyan', frame: 'hex', aura: 'sparkle' },
-  aggressive: { portrait: 'ruby_dragon', outfit: 'cloak_velvet', bg: 'crimson', frame: 'diamond', aura: 'flame' },
-  bluffer: { portrait: 'velvet_mask', outfit: 'visor_neon', bg: 'violet', frame: 'shield', aura: 'bolt' },
-  botB: { portrait: 'lunar_crest', outfit: 'visor_neon', bg: 'cyan', frame: 'ring', aura: 'bolt' },
-  botC: { portrait: 'starlight_glass', outfit: 'halo_divine', bg: 'violet', frame: 'hex', aura: 'stars' },
-  botD: { portrait: 'phoenix_plume', outfit: 'crown_mini', bg: 'crimson', frame: 'diamond', aura: 'flame' },
-  botE: { portrait: 'emerald_cat', outfit: 'collar_tux', bg: 'emerald', frame: 'shield', aura: 'none' },
-  botF: { portrait: 'celestial_compass', outfit: 'wings_gold', bg: 'sunset', frame: 'double', aura: 'sparkle' },
-};
-
-const LEGACY_EMBLEM_MAP = {
-  strategist: 'fox_spirit',
-  fox: 'fox_spirit',
-  owl: 'sapphire_owl',
-  king: 'fox_spirit',
-  ace: 'lunar_crest',
-  lion: 'fox_spirit',
-  cyber: 'sapphire_owl',
-  moon: 'lunar_crest',
-  phoenix: 'emerald_cat',
-  wolf: 'fox_spirit',
-  eye: 'sapphire_owl',
-  gem: 'emerald_cat',
+  cautious: {
+    version: 2, body: 'sd_body_a', skin: 'skin_1', hair: 'hair_topknot_ink', face: 'face_sharp',
+    top: 'top_dopo_royal', bottom: 'bottom_silk_jade', shoes: 'shoes_straw',
+    hat: 'hat_gat', cape: 'cape_none', weapon: 'weapon_fan', accessory: 'acc_none',
+    bg: 'cyan', frame: 'hex', aura: 'sparkle',
+  },
+  aggressive: {
+    version: 2, body: 'sd_body_a', skin: 'skin_3', hair: 'hair_short_black', face: 'face_smirk',
+    top: 'top_armor_dragon', bottom: 'bottom_royal_gold', shoes: 'shoes_boots_gold',
+    hat: 'hat_horns', cape: 'cape_velvet', weapon: 'weapon_sword', accessory: 'acc_none',
+    bg: 'crimson', frame: 'diamond', aura: 'flame',
+  },
+  bluffer: {
+    version: 2, body: 'sd_body_b', skin: 'skin_1', hair: 'hair_long_silver', face: 'face_smirk',
+    top: 'top_tux_gold', bottom: 'bottom_slacks_navy', shoes: 'shoes_boots_gold',
+    hat: 'hat_foxmask', cape: 'cape_none', weapon: 'weapon_none', accessory: 'acc_visor',
+    bg: 'violet', frame: 'shield', aura: 'bolt',
+  },
+  botB: {
+    version: 2, body: 'sd_body_b', skin: 'skin_2', hair: 'hair_wave_gold', face: 'face_smile',
+    top: 'top_tux_gold', bottom: 'bottom_slacks_navy', shoes: 'shoes_boots_gold',
+    hat: 'hat_none', cape: 'cape_jeonseung', weapon: 'weapon_none', accessory: 'acc_visor',
+    bg: 'cyan', frame: 'ring', aura: 'bolt',
+  },
+  botC: {
+    version: 2, body: 'sd_body_b', skin: 'skin_1', hair: 'hair_long_silver', face: 'face_mystic',
+    top: 'top_dopo_royal', bottom: 'bottom_silk_jade', shoes: 'shoes_straw',
+    hat: 'hat_none', cape: 'cape_none', weapon: 'weapon_fan', accessory: 'acc_talisman',
+    bg: 'violet', frame: 'hex', aura: 'stars',
+  },
+  botD: {
+    version: 2, body: 'sd_body_a', skin: 'skin_2', hair: 'hair_wave_gold', face: 'face_sharp',
+    top: 'top_armor_dragon', bottom: 'bottom_royal_gold', shoes: 'shoes_boots_gold',
+    hat: 'hat_crown', cape: 'cape_velvet', weapon: 'weapon_none', accessory: 'acc_none',
+    bg: 'crimson', frame: 'diamond', aura: 'flame',
+  },
+  botE: {
+    version: 2, body: 'sd_body_a', skin: 'skin_2', hair: 'hair_short_black', face: 'face_smile',
+    top: 'top_gi_basic', bottom: 'bottom_gi_basic', shoes: 'shoes_straw',
+    hat: 'hat_foxmask', cape: 'cape_none', weapon: 'weapon_none', accessory: 'acc_none',
+    bg: 'emerald', frame: 'shield', aura: 'none',
+  },
+  botF: {
+    version: 2, body: 'sd_body_b', skin: 'skin_3', hair: 'hair_topknot_ink', face: 'face_mystic',
+    top: 'top_dopo_royal', bottom: 'bottom_royal_gold', shoes: 'shoes_boots_gold',
+    hat: 'hat_gat', cape: 'cape_jeonseung', weapon: 'weapon_sword', accessory: 'acc_talisman',
+    bg: 'sunset', frame: 'double', aura: 'sparkle',
+  },
 };
 
 export function normalizeAvatar(raw) {
-  const src = raw && typeof raw === 'object' ? raw : {};
-  let portrait = src.portrait || LEGACY_EMBLEM_MAP[src.emblem] || DEFAULT_AVATAR.portrait;
-  if (!AVATAR_PORTRAITS.some((x) => x.id === portrait)) portrait = DEFAULT_AVATAR.portrait;
-  const outfit = AVATAR_OUTFITS.some((x) => x.id === src.outfit) ? src.outfit : 'none';
-  return {
-    portrait,
-    outfit,
-    bg: AVATAR_BGS.some((x) => x.id === src.bg) ? src.bg : DEFAULT_AVATAR.bg,
-    frame: AVATAR_FRAMES.some((x) => x.id === src.frame) ? src.frame : DEFAULT_AVATAR.frame,
-    aura: AVATAR_AURAS.some((x) => x.id === src.aura) ? src.aura : DEFAULT_AVATAR.aura,
-  };
+  return normalizeAvatarV2(raw);
+}
+
+export function avatarComboLabel(raw) {
+  const av = normalizeAvatar(raw);
+  const top = partById(av.top);
+  const hat = partById(av.hat);
+  const cape = partById(av.cape);
+  const weapon = partById(av.weapon);
+  const hair = partById(av.hair);
+  const picks = [];
+  if (top) picks.push(top.name);
+  if (hat) picks.push(hat.name);
+  else if (cape) picks.push(cape.name);
+  else if (weapon) picks.push(weapon.name);
+  else if (hair) picks.push(hair.name);
+  return picks.join(' · ') || 'SD 2.5D 아바타';
 }
 
 export function portraitOf(raw) {
   const av = normalizeAvatar(raw);
-  return AVATAR_PORTRAITS.find((x) => x.id === av.portrait) || AVATAR_PORTRAITS[0];
+  const top = partById(av.top) || AVATAR2_PARTS[0];
+  return {
+    id: av.top,
+    name: avatarComboLabel(av),
+    img: top.img,
+  };
+}
+
+/**
+ * z-order(§11.3)에 따라 렌더링할 활성 WebP 레이어 목록 반환
+ * 10 cape · 15 hairBack · 20 body · 22 skin · 30 bottom · 35 top · 40 shoes · 50 face · 55 hair · 60 hat · 65 weapon · 70 accessory
+ */
+export function avatarLayerList(raw) {
+  const av = normalizeAvatar(raw);
+  const layers = [];
+  const push = (z, slot, id, src) => {
+    if (src) layers.push({ z, slot, id, src });
+  };
+  const cape = partById(av.cape);
+  const hair = partById(av.hair);
+  const body = partById(av.body);
+  const skin = partById(av.skin);
+  const bottom = partById(av.bottom);
+  const top = partById(av.top);
+  const shoes = partById(av.shoes);
+  const face = partById(av.face);
+  const hat = partById(av.hat);
+  const weapon = partById(av.weapon);
+  const acc = partById(av.accessory);
+
+  if (cape) push(10, 'cape', cape.id, cape.img);
+  if (hair && hair.backImg) push(15, 'hairBack', hair.id, hair.backImg);
+  if (body) push(20, 'body', body.id, body.img);
+  if (skin) push(22, 'skin', skin.id, skin.img);
+  if (bottom) push(30, 'bottom', bottom.id, bottom.img);
+  if (top) push(35, 'top', top.id, top.img);
+  if (shoes) push(40, 'shoes', shoes.id, shoes.img);
+  if (face) push(50, 'face', face.id, face.img);
+  if (hair) push(55, 'hair', hair.id, hair.img);
+  if (hat) push(60, 'hat', hat.id, hat.img);
+  if (weapon) push(65, 'weapon', weapon.id, weapon.img);
+  if (acc) push(70, 'accessory', acc.id, acc.img);
+
+  return layers.sort((a, b) => a.z - b.z);
 }
 
 export function myAvatar() {
@@ -182,25 +220,20 @@ export function myAvatar() {
 
 export function ownedWardrobe() {
   const s = loadState();
-  const w = (s.players && s.players.wardrobe) || {};
-  return {
-    portraits: Array.isArray(w.portraits) ? w.portraits : [],
-    outfits: Array.isArray(w.outfits) ? w.outfits : [],
-  };
+  return migrateWardrobeV1ToV2(s.players && s.players.wardrobe);
 }
 
-function addOwnedItem(slot, id) {
+function addOwnedPart(partId) {
   update((s) => {
-    const w = (s.players && s.players.wardrobe) || { portraits: [], outfits: [] };
-    const list = Array.isArray(w[slot]) ? w[slot].slice() : [];
-    if (!list.includes(id)) list.push(id);
-    s.players = { ...s.players, wardrobe: { ...w, [slot]: list } };
+    const w = migrateWardrobeV1ToV2(s.players && s.players.wardrobe);
+    if (!w.parts.includes(partId)) w.parts.push(partId);
+    s.players = { ...s.players, wardrobe: w };
     return s;
   });
   pushWardrobeCloud().catch(() => {});
 }
 
-/** 구매한 아바타·의상을 Firebase(mind_arena/leaderboard/__wardrobe/{pid})에 백업·병합 */
+/** 구매한 아바타 파츠를 Firebase(mind_arena/leaderboard/__wardrobe/{pid})에 백업·병합 */
 export async function syncWardrobeCloud() {
   const pid = playerId();
   if (!pid) return ownedWardrobe();
@@ -210,16 +243,29 @@ export async function syncWardrobeCloud() {
     const snap = await dbApi.get(ref);
     const cloud = (snap.exists() && snap.val()) || {};
     const local = ownedWardrobe();
-    const mergedP = Array.from(new Set([...(local.portraits || []), ...(Array.isArray(cloud.portraits) ? cloud.portraits : [])]));
-    const mergedO = Array.from(new Set([...(local.outfits || []), ...(Array.isArray(cloud.outfits) ? cloud.outfits : [])]));
+    const merged = migrateWardrobeV1ToV2({
+      portraits: [...(local.portraits || []), ...(Array.isArray(cloud.portraits) ? cloud.portraits : [])],
+      outfits: [...(local.outfits || []), ...(Array.isArray(cloud.outfits) ? cloud.outfits : [])],
+      parts: [...(local.parts || []), ...(Array.isArray(cloud.parts) ? cloud.parts : [])],
+    });
     update((s) => {
-      s.players = { ...s.players, wardrobe: { portraits: mergedP, outfits: mergedO } };
+      s.players = { ...s.players, wardrobe: merged };
       return s;
     });
-    if (mergedP.length !== (cloud.portraits || []).length || mergedO.length !== (cloud.outfits || []).length) {
-      await dbApi.set(ref, { portraits: mergedP, outfits: mergedO, updatedAt: serverNow() }).catch(() => {});
+    const cloudParts = Array.isArray(cloud.parts) ? cloud.parts : [];
+    if (
+      merged.parts.length !== cloudParts.length
+      || merged.portraits.length !== (cloud.portraits || []).length
+      || merged.outfits.length !== (cloud.outfits || []).length
+    ) {
+      await dbApi.set(ref, {
+        portraits: merged.portraits,
+        outfits: merged.outfits,
+        parts: merged.parts,
+        updatedAt: serverNow(),
+      }).catch(() => {});
     }
-    return { portraits: mergedP, outfits: mergedO };
+    return merged;
   } catch {
     return ownedWardrobe();
   }
@@ -234,17 +280,18 @@ async function pushWardrobeCloud() {
     await dbApi.set(dbApi.ref(db, `mind_arena/leaderboard/__wardrobe/${pid}`), {
       portraits: cur.portraits,
       outfits: cur.outfits,
+      parts: cur.parts,
       updatedAt: serverNow(),
     });
   } catch { /* noop */ }
 }
 
-/** 아이템 보유·해금 상태 및 달성률 계산 */
-export function evaluateItemStatus(item, slot = 'portraits') {
+/** 파츠 보유·해금 상태 및 달성률 계산 */
+export function evaluateItemStatus(item) {
   if (!item || item.kind === 'free') {
     return { unlocked: true, owned: true, kind: 'free', progressText: '무료 기본', pct: 100 };
   }
-  const owned = ownedWardrobe()[slot].includes(item.id);
+  const owned = ownedWardrobe().parts.includes(item.id);
   if (item.kind === 'shop') {
     return {
       unlocked: owned,
@@ -291,73 +338,106 @@ export function avatarForBot(key = 'cautious') {
   return normalizeAvatar(AI_AVATARS[key] || AI_AVATARS.cautious);
 }
 
-let avSeq = 0;
+/* ---------- 렌더러: 48px 이하 상반신 뱃지 vs 전신 SD 레이어 합성 (§11.3, §11.7) ---------- */
 
-function clipShapeFor(frame) {
-  if (frame === 'hex') return '<polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5"/>';
-  if (frame === 'diamond') return '<polygon points="32,3 61,32 32,61 3,32"/>';
-  if (frame === 'shield') return '<path d="M32 4l24 8v17c0 16-10 26-24 31C18 55 8 45 8 29V12z"/>';
-  return '<circle cx="32" cy="32" r="29"/>';
-}
-
-function frameStrokeFor(frame, ring) {
+function frameOverlaySvg(frame, ring, auraBadgeSvg) {
+  let stroke = `<circle cx="32" cy="32" r="30" fill="none" stroke="${ring}" stroke-width="2.6"/>`;
   if (frame === 'hex') {
-    return `<polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="none" stroke="${ring}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    stroke = `<polygon points="32,2.5 58,17.2 58,46.8 32,61.5 6,46.8 6,17.2" fill="none" stroke="${ring}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  } else if (frame === 'diamond') {
+    stroke = `<polygon points="32,2.5 61.5,32 32,61.5 2.5,32" fill="none" stroke="${ring}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  } else if (frame === 'shield') {
+    stroke = `<path d="M32 3.5l24.5 8v17.5c0 16-10 26.5-24.5 31.5C17.5 55.5 7.5 45 7.5 29V11.5z" fill="none" stroke="${ring}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  } else if (frame === 'double') {
+    stroke = `<circle cx="32" cy="32" r="30" fill="none" stroke="${ring}" stroke-width="2.2"/><circle cx="32" cy="32" r="25.5" fill="none" stroke="${ring}" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>`;
+  } else if (frame === 'crown') {
+    stroke = `<circle cx="32" cy="32" r="30" fill="none" stroke="${ring}" stroke-width="2.6"/><path d="M18 10l6 4 8-7 8 7 6-4" fill="none" stroke="#f6e1a4" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
-  if (frame === 'diamond') {
-    return `<polygon points="32,3 61,32 32,61 3,32" fill="none" stroke="${ring}" stroke-width="2.6" stroke-linejoin="round"/>`;
-  }
-  if (frame === 'shield') {
-    return `<path d="M32 4l24 8v17c0 16-10 26-24 31C18 55 8 45 8 29V12z" fill="none" stroke="${ring}" stroke-width="2.6" stroke-linejoin="round"/>`;
-  }
-  if (frame === 'double') {
-    return `<circle cx="32" cy="32" r="29" fill="none" stroke="${ring}" stroke-width="2.3"/><circle cx="32" cy="32" r="24.5" fill="none" stroke="${ring}" stroke-width="1" stroke-dasharray="3 3" opacity=".75"/>`;
-  }
-  if (frame === 'crown') {
-    return `<circle cx="32" cy="32" r="29" fill="none" stroke="${ring}" stroke-width="2.8"/><path d="M18 11l6 4 8-7 8 7 6-4" fill="none" stroke="#f6e1a4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
-  }
-  return `<circle cx="32" cy="32" r="29" fill="none" stroke="${ring}" stroke-width="2.6"/>`;
+  return `<svg class="av2-frame-svg" viewBox="0 0 64 64" aria-hidden="true">${stroke}${auraBadgeSvg || ''}</svg>`;
 }
 
-export function renderAvatarSVG(raw, { size = 40, cls = '' } = {}) {
+/**
+ * 48px 이하 작은 프로필 슬롯용: 실제 v2 SD 캐릭터 상반신(얼굴·헤어·모자·칼라)을
+ * 프레임 뱃지 안에 선명하게 크롭해 렌더링
+ */
+export function renderAvatarBadge(raw, { size = 40, cls = '' } = {}) {
   const av = normalizeAvatar(raw);
   const bg = AVATAR_BGS.find((x) => x.id === av.bg) || AVATAR_BGS[0];
-  const por = AVATAR_PORTRAITS.find((x) => x.id === av.portrait) || AVATAR_PORTRAITS[0];
-  const outfit = AVATAR_OUTFITS.find((x) => x.id === av.outfit) || AVATAR_OUTFITS[0];
   const aura = AVATAR_AURAS.find((x) => x.id === av.aura) || AVATAR_AURAS[0];
-  avSeq += 1;
-  const gid = `avg_${avSeq}`;
-  const cid = `avc_${avSeq}`;
+  const layers = avatarLayerList(av).filter((l) => l.slot !== 'shoes' && l.slot !== 'bottom');
 
-  return `<svg class="ma-avatar ${cls}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
-    <defs>
-      <radialGradient id="${gid}" cx="35%" cy="25%" r="75%">
-        <stop offset="0%" stop-color="${bg.a}"/>
-        <stop offset="100%" stop-color="${bg.b}"/>
-      </radialGradient>
-      <clipPath id="${cid}">${clipShapeFor(av.frame)}</clipPath>
-    </defs>
-    <g clip-path="url(#${cid})">
-      <rect x="0" y="0" width="64" height="64" fill="url(#${gid})"/>
-      <image href="${por.img}" x="2" y="2" width="60" height="60" preserveAspectRatio="xMidYMid slice"/>
-      <rect x="0" y="0" width="64" height="64" fill="url(#${gid})" opacity=".14"/>
-      ${outfit.svg}
-    </g>
-    ${frameStrokeFor(av.frame, bg.ring)}
-    ${aura.svg}
-  </svg>`;
+  return `<span class="ma-avatar av2-badge frame-${av.frame} ${cls}" style="--av-size:${size}px;--av-a:${bg.a};--av-b:${bg.b};--av-ring:${bg.ring}" aria-hidden="true">
+    <span class="av2-badge-clip">
+      <span class="av2-badge-stack">
+        ${layers.map((l) => `<img class="av-layer" src="${l.src}" data-z="${l.z}" alt="" draggable="false" onerror="this.style.display='none'">`).join('')}
+      </span>
+    </span>
+    ${frameOverlaySvg(av.frame, bg.ring, aura.badgeSvg)}
+  </span>`;
+}
+
+/**
+ * 전신 SD 2.5D 아바타 렌더러 (기존 시그니처 완전 호환)
+ * · size <= 48 && !full → 작은 프로필 뱃지(renderAvatarBadge)
+ * · size > 48 || full   → 2:3 비율 전신 SD 레이어 합성
+ */
+export function renderAvatarSVG(raw, { size = 40, height = 0, cls = '', full = false } = {}) {
+  if (!full && !height && size <= 48) {
+    return renderAvatarBadge(raw, { size, cls });
+  }
+  const av = normalizeAvatar(raw);
+  const bg = AVATAR_BGS.find((x) => x.id === av.bg) || AVATAR_BGS[0];
+  const aura = AVATAR_AURAS.find((x) => x.id === av.aura) || AVATAR_AURAS[0];
+  const layers = avatarLayerList(av);
+  const h = height > 0 ? Math.round(height) : Math.round(size * 1.5);
+  const w = height > 0 ? Math.round((height * 2) / 3) : Math.round(size);
+
+  return `<span class="ma-avatar av2 ${cls}" style="--av-w:${w}px;--av-h:${h}px;--av-a:${bg.a};--av-b:${bg.b};--av-ring:${bg.ring}" aria-hidden="true">
+    <span class="av2-bg"></span>
+    ${aura.backSvg ? `<svg class="av-layer av2-aura" data-z="5" viewBox="0 0 512 768" aria-hidden="true">${aura.backSvg}</svg>` : ''}
+    ${layers.map((l) => `<img class="av-layer" src="${l.src}" data-z="${l.z}" alt="" draggable="false" onerror="this.style.display='none'">`).join('')}
+    ${aura.frontSvg ? `<svg class="av-layer av2-aura" data-z="75" viewBox="0 0 512 768" aria-hidden="true">${aura.frontSvg}</svg>` : ''}
+  </span>`;
+}
+
+/* ---------- 4탭 전신 SD 의상실 모달 (§11.9) ---------- */
+
+const CHARACTER_SLOTS = AVATAR2_SLOTS.filter((s) => s.group === 'character');
+const OUTFIT_SLOTS = AVATAR2_SLOTS.filter((s) => s.group === 'outfit');
+
+function lockedPartsInDraft(draft) {
+  const list = [];
+  for (const sl of AVATAR2_SLOTS) {
+    const pid = draft[sl.id];
+    const part = partById(pid);
+    if (!part) continue;
+    const st = evaluateItemStatus(part);
+    if (!st.unlocked) list.push({ slot: sl, part, status: st });
+  }
+  return list;
+}
+
+function renderPartThumb(part) {
+  const slotCls = `slot-${part.slot}`;
+  return `<div class="av2-thumb ${slotCls}">
+    ${part.backImg ? `<img class="av2-thumb-img is-back" src="${part.backImg}" alt="" draggable="false" onerror="this.style.display='none'">` : ''}
+    <img class="av2-thumb-img" src="${part.img}" alt="" draggable="false" onerror="this.style.display='none'">
+  </div>`;
 }
 
 export function openAvatarModal({ onSave } = {}) {
   let draft = myAvatar();
-  let tab = 'portraits'; // 'portraits' | 'outfits' | 'style'
+  let tab = 'outfit'; // 'character' | 'outfit' | 'style' | 'collection'
+  let charSlot = 'hair';
+  let outfitSlot = 'top';
   let wallet = cachedWallet();
   let busy = false;
+  let inlineAlert = '';
 
   const api = openModal({
-    kicker: 'AVATAR STUDIO & SHOP',
-    title: '2.5D 아바타 · 의상실',
-    body: `<div class="av-studio" id="av-studio-root"></div>`,
+    kicker: 'SD 2.5D AVATAR STUDIO',
+    title: '전신 아바타 · 의상실',
+    body: `<div class="av-studio av2-studio" id="av-studio-root"></div>`,
     foot: `
       <button class="btn btn-ghost" data-act="rand" type="button">🎲 랜덤</button>
       <button class="btn btn-gold" data-act="save" type="button">장착 · 저장</button>`,
@@ -369,56 +449,82 @@ export function openAvatarModal({ onSave } = {}) {
     if (host.isConnected) paint();
   }).catch(() => {});
 
-  function currentSelectedLockInfo() {
-    const por = AVATAR_PORTRAITS.find((x) => x.id === draft.portrait);
-    const out = AVATAR_OUTFITS.find((x) => x.id === draft.outfit);
-    const ps = evaluateItemStatus(por, 'portraits');
-    if (!ps.unlocked) return { slot: 'portraits', item: por, status: ps };
-    const os = evaluateItemStatus(out, 'outfits');
-    if (!os.unlocked) return { slot: 'outfits', item: out, status: os };
-    return null;
-  }
-
-  function renderItemCard(item, slot, activeId) {
-    const st = evaluateItemStatus(item, slot);
-    const isAct = activeId === item.id;
-    const previewAv = slot === 'portraits'
-      ? { ...draft, portrait: item.id, aura: 'none' }
-      : { ...draft, outfit: item.id, aura: 'none' };
-    const badgeCls = item.kind === 'limited' ? 'is-lim' : item.kind === 'shop' ? 'is-shop' : 'is-free';
-    return `<button type="button" class="av-card ${isAct ? 'is-active' : ''} ${st.unlocked ? '' : 'is-locked'}"
-      data-slot="${slot}" data-id="${item.id}">
+  function renderPartCard(part, activeId) {
+    const st = evaluateItemStatus(part);
+    const isAct = activeId === part.id;
+    const badgeCls = part.kind === 'limited' ? 'is-lim' : part.kind === 'shop' ? 'is-shop' : 'is-free';
+    const tagText = st.unlocked ? (part.kind === 'free' ? '기본' : '보유') : part.badge;
+    return `<button type="button" class="av-card av2-part-card ${isAct ? 'is-active' : ''} ${st.unlocked ? '' : 'is-locked'}"
+      data-pick-slot="${part.slot}" data-pick-id="${part.id}">
       <div class="av-card-thumb">
-        ${renderAvatarSVG(previewAv, { size: 48 })}
+        ${renderPartThumb(part)}
         ${!st.unlocked ? `<span class="av-lock-ico" aria-hidden="true">🔒</span>` : ''}
       </div>
-      <span class="av-card-name">${esc(item.name)}</span>
-      <span class="av-card-tag ${badgeCls}">${st.unlocked ? (item.kind === 'free' ? '기본' : '보유') : esc(item.badge)}</span>
+      <span class="av-card-name">${esc(part.name)}</span>
+      <span class="av-card-tag ${badgeCls}">${esc(tagText)}</span>
     </button>`;
   }
 
+  function renderNoneCard(sl, activeId) {
+    const isAct = activeId === sl.noneId;
+    return `<button type="button" class="av-card av2-part-card ${isAct ? 'is-active' : ''}"
+      data-pick-slot="${sl.id}" data-pick-id="${sl.noneId}">
+      <div class="av-card-thumb">
+        <div class="av2-thumb is-none"><span>✕</span></div>
+      </div>
+      <span class="av-card-name">${esc(sl.noneName || '해제')}</span>
+      <span class="av-card-tag is-free">기본</span>
+    </button>`;
+  }
+
+  function renderSlotSection(slots, activeSlotId) {
+    const sl = slotMeta(activeSlotId);
+    const items = PARTS_BY_SLOT[sl.id] || [];
+    const activeVal = draft[sl.id];
+    const chips = slots.map((s) => {
+      const curPart = partById(draft[s.id]);
+      const locked = curPart && !evaluateItemStatus(curPart).unlocked;
+      return `<button type="button" class="av2-slot-chip ${s.id === activeSlotId ? 'is-active' : ''} ${locked ? 'has-lock' : ''}"
+        data-slot-chip="${s.id}">${esc(s.name)}${locked ? '🔒' : ''}</button>`;
+    }).join('');
+
+    return `
+      <div class="av2-slot-chips" role="tablist">${chips}</div>
+      <div class="av-card-grid av2-part-grid">
+        ${sl.optional ? renderNoneCard(sl, activeVal) : ''}
+        ${items.map((p) => renderPartCard(p, activeVal)).join('')}
+      </div>`;
+  }
+
   function paint() {
-    const locked = currentSelectedLockInfo();
-    const por = portraitOf(draft);
-    const out = AVATAR_OUTFITS.find((x) => x.id === draft.outfit) || AVATAR_OUTFITS[0];
+    const lockedList = lockedPartsInDraft(draft);
+    // 현재 열려 있는 탭/슬롯에서 선택한 잠긴 파츠를 우선 표시
+    const focusSlot = tab === 'character' ? charSlot : tab === 'outfit' ? outfitSlot : '';
+    const locked = lockedList.find((x) => x.slot.id === focusSlot) || lockedList[0] || null;
 
     let lockBar = '';
     if (locked) {
+      const extraCnt = lockedList.length > 1 ? ` (미보유 ${lockedList.length}종)` : '';
       if (locked.status.kind === 'shop') {
-        const canAfford = (wallet.coins || 0) >= locked.status.price;
+        const coins = Number(wallet.coins) || 0;
+        const need = locked.status.price;
+        const canAfford = coins >= need;
+        const deficit = Math.max(0, need - coins);
         lockBar = `<div class="av-lock-bar is-shop">
           <div class="alb-info">
-            <b>🔒 ${esc(locked.item.name)}</b>
-            <span>아레나 코인 <b>${formatCoins(locked.status.price)}</b>로 영구 해금 (랭킹 포인트 변동 없음)</span>
+            <b>🔒 ${esc(locked.part.name)} <small>${esc(locked.slot.name)}${extraCnt}</small></b>
+            <span>${canAfford
+              ? `아레나 코인 <b>${formatCoins(need)}</b>로 영구 해금 (랭킹 포인트 변동 없음)`
+              : `<em class="alb-short">코인 ${formatCoins(deficit)} 부족</em> · 일일 미션·출석·시즌 패스로 획득`}</span>
           </div>
-          <button type="button" class="btn btn-gold btn-sm" data-buy-slot="${locked.slot}" data-buy-id="${locked.item.id}" ${busy ? 'disabled' : ''}>
-            ${canAfford ? `🪙 ${formatCoins(locked.status.price)} 구매` : '코인 부족'}
+          <button type="button" class="btn btn-gold btn-sm" data-buy-part="${locked.part.id}" ${busy ? 'disabled' : ''}>
+            ${canAfford ? `🪙 ${formatCoins(need)} 구매` : '코인 부족'}
           </button>
         </div>`;
       } else {
         lockBar = `<div class="av-lock-bar is-lim">
           <div class="alb-info">
-            <b>🏆 ${esc(locked.item.name)} (한정판)</b>
+            <b>🏆 ${esc(locked.part.name)} (한정판${extraCnt})</b>
             <span>${esc(locked.status.progressText)}</span>
             <div class="alb-track"><i style="width:${locked.status.pct}%"></i></div>
           </div>
@@ -426,30 +532,23 @@ export function openAvatarModal({ onSave } = {}) {
       }
     }
 
+    const alertBar = inlineAlert
+      ? `<div class="av2-inline-warn" role="status">${esc(inlineAlert)}</div>`
+      : '';
+
     let tabBody = '';
-    if (tab === 'portraits') {
-      const freeItems = AVATAR_PORTRAITS.filter((x) => x.kind === 'free');
-      const shopItems = AVATAR_PORTRAITS.filter((x) => x.kind === 'shop');
-      const limItems = AVATAR_PORTRAITS.filter((x) => x.kind === 'limited');
+    if (tab === 'character') {
+      tabBody = renderSlotSection(CHARACTER_SLOTS, charSlot);
+    } else if (tab === 'outfit') {
+      tabBody = renderSlotSection(OUTFIT_SLOTS, outfitSlot);
+    } else if (tab === 'style') {
       tabBody = `
-        <div class="av-sec-k">기본 2.5D 아바타</div>
-        <div class="av-card-grid">${freeItems.map((x) => renderItemCard(x, 'portraits', draft.portrait)).join('')}</div>
-        <div class="av-sec-k">코인 상점 · 프리미엄 2.5D (🪙 C)</div>
-        <div class="av-card-grid">${shopItems.map((x) => renderItemCard(x, 'portraits', draft.portrait)).join('')}</div>
-        <div class="av-sec-k">시즌 · 특정 게임 한정판</div>
-        <div class="av-card-grid">${limItems.map((x) => renderItemCard(x, 'portraits', draft.portrait)).join('')}</div>`;
-    } else if (tab === 'outfits') {
-      tabBody = `
-        <div class="av-sec-k">의상 · 액세서리 꾸미기 (기본 · 상점 · 시즌 한정)</div>
-        <div class="av-card-grid">${AVATAR_OUTFITS.map((x) => renderItemCard(x, 'outfits', draft.outfit)).join('')}</div>`;
-    } else {
-      tabBody = `
-        <div class="av-sec-k">프레임</div>
+        <div class="av-sec-k">프로필 뱃지 프레임</div>
         <div class="av-grid cols-3">
           ${AVATAR_FRAMES.map((f) => `
             <button type="button" class="av-pill ${draft.frame === f.id ? 'is-active' : ''}" data-k="frame" data-v="${f.id}">${esc(f.name)}</button>`).join('')}
         </div>
-        <div class="av-sec-k">링 · 배경 테마</div>
+        <div class="av-sec-k">스튜디오 배경 · 링 테마</div>
         <div class="av-grid cols-4">
           ${AVATAR_BGS.map((b) => `
             <button type="button" class="av-pill ${draft.bg === b.id ? 'is-active' : ''}" data-k="bg" data-v="${b.id}">
@@ -461,23 +560,64 @@ export function openAvatarModal({ onSave } = {}) {
           ${AVATAR_AURAS.map((a) => `
             <button type="button" class="av-pill ${draft.aura === a.id ? 'is-active' : ''}" data-k="aura" data-v="${a.id}">${esc(a.name)}</button>`).join('')}
         </div>`;
+    } else {
+      const unlockedCnt = AVATAR2_PARTS.filter((p) => evaluateItemStatus(p).unlocked).length;
+      const limitedParts = AVATAR2_PARTS.filter((p) => p.kind === 'limited');
+      const shopOwned = AVATAR2_PARTS.filter((p) => p.kind === 'shop' && evaluateItemStatus(p).unlocked);
+      tabBody = `
+        <div class="av2-col-summary">
+          <div>
+            <b>보유 파츠 ${unlockedCnt} / ${AVATAR2_PARTS.length}종</b>
+            <span>기본 15 · 상점 보유 ${shopOwned.length}/13 · 한정판 해금 ${limitedParts.filter((p) => evaluateItemStatus(p).unlocked).length}/5</span>
+          </div>
+          <span class="av2-col-pct">${Math.round((unlockedCnt / AVATAR2_PARTS.length) * 100)}%</span>
+        </div>
+        <div class="av-sec-k">시즌 · 특정 게임 한정판 해금 현황</div>
+        <div class="av2-lim-list">
+          ${limitedParts.map((p) => {
+            const st = evaluateItemStatus(p);
+            const sl = slotMeta(p.slot);
+            const eq = draft[p.slot] === p.id;
+            return `<div class="av2-lim-row ${st.unlocked ? 'is-open' : ''}">
+              ${renderPartThumb(p)}
+              <div class="av2-lim-info">
+                <b>${esc(p.name)} <small>${esc(sl.name)}</small></b>
+                <span>${esc(st.progressText)}</span>
+                <div class="alb-track"><i style="width:${st.pct}%"></i></div>
+              </div>
+              <button type="button" class="btn ${eq ? 'btn-ghost' : 'btn-gold'} btn-sm" data-pick-slot="${p.slot}" data-pick-id="${p.id}">
+                ${eq ? '착용 중' : (st.unlocked ? '착용' : '미리보기')}
+              </button>
+            </div>`;
+          }).join('')}
+        </div>`;
     }
 
     host.innerHTML = `
-      <div class="av-preview-wrap">
+      <div class="av2-stage">
         <div class="av-cur-pills">
           <div class="av-wallet-bar"><span>🪙 코인</span><b id="av-coin-val">${formatCoins(wallet.coins)}</b></div>
           <div class="av-wallet-bar is-gem"><span>💎 젬</span><b>${formatGems(wallet.gems)}</b></div>
         </div>
-        ${renderAvatarSVG(draft, { size: 108, cls: 'av-big' })}
-        <div class="av-cur-label"><b>${esc(por.name)}</b> · ${esc(out.name)}</div>
-        <span class="av-preview-note">의상은 아레나 코인(C)으로 구매하며, 랭킹 포인트(P)는 차감되지 않습니다</span>
+        <div class="av2-stage-row">
+          <div class="av2-stage-main">
+            ${renderAvatarSVG(draft, { height: 220, full: true, cls: 'av2-stage-char' })}
+          </div>
+          <div class="av2-stage-side">
+            ${renderAvatarBadge(draft, { size: 46, cls: 'av2-mini-badge' })}
+            <span class="av2-mini-cap">프로필 뱃지</span>
+          </div>
+        </div>
+        <div class="av-cur-label"><b>${esc(avatarComboLabel(draft))}</b></div>
+        <span class="av-preview-note">파츠는 아레나 코인(C)으로 구매하며, 랭킹 포인트(P)는 차감되지 않습니다</span>
       </div>
       ${lockBar}
-      <div class="av-tabs" role="tablist">
-        <button type="button" data-avtab="portraits" class="${tab === 'portraits' ? 'is-active' : ''}">2.5D 아바타</button>
-        <button type="button" data-avtab="outfits" class="${tab === 'outfits' ? 'is-active' : ''}">의상·장식</button>
-        <button type="button" data-avtab="style" class="${tab === 'style' ? 'is-active' : ''}">프레임·테마</button>
+      ${alertBar}
+      <div class="av-tabs av2-tabs" role="tablist">
+        <button type="button" data-avtab="character" class="${tab === 'character' ? 'is-active' : ''}">캐릭터</button>
+        <button type="button" data-avtab="outfit" class="${tab === 'outfit' ? 'is-active' : ''}">의상</button>
+        <button type="button" data-avtab="style" class="${tab === 'style' ? 'is-active' : ''}">프레임·배경</button>
+        <button type="button" data-avtab="collection" class="${tab === 'collection' ? 'is-active' : ''}">보유·해금</button>
       </div>
       ${tabBody}
     `;
@@ -488,43 +628,59 @@ export function openAvatarModal({ onSave } = {}) {
     if (tabBtn) {
       sfx.tap();
       tab = tabBtn.dataset.avtab;
+      inlineAlert = '';
       paint();
       return;
     }
-    const buyBtn = e.target.closest('[data-buy-slot]');
+    const chipBtn = e.target.closest('[data-slot-chip]');
+    if (chipBtn) {
+      sfx.tap();
+      if (tab === 'character') charSlot = chipBtn.dataset.slotChip;
+      else outfitSlot = chipBtn.dataset.slotChip;
+      inlineAlert = '';
+      paint();
+      return;
+    }
+    const buyBtn = e.target.closest('[data-buy-part]');
     if (buyBtn && !busy) {
-      const slot = buyBtn.dataset.buySlot;
-      const id = buyBtn.dataset.buyId;
-      const list = slot === 'portraits' ? AVATAR_PORTRAITS : AVATAR_OUTFITS;
-      const item = list.find((x) => x.id === id);
-      if (!item || item.kind !== 'shop') return;
-      if ((wallet.coins || 0) < item.price) {
+      const id = buyBtn.dataset.buyPart;
+      const part = partById(id);
+      if (!part || part.kind !== 'shop') return;
+      const coins = Number(wallet.coins) || 0;
+      if (coins < part.price) {
         sfx.lose();
-        toast(`아레나 코인이 부족합니다 (필요 ${formatCoins(item.price)})`, 2200);
+        const deficit = part.price - coins;
+        inlineAlert = `🪙 ${part.name} 구매에 코인이 ${formatCoins(deficit)} 부족합니다. 일일 미션·출석·시즌 패스에서 코인을 모아보세요.`;
+        toast(`코인이 ${formatCoins(deficit)} 부족합니다`, 2000);
+        paint();
         return;
       }
       busy = true;
+      inlineAlert = '';
       paint();
-      const res = await spendCoins(item.price, `avatar_${slot}_${id}`);
+      const res = await spendCoins(part.price, `avatar2_part_${id}`);
       wallet = res.wallet || wallet;
       busy = false;
       if (!res.ok) {
         sfx.lose();
-        toast('코인이 부족해 구매하지 못했습니다', 2200);
+        inlineAlert = '코인이 부족해 구매하지 못했습니다. 잔액을 확인해 주세요.';
         paint();
         return;
       }
-      addOwnedItem(slot, id);
+      addOwnedPart(id);
       sfx.win();
-      toast(`✨ ${item.name} 구매 완료! (-${formatCoins(item.price)})`, 2200);
+      inlineAlert = '';
+      toast(`✨ ${part.name} 구매 완료! (-${formatCoins(part.price)})`, 2200);
       paint();
       return;
     }
-    const cardBtn = e.target.closest('[data-slot]');
-    if (cardBtn) {
+    const pickBtn = e.target.closest('[data-pick-slot]');
+    if (pickBtn) {
       sfx.tap();
-      if (cardBtn.dataset.slot === 'portraits') draft = { ...draft, portrait: cardBtn.dataset.id };
-      else draft = { ...draft, outfit: cardBtn.dataset.id };
+      const sl = pickBtn.dataset.pickSlot;
+      const id = pickBtn.dataset.pickId;
+      draft = { ...draft, [sl]: id };
+      inlineAlert = '';
       paint();
       return;
     }
@@ -532,37 +688,45 @@ export function openAvatarModal({ onSave } = {}) {
     if (btn) {
       sfx.tap();
       draft = { ...draft, [btn.dataset.k]: btn.dataset.v };
+      inlineAlert = '';
       paint();
     }
   });
 
   api.foot.querySelector('[data-act="rand"]').addEventListener('click', () => {
     sfx.flip();
-    const unlockedP = AVATAR_PORTRAITS.filter((x) => evaluateItemStatus(x, 'portraits').unlocked);
-    const unlockedO = AVATAR_OUTFITS.filter((x) => evaluateItemStatus(x, 'outfits').unlocked);
-    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)].id;
-    draft = {
-      portrait: pick(unlockedP.length ? unlockedP : AVATAR_PORTRAITS.slice(0, 4)),
-      outfit: pick(unlockedO.length ? unlockedO : AVATAR_OUTFITS.slice(0, 2)),
-      bg: pick(AVATAR_BGS),
-      frame: pick(AVATAR_FRAMES),
-      aura: pick(AVATAR_AURAS),
-    };
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const next = { ...draft, version: 2 };
+    for (const sl of AVATAR2_SLOTS) {
+      const unlocked = (PARTS_BY_SLOT[sl.id] || []).filter((p) => evaluateItemStatus(p).unlocked).map((p) => p.id);
+      if (sl.optional) unlocked.push(sl.noneId);
+      if (unlocked.length) next[sl.id] = pick(unlocked);
+    }
+    next.bg = pick(AVATAR_BGS).id;
+    next.frame = pick(AVATAR_FRAMES).id;
+    next.aura = pick(AVATAR_AURAS).id;
+    draft = normalizeAvatar(next);
+    inlineAlert = '';
     paint();
   });
 
   api.foot.querySelector('[data-act="save"]').addEventListener('click', () => {
-    const locked = currentSelectedLockInfo();
-    if (locked) {
+    const lockedList = lockedPartsInDraft(draft);
+    if (lockedList.length > 0) {
+      const first = lockedList[0];
       sfx.tap();
-      toast(locked.status.kind === 'shop'
-        ? `먼저 ${locked.item.name}을(를) 구매하거나 보유 중인 아바타를 선택해 주세요`
-        : `${locked.item.name}은(는) ${locked.status.progressText}`, 2600);
+      inlineAlert = first.status.kind === 'shop'
+        ? `🔒 먼저 "${first.part.name}"(${first.slot.name})을(를) 구매하거나 보유 중인 파츠로 변경해 주세요.`
+        : `🏆 "${first.part.name}"은(는) ${first.status.progressText} 조건 달성 후 장착할 수 있습니다.`;
+      tab = first.slot.group === 'character' ? 'character' : 'outfit';
+      if (tab === 'character') charSlot = first.slot.id;
+      else outfitSlot = first.slot.id;
+      paint();
       return;
     }
     const saved = saveMyAvatar(draft);
     sfx.point();
-    toast('2.5D 아바타를 장착했습니다!', 1600);
+    toast('전신 SD 아바타를 장착했습니다!', 1600);
     api.close();
     if (onSave) onSave(saved);
   });

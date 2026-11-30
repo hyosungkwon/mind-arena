@@ -987,3 +987,63 @@
   background: rgba(99, 230, 255, .15);
   color: #ccf7ff;
 }
+
+/* v4.4.0 — 로비 히어로 전신 SD 캐릭터 쇼케이스 스트립 */
+.hero-char-strip {
+  margin-top: 14px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(127, 196, 219, .34);
+  background:
+    radial-gradient(80% 130% at 15% 50%, rgba(127, 196, 219, .18), transparent 62%),
+    linear-gradient(165deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .012));
+  text-align: left;
+  transition: transform .14s ease, border-color .18s ease;
+}
+.hero-char-strip:active { transform: scale(.985); }
+.hero-char-strip:hover { border-color: rgba(127, 196, 219, .55); }
+.hcs-av { flex: none; display: block; }
+.hcs-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hcs-k {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: var(--gold);
+}
+.hcs-info b {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hcs-combo {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hcs-go {
+  flex: none;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(127, 196, 219, .42);
+  background: rgba(127, 196, 219, .14);
+  color: var(--gold-hi);
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}

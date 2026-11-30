@@ -262,8 +262,8 @@ function openSettings() {
     body: `
       <div style="display:flex;flex-direction:column;gap:12px">
         <button class="av-settings-btn" id="st-avatar" type="button">
-          ${renderAvatarSVG(myAvatar(), { size: 46 })}
-          <span><b>내 아바타 꾸미기</b><i>문양 · 배경 · 프레임 · 오라 커스텀</i></span>
+          ${renderAvatarSVG(myAvatar(), { height: 66, full: true })}
+          <span><b>전신 SD 아바타 · 의상실</b><i>체형 · 헤어 · 표정 · 상하의 · 모자 · 망토 · 무기</i></span>
           <em>변경 ›</em>
         </button>
         <div class="field">

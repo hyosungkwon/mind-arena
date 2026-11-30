@@ -8,10 +8,10 @@ import { summarize } from './stats.js';
 import { nickname } from './net.js';
 import { cachedWallet, formatPoints } from './wallet.js';
 import { cachedSeason, cachedMySeason, daysLeftLabel, tierOf } from './season.js';
-import { APP_VERSION } from '../data.js';
+import { GAMES, APP_VERSION } from '../data.js';
 import { openModal, toast, esc } from './ui.js';
 import { sfx } from './sfx.js';
-import { myAvatar, portraitOf, AVATAR_BGS } from './avatar.js';
+import { myAvatar, avatarComboLabel, avatarLayerList, AVATAR_BGS } from './avatar.js';
 import { myTitle } from './missions.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -24,7 +24,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function buildProfileCardCanvas(avatarImg = null) {
+export function buildProfileCardCanvas(avatarImgs = []) {
   const state = loadState();
   const sum = summarize();
   const o = sum.overall;
@@ -80,45 +80,50 @@ export function buildProfileCardCanvas(avatarImg = null) {
   ctx.fillText(`${tier.ico} ${tier.name}`, W - 131, 62);
   ctx.textAlign = 'left';
 
-  // 2.5D 커스텀 아바타 배지 + 플레이어 이름
+  // 전신 SD 2.5D 아바타 프레임 + 플레이어 이름
   const av = myAvatar();
-  const por = portraitOf(av);
   const avBg = AVATAR_BGS.find((x) => x.id === av.bg) || AVATAR_BGS[0];
-  const ax = 76;
-  const ay = 122;
-  const ag = ctx.createRadialGradient(ax - 8, ay - 8, 4, ax, ay, 30);
+  const ax = 46;
+  const ay = 78;
+  const aw = 68;
+  const ah = 102;
+  const ag = ctx.createRadialGradient(ax + aw * 0.5, ay + ah * 0.34, 6, ax + aw * 0.5, ay + ah * 0.5, ah * 0.65);
   ag.addColorStop(0, avBg.a);
   ag.addColorStop(1, avBg.b);
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(ax, ay, 29, 0, Math.PI * 2);
+  roundRect(ctx, ax, ay, aw, ah, 14);
   ctx.fillStyle = ag;
   ctx.fill();
   ctx.clip();
-  if (avatarImg && avatarImg.complete && avatarImg.naturalWidth > 0) {
-    ctx.drawImage(avatarImg, ax - 30, ay - 30, 60, 60);
-  } else {
+  const imgs = Array.isArray(avatarImgs) ? avatarImgs : (avatarImgs ? [avatarImgs] : []);
+  let drew = false;
+  for (const img of imgs) {
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, ax, ay, aw, ah);
+      drew = true;
+    }
+  }
+  if (!drew) {
     ctx.fillStyle = avBg.ring;
-    ctx.font = '800 22px system-ui, sans-serif';
+    ctx.font = '800 24px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(name.slice(0, 1).toUpperCase(), ax, ay + 8);
+    ctx.fillText(name.slice(0, 1).toUpperCase(), ax + aw / 2, ay + ah / 2 + 8);
     ctx.textAlign = 'left';
   }
   ctx.restore();
-  ctx.beginPath();
-  ctx.arc(ax, ay, 29, 0, Math.PI * 2);
+  roundRect(ctx, ax, ay, aw, ah, 14);
   ctx.strokeStyle = avBg.ring;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
 
   ctx.fillStyle = '#f7f8fc';
-  ctx.font = '800 38px system-ui, sans-serif';
-  ctx.fillText(name, 120, 122);
+  ctx.font = '800 36px system-ui, sans-serif';
+  ctx.fillText(name, 130, 122);
 
   const myT = myTitle();
   ctx.fillStyle = '#a3acc2';
-  ctx.font = '600 16px system-ui, sans-serif';
-  ctx.fillText(`${myT.ico} ${myT.name}  |  ${por.name} · 16종 아케이드`, 120, 152);
+  ctx.font = '600 15.5px system-ui, sans-serif';
+  ctx.fillText(`${myT.ico} ${myT.name}  |  ${avatarComboLabel(av)} · ${GAMES.length}종 아케이드`, 130, 152);
 
   // 4개 지표 카드
   const stats = [
@@ -165,17 +170,14 @@ export function buildProfileCardCanvas(avatarImg = null) {
 }
 
 export async function openShareCardModal() {
-  const por = portraitOf(myAvatar());
-  let avatarImg = null;
-  if (por && por.img) {
-    avatarImg = await new Promise((res) => {
-      const img = new Image();
-      img.onload = () => res(img);
-      img.onerror = () => res(null);
-      img.src = por.img;
-    });
-  }
-  const { canvas, summaryText } = buildProfileCardCanvas(avatarImg);
+  const layers = avatarLayerList(myAvatar());
+  const avatarImgs = await Promise.all(layers.map((l) => new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = l.src;
+  })));
+  const { canvas, summaryText } = buildProfileCardCanvas(avatarImgs.filter(Boolean));
   const dataUrl = canvas.toDataURL('image/png');
 
   const api = openModal({
