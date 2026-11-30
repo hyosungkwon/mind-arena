@@ -1250,7 +1250,7 @@ export function mountFormula(root, params, ctx) {
           <p class="ft-sec-tip">0~9와 <b>+ - × ÷ = ^</b>로 <b>실제 성립하는 9칸 등식</b>을 만드세요. 기호 연속·선행 0(예: 05)은 금지입니다.</p>
           <div class="ft-row ft-input-row">
             ${S.draft.map((ch, idx) => `
-              <button type="button" class="ft-cell is-input ${idx === S.cursor ? 'is-cursor' : ''} ${ch ? 'is-filled' : ''}" data-pos="${idx}" ${waitingOpp ? 'disabled' : ''}>${esc(ch)}</button>
+              <button type="button" class="ft-cell is-input ${idx === S.cursor ? 'is-cursor' : ''} ${ch ? 'is-filled' : ''}" data-pos="${idx}" aria-label="${idx + 1}번째 칸${ch ? ` (${esc(ch)})` : ' (비어 있음)'}" ${waitingOpp ? 'disabled' : ''}>${esc(ch)}</button>
             `).join('')}
           </div>
           <div class="ft-valid-bar ${secretEval && secretEval.ok ? 'is-ok' : (filledCnt === LEN ? 'is-err' : '')}">
@@ -1299,7 +1299,7 @@ export function mountFormula(root, params, ctx) {
           </div>
           <div class="ft-row ft-input-row">
             ${S.draft.map((ch, idx) => `
-              <button type="button" class="ft-cell is-input ${idx === S.cursor ? 'is-cursor' : ''} ${ch ? 'is-filled' : ''}" data-pos="${idx}" ${waitingOpp ? 'disabled' : ''}>${esc(ch)}</button>
+              <button type="button" class="ft-cell is-input ${idx === S.cursor ? 'is-cursor' : ''} ${ch ? 'is-filled' : ''}" data-pos="${idx}" aria-label="${idx + 1}번째 칸${ch ? ` (${esc(ch)})` : ' (비어 있음)'}" ${waitingOpp ? 'disabled' : ''}>${esc(ch)}</button>
             `).join('')}
           </div>
         </section>

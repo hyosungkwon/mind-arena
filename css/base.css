@@ -1631,3 +1631,10 @@ svg { display: block; }
     transition-duration: 0.01ms !important;
   }
 }
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
