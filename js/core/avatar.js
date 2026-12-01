@@ -485,7 +485,6 @@ export function openAvatarModal({ onSave } = {}) {
   }
 
   function renderCollectionTab() {
-    const own = deriveOwnedLooks(ownedWardrobe());
     const ownedSkins = SKIN_ITEMS.filter((s) => evaluateLookStatus(s).unlocked).length;
     const ownedHats = HAT_ITEMS.filter((h) => evaluateLookStatus(h).unlocked).length;
     const total = SKIN_ITEMS.length + HAT_ITEMS.length;
@@ -524,7 +523,7 @@ export function openAvatarModal({ onSave } = {}) {
         }).join('')}
       </div>
       ${legacyParts ? `<div class="av2-legacy-note">이전 의상실 파츠 <b>${legacyParts}종</b>이 그대로 보관되어 있습니다. v4.7.0부터는 스킨·모자로 한 번에 갈아입습니다.</div>` : ''}
-      <div class="av2-legacy-note is-dim">보유 ${own.skins.size}종 스킨 · ${own.hats.size}종 모자 · 해금 조건은 <b>시즌 피크</b>와 <b>기억 계열 승수</b>를 그대로 씁니다.</div>`;
+      <div class="av2-legacy-note is-dim">산 스킨·모자는 계정에 백업되고, 해금 조건은 <b>시즌 피크</b>와 <b>기억 계열 승수</b>를 그대로 씁니다.</div>`;
   }
 
   function paint() {

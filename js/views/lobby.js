@@ -359,7 +359,7 @@ export function renderLobby(root, params, ctx) {
       <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI 대전부터 온라인 방까지, 두뇌로 겨루는 한 판.</p>
 
       <button type="button" class="hero-char-strip" data-act="avatar" aria-label="내 전신 SD 아바타 꾸미기">
-        <span class="hcs-av" id="lb-char-full">${renderAvatarSVG(myAvatar(), { height: 96, full: true })}</span>
+        <span class="hcs-av" id="lb-char-full">${renderAvatarSVG(myAvatar(), { height: 108, full: true })}</span>
         <span class="hcs-info">
           <span class="hcs-k">MY SD CHARACTER</span>
           <b id="lb-char-name">${esc(state.players.me || '나')}</b>
@@ -566,7 +566,7 @@ export function renderLobby(root, params, ctx) {
     const slot = root.querySelector('#lb-av-slot');
     if (slot) slot.innerHTML = renderAvatarSVG(cur, { size: 30 });
     const fullEl = root.querySelector('#lb-char-full');
-    if (fullEl) fullEl.innerHTML = renderAvatarSVG(cur, { height: 96, full: true });
+    if (fullEl) fullEl.innerHTML = renderAvatarSVG(cur, { height: 108, full: true });
     const comboEl = root.querySelector('#lb-char-combo');
     if (comboEl) comboEl.textContent = avatarComboLabel(cur);
   }
