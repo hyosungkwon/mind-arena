@@ -267,7 +267,7 @@ function openSettings() {
       <div style="display:flex;flex-direction:column;gap:12px">
         <button class="av-settings-btn" id="st-avatar" type="button">
           ${renderAvatarSVG(myAvatar(), { height: 66, full: true })}
-          <span><b>전신 SD 아바타 · 의상실</b><i>체형 · 헤어 · 표정 · 상하의 · 모자 · 망토 · 무기</i></span>
+          <span><b>아바타 · 의상실</b><i>2등신 SD 스킨 6종 · 모자 4종으로 갈아입기</i></span>
           <em>변경 ›</em>
         </button>
         <div class="field">

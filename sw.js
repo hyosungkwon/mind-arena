@@ -3,13 +3,14 @@
    전략: network-first (항상 최신) → 오프라인일 때만 캐시 폴백
    ========================================================================== */
 
-const VERSION = 'mind-arena-v4.6.1';
+const VERSION = 'mind-arena-v4.7.0';
 
 const CORE = [
   './',
   './index.html',
   './manifest.json',
   './css/base.css',
+  './css/avatar.css',
   './css/lobby.css',
   './css/game.css',
   './css/stats.css',
@@ -24,6 +25,7 @@ const CORE = [
   './js/core/share.js',
   './js/core/avatar2-parts.js',
   './js/core/avatar.js',
+  './js/core/avatar-skins.js',
   './js/core/art.js',
   './js/core/social.js',
   './js/core/records.js',
@@ -74,6 +76,16 @@ const CORE = [
   './assets/memory/m10.webp',
   './assets/memory/m11.webp',
   './assets/memory/m12.webp',
+  './assets/avatar/skins/skin_dobok.png',
+  './assets/avatar/skins/skin_dopo.png',
+  './assets/avatar/skins/skin_tuxedo.png',
+  './assets/avatar/skins/skin_dragon.png',
+  './assets/avatar/skins/skin_detective.png',
+  './assets/avatar/skins/skin_strategist.png',
+  './assets/avatar/hats/hat_crown.png',
+  './assets/avatar/hats/hat_beret.png',
+  './assets/avatar/hats/hat_wizard.png',
+  './assets/avatar/hats/hat_headphones.png',
   './assets/avatar2/accessory/acc_talisman.webp',
   './assets/avatar2/accessory/acc_visor.webp',
   './assets/avatar2/body/sd_body_a.webp',

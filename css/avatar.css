@@ -1,0 +1,151 @@
+/* ==========================================================================
+   avatar.css — v4.7.0 「풀세트 스킨 + 모자」 PNG 아바타 (ROADMAP §11.12)
+   · assets/avatar/ 의 512×512 투명 PNG 두 장(스킨 + 모자)만 겹친다
+   · 좌표 규격: 캐릭터 높이 340 · 머리 y=152 · 발바닥 y=494 · 중심 x=256
+   · 모션은 CSS 키프레임만 (이미지 프레임 애니메이션 없음)
+   ========================================================================== */
+
+/* ---------- 전신 스테이지: 512×512 캔버스를 그대로 담는 정사각 박스 ---------- */
+.ma-avatar.av-png {
+  position: relative;
+  display: inline-block;
+  width: var(--av-w, 96px);
+  height: var(--av-h, 96px);
+  border-radius: 16px;
+  overflow: hidden;
+  flex: none;
+  user-select: none;
+}
+
+.av-png-stack {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  transform-origin: 50% 100%;
+  animation: av-breath 3.2s ease-in-out infinite;
+}
+
+.av-png-stack img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.av-png-stack .av-hat { z-index: 2; }
+
+.av-png .av2-aura {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.av-png .av2-aura.is-back { z-index: 1; }
+.av-png .av2-aura.is-front { z-index: 4; }
+
+@keyframes av-breath {
+  0%, 100% { transform: scaleY(1) translateY(0); }
+  50% { transform: scaleY(1.02) translateY(-2px); }
+}
+
+/* ---------- 크롭 (뱃지·카드 썸네일) ---------- */
+.av-crop {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.av-crop img {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.av-crop .av-hat { z-index: 2; }
+
+/* 뱃지: 원형 클립 안을 머리 크롭으로 채운다 */
+.av-badge-crop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 로비·온라인 뱃지가 넘치지 않게 */
+.ma-avatar.av-png-badge { border-radius: 0; }
+
+/* ---------- 의상실 카드 썸네일 ---------- */
+.av-card-thumb {
+  position: relative;
+  display: block;
+  width: 68px;
+  height: 68px;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: radial-gradient(circle at 50% 32%, rgba(127, 196, 219, .18), rgba(8, 10, 16, .88));
+}
+
+.av-card-thumb .av-crop { width: 100%; height: 100%; }
+
+.av-none-ico {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: rgba(10, 12, 18, .82);
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: var(--ink-mute);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 15px;
+}
+
+.av2-lim-row .av2-lim-thumb {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 32%, rgba(127, 196, 219, .16), rgba(8, 10, 16, .88));
+}
+
+/* ---------- 보유·해금 안내 ---------- */
+.av2-legacy-note {
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(127, 196, 219, .28);
+  background: rgba(127, 196, 219, .08);
+  color: var(--ink-dim);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.av2-legacy-note b { color: var(--gold-hi); }
+.av2-legacy-note.is-dim {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, .03);
+  color: var(--ink-mute);
+  font-size: 11px;
+}
+
+/* 스테이지 캐릭터 박스 */
+.av2-stage-main { display: flex; align-items: flex-end; justify-content: center; }
+.av2-stage-char { border-radius: 18px; }
+
+@media (max-width: 360px) {
+  .av-card-thumb { width: 60px; height: 60px; }
+}

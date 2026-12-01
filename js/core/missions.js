@@ -192,7 +192,11 @@ export function evaluateTitle(t) {
     cur = (sum.byMode && sum.byMode.online && sum.byMode.online.wins) || 0;
   } else if (t.kind === 'wardrobe') {
     const w = ownedWardrobe();
-    cur = (w.parts ? w.parts.length : 0) + (w.portraits ? w.portraits.length : 0) + (w.outfits ? w.outfits.length : 0);
+    cur = (w.parts ? w.parts.length : 0)
+      + (w.portraits ? w.portraits.length : 0)
+      + (w.outfits ? w.outfits.length : 0)
+      + (w.skins ? w.skins.length : 0)
+      + (w.hats ? w.hats.length : 0);
   } else if (t.kind === 'season') {
     const ms = cachedMySeason();
     cur = Math.max(Number(ms.peak) || 0, Number(ms.points) || 0);

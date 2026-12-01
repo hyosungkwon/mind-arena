@@ -11,7 +11,7 @@ import { cachedSeason, cachedMySeason, daysLeftLabel, tierOf } from './season.js
 import { GAMES, APP_VERSION } from '../data.js';
 import { openModal, toast, esc } from './ui.js';
 import { sfx } from './sfx.js';
-import { myAvatar, avatarComboLabel, avatarLayerList, AVATAR_BGS } from './avatar.js';
+import { myAvatar, avatarComboLabel, avatarImageList, AVATAR_BGS } from './avatar.js';
 import { myTitle } from './missions.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -97,9 +97,12 @@ export function buildProfileCardCanvas(avatarImgs = []) {
   ctx.clip();
   const imgs = Array.isArray(avatarImgs) ? avatarImgs : (avatarImgs ? [avatarImgs] : []);
   let drew = false;
+  const box = Math.min(aw, ah);
+  const dx = ax + (aw - box) / 2;
+  const dy = ay + (ah - box);
   for (const img of imgs) {
     if (img && img.complete && img.naturalWidth > 0) {
-      ctx.drawImage(img, ax, ay, aw, ah);
+      ctx.drawImage(img, dx, dy, box, box);
       drew = true;
     }
   }
@@ -170,7 +173,7 @@ export function buildProfileCardCanvas(avatarImgs = []) {
 }
 
 export async function openShareCardModal() {
-  const layers = avatarLayerList(myAvatar());
+  const layers = avatarImageList(myAvatar());
   const avatarImgs = await Promise.all(layers.map((l) => new Promise((res) => {
     const img = new Image();
     img.onload = () => res(img);

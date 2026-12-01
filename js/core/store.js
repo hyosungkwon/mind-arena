@@ -3,6 +3,7 @@
    ========================================================================== */
 
 import { normalizeAvatarV2, migrateWardrobeV1ToV2 } from './avatar2-parts.js';
+import { normalizeLook } from './avatar-skins.js';
 
 const KEY = 'mind_arena_v1';
 
@@ -57,6 +58,7 @@ export function loadState() {
   const needsAvatarMigration = !!(parsed && parsed.players && (
     (parsed.players.avatar && parsed.players.avatar.version !== 2)
     || (parsed.players.wardrobe && !Array.isArray(parsed.players.wardrobe.parts))
+    || !parsed.players.look
   ));
   memo = normalize(parsed, base);
   if (needsAvatarMigration) saveState(memo);
@@ -73,6 +75,8 @@ function normalize(saved, base) {
   if (out.players.wardrobe) {
     out.players.wardrobe = migrateWardrobeV1ToV2(out.players.wardrobe);
   }
+  // v4.7.0 — players.look(스킨·모자)을 1회 만든다. 기존 avatar·wardrobe 는 그대로 보존.
+  out.players.look = normalizeLook(out.players.look || out.players.avatar);
   out.prefs = { ...base.prefs, ...(saved.prefs || {}) };
   out.history = Array.isArray(saved.history) ? saved.history.filter(isMatch).slice(-300) : [];
   out.version = 1;
