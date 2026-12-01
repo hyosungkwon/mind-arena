@@ -1,4 +1,4 @@
-# assets/avatar — 2등신 SD 아바타 PNG 에셋 (v1 · 2026-12-01)
+# assets/avatar — 2등신 SD 아바타 PNG 에셋 (v2 · 2026-12-01 · v4.7.1)
 
 > **이 폴더의 PNG는 손대지 않는다.** 그림 생성·교체는 피클(AI 비서) 담당이고,
 > 안티그래비티는 **이미 있는 파일을 불러와 화면에 얹는 코드만** 쓴다.
@@ -22,6 +22,10 @@
 | `skin_dragon.png` | 용린 갑주 | 한정 | 38.0KB |
 | `skin_detective.png` | 명탐정 코트 | 상점 (모자 없음 → 베레모 얹기) | 53.6KB |
 | `skin_strategist.png` | 아레나 전략가 | 상점 (안경 포함) | 52.1KB |
+| `skin_fdobok.png` | 여성 수련 도복 | **기본(무료) · 여성** | 60KB |
+| `skin_fstrategist.png` | 여성 아레나 전략가 | 상점 (안경 포함) | 53KB |
+| `skin_fdetective.png` | 여성 명탐정 코트 | 상점 (옆머리 땋은 머리) | 53KB |
+| `skin_fdopo.png` | 여성 청옥 도포 | 상점 (긴 생머리) | 56KB |
 
 ### 모자 (`hats/`)
 
@@ -29,10 +33,31 @@
 |---|---|---|---|
 | `hat_crown.png` | 미니 골드 왕관 | 상점 | 14.1KB |
 | `hat_beret.png` | 탐정 베레모 | 상점 | 18.0KB |
-| `hat_headphones.png` | 게이밍 헤드셋 | 한정 | 22.4KB |
+| `hat_headphones.png` | 게이밍 헤드셋 | 한정 (v4.7.1 밴드 재조형) | 23.6KB |
 | `hat_wizard.png` | 별빛 마법사 모자 | 상점 | 24.4KB |
 
-합계 10장 · **384KB**.
+합계 14장 · **약 700KB**.
+
+## 모자 맞춤 — 스킨별 보정 (v4.7.1)
+
+모자 PNG는 모든 스킨과 같은 좌표계지만, 스킨마다 머리 폭·정수리 높이가 조금씩 달라서
+**스킨 × 모자 보정 테이블**을 코드에 둔다 (`js/core/avatar-skins.js`).
+
+| 항목 | 값 |
+|---|---|
+| 단위 | 512 캔버스 픽셀 · `dx`/`dy` 이동 · `rot` 회전(도) · `s` 배율 |
+| 기준점 | 캔버스 중심 (256,256) → CSS `transform-origin: 50% 50%` |
+| 남성 6종 | `HAT_FIT_BASE` 공통값 — 실루엣이 거의 같다 |
+| 여성 4종 | `HAT_FIT_BY_SKIN` 으로 덮어쓰기 — 머리 폭이 약 10% 작다 |
+
+```js
+import { hatFitStyle } from './avatar-skins.js';
+`<img class="av-hat" src="..." style="${hatFitStyle(skin.id, hat.id)}">`
+```
+
+- 게이밍 헤드셋은 **PNG 자체를 머리 곡선에 맞게 좁혀** 두었다(밴드만 좌우로 당김, 이어컵 위치 유지).
+  그래서 `dy 0` 으로 얹혀도 이어컵이 귀를 덮는다.
+- 스킨을 추가할 때는 그 스킨으로 4종 모자를 입혀 보고, 필요하면 `HAT_FIT_BY_SKIN` 에 값을 더한다.
 
 ## 캔버스 규격 (모든 파일 공통)
 

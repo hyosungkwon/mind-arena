@@ -1,8 +1,8 @@
 /* ==========================================================================
-   core/avatar.js — MIND ARENA 아바타 v3 · 「풀세트 스킨 + 모자」 PNG (v4.7.0)
+   core/avatar.js — MIND ARENA 아바타 v3 · 「풀세트 스킨 + 모자」 PNG (v4.7.1)
    · ROADMAP.md §11.12 사양 구현:
-     - assets/avatar/ 의 512×512 투명 PNG 10장(스킨 6 · 모자 4)만 사용한다
-     - 스킨 <img> 1장 + 모자 <img> 1장을 같은 좌표로 겹친다 (위치 보정 없음)
+     - assets/avatar/ 의 512×512 투명 PNG 14장(스킨 10 · 모자 4)만 사용한다
+     - 스킨 <img> 1장 + 모자 <img> 1장을 겹치고, 스킨별 보정값(HAT_FIT)으로 모자 위치를 다듬는다
      - 48px 이하 작은 자리는 같은 PNG를 머리 크롭한 원형 뱃지로 폴백
      - 4탭 의상실 (스킨 / 모자 / 프레임·배경 / 보유·해금) + 240px 스테이지
      - v2 11슬롯 아바타·보유 파츠는 지우지 않고 스킨·모자로 매핑 (보유 손실 0)
@@ -32,6 +32,7 @@ import {
   deriveOwnedLooks,
   lookItemByKind,
   lookComboText,
+  hatFitStyle,
 } from './avatar-skins.js';
 
 export {
@@ -329,9 +330,10 @@ function renderLookCrop(raw, { crop = FACE_CROP, skinOverride = '', hatOverride,
   const skin = skinOverride ? (SKINS_BY_ID[skinOverride] || skinOf(look)) : skinOf(look);
   const hat = hatOverride === undefined ? hatOf(look) : (HATS_BY_ID[hatOverride] || { id: 'none', img: null });
   const imgStyle = cropImgStyle(crop);
+  const hatStyle = hat && hat.img ? `${imgStyle};${hatFitStyle(skin.id, hat.id)}` : '';
   return `<span class="av-crop ${cls}" style="${cropVars(crop)}">
       <img class="av-skin" src="${skin.img}" style="${imgStyle}" alt="" draggable="false" onerror="this.style.display='none'">
-      ${hat && hat.img ? `<img class="av-hat" src="${hat.img}" style="${imgStyle}" alt="" draggable="false" onerror="this.style.display='none'">` : ''}
+      ${hat && hat.img ? `<img class="av-hat" src="${hat.img}" style="${hatStyle}" alt="" draggable="false" onerror="this.style.display='none'">` : ''}
     </span>`;
 }
 
@@ -372,7 +374,7 @@ export function renderAvatarSVG(raw, { size = 40, height = 0, cls = '', full = f
     ${aura.backSvg ? `<svg class="av2-aura is-back" viewBox="0 0 512 768" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${aura.backSvg}</svg>` : ''}
     <span class="av-png-stack">
       <img class="av-skin" src="${skin.img}" alt="" draggable="false" onerror="this.style.display='none'">
-      ${hat && hat.img ? `<img class="av-hat" src="${hat.img}" alt="" draggable="false" onerror="this.style.display='none'">` : ''}
+      ${hat && hat.img ? `<img class="av-hat" src="${hat.img}" style="${hatFitStyle(skin.id, hat.id)}" alt="" draggable="false" onerror="this.style.display='none'">` : ''}
     </span>
     ${aura.frontSvg ? `<svg class="av2-aura is-front" viewBox="0 0 512 768" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${aura.frontSvg}</svg>` : ''}
   </span>`;
@@ -407,7 +409,7 @@ export function openAvatarModal({ onSave } = {}) {
   let inlineAlert = '';
 
   const api = openModal({
-    kicker: 'SD AVATAR STUDIO · v4.7.0',
+    kicker: 'SD AVATAR STUDIO · v4.7.1',
     title: '아바타 · 의상실',
     body: `<div class="av-studio av2-studio" id="av-studio-root"></div>`,
     foot: `

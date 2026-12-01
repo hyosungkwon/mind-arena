@@ -3,7 +3,7 @@
    전략: network-first (항상 최신) → 오프라인일 때만 캐시 폴백
    ========================================================================== */
 
-const VERSION = 'mind-arena-v4.7.0';
+const VERSION = 'mind-arena-v4.7.1';
 
 const CORE = [
   './',
@@ -82,6 +82,10 @@ const CORE = [
   './assets/avatar/skins/skin_dragon.png',
   './assets/avatar/skins/skin_detective.png',
   './assets/avatar/skins/skin_strategist.png',
+  './assets/avatar/skins/skin_fdobok.png',
+  './assets/avatar/skins/skin_fstrategist.png',
+  './assets/avatar/skins/skin_fdetective.png',
+  './assets/avatar/skins/skin_fdopo.png',
   './assets/avatar/hats/hat_crown.png',
   './assets/avatar/hats/hat_beret.png',
   './assets/avatar/hats/hat_wizard.png',
