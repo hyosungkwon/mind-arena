@@ -295,6 +295,20 @@ function artFor(g) {
       <div class="art-vs">LOVE WINS ALL · 49 CARDS</div>
     </div>`;
   }
+  if (g.id === 'colorlink') {
+    return `<div class="gc-art gc-art-cl">
+      <div class="art-glow"></div>
+      <div class="art-cl">
+        <svg viewBox="0 0 120 68" aria-hidden="true">
+          <path d="M18 16 H58 V52 H102" fill="none" stroke="#ff5f6d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M18 52 H40 V32 H80 V16 H102" fill="none" stroke="#4cc9f0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="18" cy="16" r="7" fill="#ff5f6d"/><circle cx="102" cy="52" r="7" fill="#ff5f6d"/>
+          <circle cx="18" cy="52" r="7" fill="#4cc9f0"/><circle cx="102" cy="16" r="7" fill="#4cc9f0"/>
+        </svg>
+      </div>
+      <div class="art-vs">COLOR LINK · DISJOINT PATHS</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

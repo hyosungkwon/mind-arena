@@ -26,6 +26,7 @@ import { mountMemoryMaze } from './games/memorymaze.js';
 import { mountDoublePlan } from './games/doubleplan.js';
 import { mountMineForget } from './games/mineforget.js';
 import { mountLoveWins } from './games/lovewins.js';
+import { mountColorLink } from './games/colorlink.js';
 import { mountIndianPoker } from './games/indianpoker.js';
 import { mountTwoSidePoker } from './games/twosidepoker.js';
 import { mountGyeolHap } from './games/gyeolhap.js';
@@ -147,6 +148,7 @@ function render() {
       else if (id === 'doubleplan') current = mountDoublePlan(screen, params, gameCtx);
       else if (id === 'mineforget') current = mountMineForget(screen, params, gameCtx);
       else if (id === 'lovewins') current = mountLoveWins(screen, params, gameCtx);
+      else if (id === 'colorlink') current = mountColorLink(screen, params, gameCtx);
       else if (id === 'indianpoker') current = mountIndianPoker(screen, params, gameCtx);
       else if (id === 'twosidepoker') current = mountTwoSidePoker(screen, params, gameCtx);
       else if (id === 'gyeolhap') current = mountGyeolHap(screen, params, gameCtx);

@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.10.0';
+export const APP_VERSION = '4.11.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -693,6 +693,28 @@ const RULES_LOVEWINS = `
 </ul>
 `;
 
+const RULES_COLORLINK = `
+<h4>한눈에</h4>
+<p>두 사람이 공용 색 말(A~F 각 2개 · 6×6, 또는 A~G · 7×7)을 번갈아 배치하며, <b>모든 색 쌍이 서로 겹치지 않게 최소 길이(4칸/5칸) 이상으로 연결</b>될 수 있는지 수싸움을 벌이는 1:1 결승 전략 보드게임입니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
+<div class="kv"><span>보드 · 말</span><span>6×6 (6색 12말 · 최소 4칸) / 7×7 (7색 14말 · 최소 5칸)</span></div>
+<div class="kv"><span>승부</span><span>3판 2선승(기본) / 5판 3선승 · 직전 패자 선공</span></div>
+
+<h4>배치 규칙</h4>
+<ul>
+  <li><b>첫 턴</b> — 선공이 빈 칸에 공용 말 <b>1개</b>를 배치합니다.</li>
+  <li><b>이후 턴</b> — 번갈아 가며 <b>서로 다른 색의 말 2개</b>를 배치합니다. (남은 색이 1종뿐이면 1개)</li>
+  <li>모든 색 쌍은 상하좌우로 이어져야 하며, 경로는 서로 <b>겹치거나 교차할 수 없고</b>, 양 끝말 포함 <b>최소 길이 이상</b>이어야 합니다.</li>
+</ul>
+
+<h4>🚨 불가능 선언 &amp; 증명</h4>
+<ul>
+  <li>2턴 이후 자기 차례 시작 시 더 이상 모든 색을 규칙에 맞게 이을 수 없다고 판단하면 <b>[불가능 선언]</b>을 할 수 있습니다.</li>
+  <li>선언이 나오면 <b>직전 배치자(방어자)</b>가 보드에 홀짝으로 남은 말을 마저 놓고, <b>모든 색 쌍을 겹치지 않게 직접 이어 증명</b>해야 합니다.</li>
+  <li><b>증명 성공</b> → 방어자 라운드 승리 / <b>증명 실패·포기</b> → 불가능 선언자 라운드 승리!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -842,6 +864,21 @@ export const GAMES = [
     accent: 'crimson',
     icon: '♥',
     rules: RULES_LOVEWINS,
+  },
+  {
+    id: 'colorlink',
+    name: '컬러 링크',
+    sub: 'COLOR LINK',
+    players: 2,
+    playersLabel: '2인 (1:1)',
+    genres: ['전략', '보드', '퍼즐'],
+    roundLabel: '6×6~7×7 · 불가능 증명',
+    desc: '서로 다른 색 말 2개씩 번갈아 놓고, 겹치지 않게 연결할 수 없다고 판단하면 [불가능 선언]으로 상대에게 직접 경로 증명을 요구하는 1:1 결승 전략전.',
+    playable: true,
+    phase: 5,
+    accent: 'cyan',
+    icon: '🔗',
+    rules: RULES_COLORLINK,
   },
   {
     id: 'indianpoker',

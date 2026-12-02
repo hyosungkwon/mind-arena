@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction'];
+const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타' };
@@ -73,6 +73,11 @@ export const SETTING_SCHEMA = {
   lovewins: [
     { k: 'chips', label: '시작 칩', opts: [[20, '20칩'], [35, '35칩']] },
     { k: 'timer', label: '매 턴 제한시간', opts: [[0, '무제한'], [20, '20초'], [30, '30초'], [45, '45초']] },
+  ],
+  colorlink: [
+    { k: 'size', label: '보드 크기', opts: [[6, '6×6 (최소 4칸)'], [7, '7×7 (최소 5칸)']] },
+    { k: 'wins', label: '승리 조건', opts: [[2, '먼저 2승 (3판)'], [3, '먼저 3승 (5판)']] },
+    { k: 'timer', label: '매 턴 제한시간', opts: [[0, '무제한'], [30, '30초'], [60, '60초'], [90, '90초']] },
   ],
   twosidepoker: [
     { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },

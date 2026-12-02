@@ -1262,3 +1262,17 @@
 }
 .alw-c.l { background: linear-gradient(160deg, #8b1e48, #440c22); border-color: rgba(255, 120, 165, .85); color: #ffd4e5; transform: translateY(-4px); }
 .alw-c.x { background: linear-gradient(160deg, #4b2574, #200f36); border-color: rgba(180, 155, 255, .8); transform: translateY(-2px); }
+
+.gc-art-cl::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(255, 95, 109, .26), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(76, 201, 240, .28), transparent 64%);
+}
+.art-cl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 14px;
+}
+.art-cl svg { width: 132px; height: 74px; }
