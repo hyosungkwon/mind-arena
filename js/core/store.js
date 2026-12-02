@@ -155,6 +155,7 @@ export const MATCH_DEFAULTS = {
   memorymaze: { timer: 30 },
   doubleplan: { timer: 30, sets: 3 },
   mineforget: { timer: 30, turns: 40 },
+  lovewins: { timer: 30, chips: 35 },
   indianpoker: { timer: 30, chips: 20, end: 'rounds' },
   twosidepoker: { timer: 30, chips: 20 },
   gyeolhap: { soloSec: 90, turnSec: 30, boards: 3 },

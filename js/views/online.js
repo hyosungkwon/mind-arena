@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction'];
+const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타' };
@@ -68,6 +68,10 @@ export const SETTING_SCHEMA = {
   ],
   mineforget: [
     { k: 'turns', label: '탐색 턴 상한', opts: [[40, '40턴 (빠름)'], [60, '60턴 (정통)']] },
+    { k: 'timer', label: '매 턴 제한시간', opts: [[0, '무제한'], [20, '20초'], [30, '30초'], [45, '45초']] },
+  ],
+  lovewins: [
+    { k: 'chips', label: '시작 칩', opts: [[20, '20칩'], [35, '35칩']] },
     { k: 'timer', label: '매 턴 제한시간', opts: [[0, '무제한'], [20, '20초'], [30, '30초'], [45, '45초']] },
   ],
   twosidepoker: [

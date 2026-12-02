@@ -283,6 +283,18 @@ function artFor(g) {
       <div class="art-vs">MINE OF FORGETTING · 11×11</div>
     </div>`;
   }
+  if (g.id === 'lovewins') {
+    return `<div class="gc-art gc-art-lw">
+      <div class="art-glow"></div>
+      <div class="art-lw">
+        <span class="alw-c s">✌</span>
+        <span class="alw-c l">♥</span>
+        <span class="alw-c x">🎭</span>
+        <span class="alw-c r">✊</span>
+      </div>
+      <div class="art-vs">LOVE WINS ALL · 49 CARDS</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

@@ -4432,3 +4432,191 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
   font-size: 11px;
   color: var(--ink-mute);
 }
+
+/* ==========================================================================
+   v4.10.0 — 러브 윈즈 올 (LOVE WINS ALL · 49장 가위바위보 포커·블러핑)
+   ========================================================================== */
+.lw-hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.lw-pl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lw-pl.is-r { text-align: right; }
+.lw-pl span { font-size: 11.5px; font-weight: 800; color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lw-pl.is-turn span { color: var(--gold-hi); }
+.lw-pl b { font-family: var(--font-num); font-size: 18px; color: var(--ink); }
+.lw-pot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 120, 165, .45);
+  background: rgba(255, 120, 165, .14);
+}
+.lw-pot span { font-size: 9.5px; font-weight: 900; letter-spacing: .12em; color: #ffadc9; }
+.lw-pot b { font-family: var(--font-num); font-size: 16px; color: var(--ink); }
+
+.lw-notice {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(127, 196, 219, .28);
+  background: rgba(127, 196, 219, .08);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-dim);
+  text-align: center;
+  word-break: keep-all;
+}
+.lw-table {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.lw-row-block { display: flex; flex-direction: column; gap: 6px; }
+.lw-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-dim);
+  font-weight: 700;
+}
+.lw-row-head b { color: var(--gold-hi); }
+.lw-decl-pill {
+  font-style: normal;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(180, 155, 255, .18);
+  border: 1px solid rgba(180, 155, 255, .45);
+  color: #e6dcff;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.lw-cards {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.lw-shared-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px dashed rgba(127, 196, 219, .34);
+  background: rgba(0, 0, 0, .24);
+}
+.lw-shared-k { font-size: 11.5px; font-weight: 800; color: var(--ink-mute); }
+
+.lw-card {
+  width: 66px;
+  height: 82px;
+  border-radius: 11px;
+  border: 1.5px solid var(--line-strong);
+  background: linear-gradient(160deg, #242838, #11141e);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: 0 10px 18px -12px rgba(0, 0, 0, .95);
+  transition: transform .12s ease, border-color .15s ease;
+}
+.lw-card b { font-size: 24px; line-height: 1; }
+.lw-card i { font-style: normal; font-size: 10.5px; font-weight: 800; }
+.lw-card.c-s { border-color: rgba(99, 230, 255, .55); }
+.lw-card.c-r { border-color: rgba(255, 174, 92, .55); }
+.lw-card.c-p { border-color: rgba(63, 224, 161, .55); }
+.lw-card.c-l {
+  background: linear-gradient(160deg, #8b1e48, #420c20);
+  border-color: rgba(255, 120, 165, .85);
+  color: #ffd9e8;
+}
+.lw-card.c-x {
+  background: linear-gradient(160deg, #4b2574, #200e35);
+  border-color: rgba(180, 155, 255, .85);
+  color: #ece3ff;
+}
+.lw-card.is-back { background: rgba(0, 0, 0, .35); border-style: dashed; color: var(--ink-faint); }
+.lw-card.is-open { box-shadow: 0 0 0 2px var(--gold-hi), 0 8px 16px -8px rgba(0, 0, 0, .9); }
+button.lw-card { cursor: pointer; }
+button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi); }
+
+.lw-bet-box,
+.lw-decl-box,
+.lw-sd-box,
+.lw-wait-bar,
+.lw-pick-note {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.lw-bet-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.lw-bet-row .btn { flex: 1; min-width: 72px; }
+.lw-wait-bar,
+.lw-pick-note { text-align: center; font-size: 12.5px; color: var(--ink-dim); font-weight: 700; }
+.lw-sec-k { font-size: 12px; color: var(--ink-dim); margin-bottom: 8px; }
+.lw-sec-k b { color: var(--gold-hi); }
+.lw-liar-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  color: #e6dcff;
+}
+.lw-liar-btn {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink-dim);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.lw-liar-btn.is-active {
+  border-color: var(--violet);
+  background: rgba(180, 155, 255, .24);
+  color: #fff;
+}
+.lw-decl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.lw-decl-btn {
+  padding: 7px 4px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.lw-decl-btn b { font-size: 11.5px; color: var(--ink); }
+.lw-decl-btn i { font-style: normal; font-size: 9.5px; color: var(--ink-mute); }
+.lw-decl-btn.is-real { border-color: rgba(63, 224, 161, .65); background: rgba(63, 224, 161, .12); }
+.lw-sd-box { display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.lw-sd-box b { font-size: 13.5px; color: var(--gold-hi); }
+.lw-sd-box span { font-size: 12px; color: var(--ink-dim); }

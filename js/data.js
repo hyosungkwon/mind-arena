@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.9.0';
+export const APP_VERSION = '4.10.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -669,6 +669,30 @@ const RULES_MINEFORGET = `
 <div class="callout"><b>읽는 법</b> — 지뢰는 감점 함정이자 곧 주변 8칸의 <b>득점 원천</b>입니다. 앞서고 있다면 보물을 빠르게 회수해 게임을 끝내고, 뒤지고 있다면 지뢰 밀집 구역 주변을 아슬아슬하게 밟아 역전을 노리세요.</div>
 `;
 
+const RULES_LOVEWINS = `
+<h4>한눈에</h4>
+<p><b>가위 18 · 바위 12 · 보 12 · ♥러브 6 · 🎭라이어 1</b> 총 49장 덱으로 <b>공유 카드 1장 + 개인 카드 3장 = 4장 족보</b>를 겨루는 1:1 블러핑 포커입니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
+<div class="kv"><span>덱 · 칩</span><span>49장 · 각 35칩 (20칩 선택) · 최대 10라운드</span></div>
+<div class="kv"><span>핵심</span><span>1장 동시 공개 + 거짓 족보 선언 + 라이어 벌칙 5칩</span></div>
+
+<h4>족보 순위 (높은 순)</h4>
+<ol>
+  <li><b>러브 윈즈 올</b> (러브 4장) → <b>쓰리 러브</b> (러브 3장)</li>
+  <li><b>포카드</b> (같은 패 4장) → <b>믹스</b> (러브·가위·바위·보 각 1장)</li>
+  <li><b>투 러브</b> (러브 2장) → <b>투페어</b> → <b>트리플</b> → <b>원페어</b></li>
+  <li><b>원 러브</b> (러브 1장, 믹스 불가 시 최하위!)</li>
+</ol>
+
+<h4>진행 &amp; 라이어 규칙</h4>
+<ul>
+  <li>앤티 1칩 후 개인 2장 + 공유 1장 공개 → <b>1차 승부</b>.</li>
+  <li>3번째 카드를 받고 <b>내 카드 1장을 상대와 동시 공개</b> → <b>족보 선언</b>(거짓 블러핑 가능) → <b>2차 승부</b> → <b>쇼다운</b>.</li>
+  <li><b>🎭 라이어(1장)</b>: 원하는 카드로 위장해 족보를 만들 수 있으나, <b>동급 족보 비교 시 라이어 사용 측 패배</b> 및 <b>패배 시 5칩 추가 벌칙</b>!</li>
+  <li><b>동률</b>: 가위바위보 상성(가위&gt;보&gt;바위&gt;가위), 그래도 같으면 무승부(판돈 다음 판 이월).</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -803,6 +827,21 @@ export const GAMES = [
     accent: 'gold',
     icon: '💣',
     rules: RULES_MINEFORGET,
+  },
+  {
+    id: 'lovewins',
+    name: '러브 윈즈 올',
+    sub: 'LOVE WINS ALL',
+    players: 2,
+    playersLabel: '2인 (1:1)',
+    genres: ['심리', '수싸움'],
+    roundLabel: '49장 · 9족보 블러핑',
+    desc: '가위·바위·보·♥러브·🎭라이어 49장 덱으로 4장 족보를 겨루는 1:1 블러핑 포커. 1장 공개와 거짓 족보 선언으로 상대를 흔든다.',
+    playable: true,
+    phase: 5,
+    accent: 'crimson',
+    icon: '♥',
+    rules: RULES_LOVEWINS,
   },
   {
     id: 'indianpoker',
