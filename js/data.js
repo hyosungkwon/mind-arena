@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.7.1';
+export const APP_VERSION = '4.8.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -618,6 +618,32 @@ const RULES_MEMORYMAZE = `
 <div class="callout"><b>읽는 법</b> — 내가 벽에 부딪혀 알아낸 정보는 상대도 함께 봅니다. 초반에 위험한 경로를 탐색해 두고, 길을 익힌 뒤 더블찬스 6칸으로 단숨에 돌파하세요. 경기 종료 후 32개 벽 전체가 공개됩니다.</div>
 `;
 
+const RULES_DOUBLEPLAN = `
+<h4>한눈에</h4>
+<p><b>1~12 숫자 블록</b>에서 빨강(3~9) 3장 · 검정(1·2·10·11·12) 2장을 몰래 선발해 5라운드씩 겨루는 1:1 심리전입니다. 선공은 <b>뒷면 색만 공개</b>하며, <b>두 배 관계</b>가 승패와 배점을 뒤집습니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
+<div class="kv"><span>블록 구성</span><span>빨강 3~9 (3장 선발) · 검정 1·2·10·11·12 (2장 선발)</span></div>
+<div class="kv"><span>세트</span><span>3세트(빠름 · 15R) / 6세트(정통 · 30R)</span></div>
+<div class="kv"><span>매 턴 제한시간</span><span>무제한 · 20 · 30 · 45초</span></div>
+
+<h4>승패 판정 — 두 배의 법칙</h4>
+<ul>
+  <li><b>기본승</b> — 큰 수가 작은 수의 2배 미만이면 <b>큰 수 승리</b>. (예: 7 vs 5 → 7 승)</li>
+  <li><b>🔄 역전승</b> — 큰 수가 작은 수의 <b>2배를 초과</b>하면 오히려 <b>작은 수 승리</b>! (예: 10 vs 4 → 4 승)</li>
+  <li><b>⚡ 더블승</b> — 큰 수가 작은 수의 <b>정확히 2배</b>면 역전 없이 <b>큰 수 승리 + 보너스 배점</b>! (예: 8 vs 4 → 8 더블승)</li>
+  <li><b>무승부</b> — 같은 숫자면 0점, 선공 유지.</li>
+</ul>
+
+<h4>세트별 배점</h4>
+<ul>
+  <li><b>초반</b> (1세트 / 6세트 1~2세트) — 기본·역전 <b>1점</b> / 더블승 <b>1점</b></li>
+  <li><b>중반</b> (2세트 / 6세트 3~4세트) — 기본·역전 <b>1점</b> / <b>더블승 2점</b></li>
+  <li><b>최종</b> (3세트 / 6세트 5~6세트) — 기본·역전 <b>2점</b> / <b>더블승 4점</b></li>
+</ul>
+
+<div class="callout"><b>읽는 법</b> — 검정은 <b>1·2(초저숫자 역전 카드)</b>이거나 <b>10·11·12(최강 카드)</b>입니다. 후반 세트의 <b>더블승(4점)</b>은 한 번에 판을 뒤집으므로, 상대가 5·6을 냈을 때 10·12를 꽂거나 역으로 함정을 파는 심리전이 핵심입니다.</div>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -722,6 +748,21 @@ export const GAMES = [
     accent: 'cyan',
     icon: '🧭',
     rules: RULES_MEMORYMAZE,
+  },
+  {
+    id: 'doubleplan',
+    name: '더블스 플랜',
+    sub: 'DOUBLE PLAN',
+    players: 2,
+    playersLabel: '2인 (1:1)',
+    genres: ['심리', '수싸움'],
+    roundLabel: '1~12 블록 · ×2 역전',
+    desc: '뒷면 색(빨강·검정)만 보고 1~12 숫자 블록으로 겨룬다. 2배 초과는 작은 수의 역전승, 정확히 2배는 큰 수의 최대 4점 더블승!',
+    playable: true,
+    phase: 5,
+    accent: 'crimson',
+    icon: '⚡',
+    rules: RULES_DOUBLEPLAN,
   },
   {
     id: 'indianpoker',

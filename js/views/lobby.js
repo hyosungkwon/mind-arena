@@ -261,6 +261,17 @@ function artFor(g) {
       <div class="art-vs">MEMORY MAZE · 32 HIDDEN WALLS</div>
     </div>`;
   }
+  if (g.id === 'doubleplan') {
+    return `<div class="gc-art gc-art-dp">
+      <div class="art-glow"></div>
+      <div class="art-dp">
+        <span class="adp-b red">6</span>
+        <span class="adp-x">×2</span>
+        <span class="adp-b blk">12</span>
+      </div>
+      <div class="art-vs">DOUBLE PLAN · RED &amp; BLACK</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>
