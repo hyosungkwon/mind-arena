@@ -154,6 +154,7 @@ export const MATCH_DEFAULTS = {
   formula: { timer: 60 },
   memorymaze: { timer: 30 },
   doubleplan: { timer: 30, sets: 3 },
+  mineforget: { timer: 30, turns: 40 },
   indianpoker: { timer: 30, chips: 20, end: 'rounds' },
   twosidepoker: { timer: 30, chips: 20 },
   gyeolhap: { soloSec: 90, turnSec: 30, boards: 3 },

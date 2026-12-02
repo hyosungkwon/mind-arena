@@ -272,6 +272,17 @@ function artFor(g) {
       <div class="art-vs">DOUBLE PLAN · RED &amp; BLACK</div>
     </div>`;
   }
+  if (g.id === 'mineforget') {
+    return `<div class="gc-art gc-art-mf">
+      <div class="art-glow"></div>
+      <div class="art-mf">
+        <span class="amf-c t">💎</span><span class="amf-c n">2</span><span class="amf-c m">💣</span>
+        <span class="amf-c n">3</span><span class="amf-c t">💎</span><span class="amf-c n">1</span>
+        <span class="amf-c a">A</span><span class="amf-c n">2</span><span class="amf-c t">💎</span>
+      </div>
+      <div class="art-vs">MINE OF FORGETTING · 11×11</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

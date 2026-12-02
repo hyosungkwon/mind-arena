@@ -1202,3 +1202,35 @@
   font-size: 13px;
   font-weight: 900;
 }
+
+.gc-art-mf::before {
+  background:
+    radial-gradient(80% 110% at 24% 0%, rgba(255, 209, 102, .26), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(255, 95, 109, .24), transparent 64%);
+}
+.art-mf {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 28px);
+  gap: 4px;
+  align-content: center;
+  justify-content: center;
+  padding-bottom: 14px;
+}
+.amf-c {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .045);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 900;
+}
+.amf-c.t { background: rgba(99, 230, 255, .18); border-color: rgba(99, 230, 255, .55); }
+.amf-c.m { background: rgba(255, 95, 109, .2); border-color: rgba(255, 95, 109, .55); }
+.amf-c.n { color: var(--gold-hi); }
+.amf-c.a { background: rgba(127, 196, 219, .3); color: #fff; border-color: var(--gold-hi); }

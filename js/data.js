@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.8.0';
+export const APP_VERSION = '4.9.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -644,6 +644,31 @@ const RULES_DOUBLEPLAN = `
 <div class="callout"><b>읽는 법</b> — 검정은 <b>1·2(초저숫자 역전 카드)</b>이거나 <b>10·11·12(최강 카드)</b>입니다. 후반 세트의 <b>더블승(4점)</b>은 한 번에 판을 뒤집으므로, 상대가 5·6을 냈을 때 10·12를 꽂거나 역으로 함정을 파는 심리전이 핵심입니다.</div>
 `;
 
+const RULES_MINEFORGET = `
+<h4>한눈에</h4>
+<p><b>11×11 격자판</b>에 각자 <b>지뢰 15개</b>를 비공개로 심은 뒤 탐색을 시작하는 1:1 기억·추리 게임입니다. 시작하는 순간 <b>내가 심은 지뢰도 모두 숨겨지므로</b> 기억과 추리로 보물과 주변 점수를 챙겨야 합니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1)</span></div>
+<div class="kv"><span>보드</span><span>11×11 · 각자 지뢰 15개 · 보물 3곳(중앙·좌상·우하)</span></div>
+<div class="kv"><span>이동</span><span>매 턴 8방향(상하좌우·대각선) 인접 1칸</span></div>
+<div class="kv"><span>종료</span><span>보물 3개 모두 발견 또는 40/60턴 종료 시 총점 승</span></div>
+
+<h4>지뢰 매설 &amp; 망각 규칙</h4>
+<ul>
+  <li>각자 <b>지뢰 15개</b>를 숨겨 배치합니다. 출발지 주변 안전 구역과 보물 3곳에는 심을 수 없습니다.</li>
+  <li>서로 모른 채 심으므로 같은 칸에 두 사람의 지뢰가 겹칠 수 있습니다.</li>
+  <li>탐색이 시작되면 <b>모든 지뢰가 화면에서 사라집니다</b> — 내 지뢰 위치를 기억해 피해 가야 합니다.</li>
+</ul>
+
+<h4>득점 · 피격 · 보물</h4>
+<ul>
+  <li><b>안전 칸</b> — 이동한 칸의 <b>주변 8칸에 남아 있는 지뢰 총 개수</b>만큼 점수를 얻습니다. (이미 누군가 점수를 얻은 칸은 중복 득점 불가)</li>
+  <li><b>💥 지뢰 피격</b> — 누구의 지뢰든 밟으면 <b>−5점</b>, 해당 칸 지뢰는 제거되며 <b>출발점으로 강제 복귀</b>합니다.</li>
+  <li><b>💎 보물 3곳</b> — 발견 순서대로 <b>+10점 → +15점 → +20점</b>을 얻으며, 3번째 보물이 발견되면 즉시 경기가 끝납니다.</li>
+</ul>
+
+<div class="callout"><b>읽는 법</b> — 지뢰는 감점 함정이자 곧 주변 8칸의 <b>득점 원천</b>입니다. 앞서고 있다면 보물을 빠르게 회수해 게임을 끝내고, 뒤지고 있다면 지뢰 밀집 구역 주변을 아슬아슬하게 밟아 역전을 노리세요.</div>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -763,6 +788,21 @@ export const GAMES = [
     accent: 'crimson',
     icon: '⚡',
     rules: RULES_DOUBLEPLAN,
+  },
+  {
+    id: 'mineforget',
+    name: '망각의 지뢰',
+    sub: 'MINE OF FORGETTING',
+    players: 2,
+    playersLabel: '2인 (1:1)',
+    genres: ['기억', '추리', '보드'],
+    roundLabel: '11×11 · 지뢰 30 · 보물 3',
+    desc: '내가 심은 지뢰 15개도 시작과 함께 숨겨진다. 주변 지뢰 수로 점수를 캐고 보물 3곳(+10/+15/+20)을 노리는 1:1 기억 보드전.',
+    playable: true,
+    phase: 5,
+    accent: 'gold',
+    icon: '💣',
+    rules: RULES_MINEFORGET,
   },
   {
     id: 'indianpoker',

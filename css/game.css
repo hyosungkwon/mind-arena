@@ -4279,3 +4279,156 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
 .dp-res-scores span { font-size: 12px; color: var(--ink-dim); font-weight: 700; }
 .dp-res-scores b { font-family: var(--font-display); font-size: 28px; color: var(--gold-hi); }
 .dp-res-scores small { font-size: 10.5px; color: var(--ink-mute); }
+
+/* ==========================================================================
+   v4.9.0 — 망각의 지뢰 (MINE OF FORGETTING · 11×11 기억·추리 보드)
+   ========================================================================== */
+.mf-hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.mf-pl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+.mf-pl.b { text-align: right; }
+.mf-pl.a.is-active { border-color: rgba(127, 196, 219, .55); background: rgba(127, 196, 219, .12); }
+.mf-pl.b.is-active { border-color: rgba(180, 155, 255, .55); background: rgba(180, 155, 255, .14); }
+.mf-pl span { font-size: 11px; font-weight: 800; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mf-pl.a span b { color: var(--gold-hi); }
+.mf-pl.b span b { color: #d6c4ff; }
+.mf-pl strong { font-family: var(--font-num); font-size: 20px; color: var(--ink); line-height: 1.1; }
+.mf-pl strong i { font-style: normal; font-size: 11px; color: var(--ink-mute); margin-left: 2px; }
+.mf-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(99, 230, 255, .36);
+  background: rgba(99, 230, 255, .1);
+}
+.mf-mid span { font-size: 10px; font-weight: 800; color: var(--cyan); }
+.mf-mid b { font-family: var(--font-num); font-size: 12.5px; color: var(--ink); }
+
+.mf-notice {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(127, 196, 219, .26);
+  background: rgba(127, 196, 219, .08);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-dim);
+  text-align: center;
+  word-break: keep-all;
+}
+.mf-notice.is-hit {
+  border-color: rgba(255, 95, 109, .65);
+  background: rgba(255, 95, 109, .16);
+  color: #ffd3d8;
+}
+.mf-board-wrap {
+  margin-top: 8px;
+  padding: 5px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: rgba(8, 10, 16, .78);
+}
+.mf-board-wrap.is-reveal-wrap { margin: 10px 0 12px; }
+.mf-grid {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+}
+.mf-cell {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: rgba(20, 24, 34, .82);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-num);
+  font-size: clamp(9px, 2.7vw, 13px);
+  font-weight: 900;
+  line-height: 1;
+  transition: background .12s ease, border-color .12s ease;
+}
+.mf-cell.is-safe { background: rgba(255, 255, 255, .02); border-style: dashed; opacity: .55; }
+.mf-cell.is-treasure { background: rgba(99, 230, 255, .16); border-color: rgba(99, 230, 255, .55); }
+.mf-cell.is-planted { background: rgba(255, 95, 109, .24); border-color: rgba(255, 95, 109, .75); }
+.mf-cell.is-vis { background: rgba(127, 196, 219, .09); border-color: rgba(127, 196, 219, .2); }
+.mf-cell.is-legal {
+  background: rgba(127, 196, 219, .24);
+  border-color: rgba(127, 196, 219, .82);
+  cursor: pointer;
+}
+.mf-cell.is-legal:active { background: rgba(127, 196, 219, .4); }
+.mf-cell.is-boom { background: rgba(255, 95, 109, .45); border-color: var(--red); }
+.mf-cell.is-revmine { background: rgba(255, 95, 109, .2); border-color: rgba(255, 95, 109, .5); }
+
+.mf-ico { font-size: clamp(10px, 3vw, 14px); line-height: 1; }
+.mf-num { color: var(--gold-hi); font-size: clamp(10px, 2.8vw, 13px); }
+.mf-st { font-size: 9px; font-weight: 900; }
+.mf-st.a { color: var(--gold-hi); }
+.mf-st.b { color: #d6c4ff; }
+
+.mf-pc {
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(9px, 2.5vw, 11px);
+  font-weight: 900;
+}
+.mf-pc.a { background: linear-gradient(150deg, var(--gold-hi), var(--gold)); color: #071920; }
+.mf-pc.b { background: linear-gradient(150deg, #d8c7ff, var(--violet)); color: #160c29; }
+.mf-pc.is-turn { box-shadow: 0 0 0 1.5px #fff; }
+
+.mf-plant-bar {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mf-pb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+.mf-pb-top b { color: var(--gold-hi); font-family: var(--font-num); }
+.mf-pb-btns { display: inline-flex; gap: 6px; }
+.mf-legend {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-around;
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, .24);
+  font-size: 11px;
+  color: var(--ink-mute);
+}
