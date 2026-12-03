@@ -453,6 +453,29 @@
   letter-spacing: .04em;
   opacity: .9;
 }
+/* 통합 포털(hyosungkwon.github.io)로 돌아가는 조용한 링크 — 로비 맨 아래 한 줄 */
+.lobby-note .portal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  min-height: 32px;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--ink-mute);
+  text-decoration: none;
+  opacity: .82;
+  transition: opacity .18s ease, color .18s ease;
+}
+.lobby-note .portal-link:hover,
+.lobby-note .portal-link:focus-visible {
+  opacity: 1;
+  color: var(--ink-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 /* ==========================================================================
    Phase 2 게임 아트 (v1.3.0)

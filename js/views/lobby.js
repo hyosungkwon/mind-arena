@@ -487,6 +487,7 @@ export function renderLobby(root, params, ctx) {
     <div class="lobby-note">
       <b>COMPLETE ARCADE</b> — 로비 카탈로그 <b>${GAMES.length}종 100% 플레이 가능</b> · 포인트 경제 · 시즌제 · 일일 미션/출석 · 2.5D 아바타 의상실 · 최대 6인 공개 방/관전을 지원합니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 비현금 게임 전용 포인트</span>
+      <a class="portal-link" href="https://hyosungkwon.github.io/" target="_blank" rel="noopener noreferrer">← 통합 포털로</a>
     </div>
   `;
 

@@ -7,6 +7,7 @@ import { loadState, setPlayers, setPref } from './core/store.js';
 import { setSound, soundOn, setBgm, bgmOn, sfx } from './core/sfx.js';
 import { initFx } from './core/fx.js';
 import { myAvatar, renderAvatarSVG, openAvatarModal } from './core/avatar.js';
+import { SKINS, HATS } from './core/avatar-skins.js';
 import { mountGameSocial } from './core/social.js';
 import { APP_VERSION } from './data.js';
 import { renderLobby } from './views/lobby.js';
@@ -275,7 +276,7 @@ function openSettings() {
       <div style="display:flex;flex-direction:column;gap:12px">
         <button class="av-settings-btn" id="st-avatar" type="button">
           ${renderAvatarSVG(myAvatar(), { height: 66, full: true })}
-          <span><b>아바타 · 의상실</b><i>2등신 SD 스킨 6종 · 모자 4종으로 갈아입기</i></span>
+          <span><b>아바타 · 의상실</b><i>2등신 SD 스킨 ${SKINS.length}종 · 모자 ${HATS.length - 1}종으로 갈아입기</i></span>
           <em>변경 ›</em>
         </button>
         <div class="field">

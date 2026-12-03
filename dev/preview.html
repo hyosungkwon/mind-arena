@@ -31,12 +31,29 @@
 <body>
 <div class="stage">
   <div class="phone"><iframe id="f" src="../index.html#/lobby" title="MIND ARENA mobile preview"></iframe></div>
-  <div class="cap">MIND ARENA · 390 × 844 preview</div>
+  <div class="cap" id="cap">MIND ARENA · 390 × 844 preview</div>
 </div>
-<script>
-  /* 390×844 검증용 하네스: 앱 안에서 난 콘솔 오류를 모아 window.__maErrs 로 노출한다 */
-  const h = new URLSearchParams(location.search).get('h');
+<script type="module">
+  /* 390×844(또는 ?w=360) 검증용 하네스
+     · 앱 안에서 난 콘솔 오류를 모아 window.__maErrs 로 노출한다
+     · ?bench=1  → 카탈로그의 모든 플레이 가능 게임을 차례로 열어 시작 버튼을 누르고
+                   화면 상태 · 가로 넘침 · 콘솔 오류를 window.__maReport 에 기록한다
+     · ?w=360    → 폰 폭을 360px 로 바꿔 같은 검증을 한다 (높이는 390:844 비율 유지)
+     · ?h=#/game/blackwhite?mode=ai → 원하는 화면을 바로 띄운다 */
+  import { GAMES } from '../js/data.js';
+
+  const q = new URLSearchParams(location.search);
+  const WIDTH = Math.min(480, Math.max(320, Number(q.get('w')) || 390));
+  const HEIGHT = Math.round((WIDTH * 844) / 390);
   const frame = document.getElementById('f');
+  const phone = document.querySelector('.phone');
+  phone.style.width = `${WIDTH}px`;
+  phone.style.height = `${HEIGHT}px`;
+  frame.style.width = `${WIDTH}px`;
+  frame.style.height = `${HEIGHT}px`;
+  document.getElementById('cap').textContent = `MIND ARENA · ${WIDTH} × ${HEIGHT} preview`;
+
+  const h = q.get('h');
   window.__maErrs = [];
   window.__maMeasure = () => {
     const f = document.getElementById('f');
@@ -55,10 +72,12 @@
       overflowX: Math.max(de.scrollWidth - vw, sc.scrollWidth - sc.clientWidth),
       overflowY: Math.max(de.scrollHeight - de.clientHeight, sc.scrollHeight - sc.clientHeight),
       clipped: [...new Set(wide)].slice(0, 6),
+      modal: !!d.querySelector('#layer .modal, #layer .modal-back'),
       errs: window.__maErrs.slice(0, 6),
       version: (d.querySelector('.ver') || {}).textContent || '',
     };
   };
+
   function hook() {
     const w = frame.contentWindow;
     if (!w || w.__hooked) return;
@@ -70,8 +89,7 @@
   hook();
   if (h) frame.src = '../index.html' + h;
 
-  /* ?bench=1 — 전 게임을 390px 화면에서 차례로 열어 오류·가로 넘침을 한 번에 기록한다 */
-  const benchIds = ['blackwhite','blackwhite2','secretnumber','indianholdem','gradation','indianpoker','twosidepoker','gyeolhap','samepicture','mathpuzzle','twelve','betrps','monorail','quattro','minority','yut','society','memento','wallgo','minusauction'];
+  const playable = GAMES.filter((g) => g.playable);
   async function waitFor(fn, ms = 4000) {
     const until = Date.now() + ms;
     while (Date.now() < until) {
@@ -80,29 +98,61 @@
     }
     return false;
   }
+  const flat = (s) => String(s || '').replace(/\s+/g, '');
+
   async function bench() {
     const report = [];
     window.__maReport = report;
     const w = frame.contentWindow;
     const d = frame.contentDocument;
-    await waitFor(() => d.querySelector('.hero, .game-shell'), 6000); // 앱 부트 대기
-    for (const id of benchIds) {
+    await waitFor(() => d.querySelector('.hero, .game-shell'), 8000); // 앱 부트 대기
+    for (const g of playable) {
       window.__maErrs.length = 0;
-      w.location.hash = `#/game/${id}?mode=ai`;
-      await waitFor(() => (w.location.hash || '').includes(`/game/${id}`), 2500);
-      await waitFor(() => { const sc = d.querySelector('#screen'); return sc && sc.querySelector('.game-shell, .empty-state'); }, 4000);
-      await new Promise((r) => setTimeout(r, 500));
-      const startBtn = [...d.querySelectorAll('button')].find((b) => /대전 시작|대결 시작|바로 시작|시작하기/.test(b.textContent) && b.getClientRects().length);
+      w.location.hash = `#/game/${g.id}?mode=ai`;
+      /* 해시는 즉시 바뀌고 화면은 rAF 뒤에 그려진다.
+         → 이 게임의 제목이 실제로 뜰 때까지 기다린다(예전엔 앞 게임 화면을 쟀다). */
+      const arrived = await waitFor(() => {
+        const h1 = d.querySelector('#screen h1');
+        return !!h1 && flat(h1.textContent).includes(flat(g.name));
+      }, 6000);
+      if (!arrived) {
+        report.push({ id: g.id, name: g.name, arrived: false, started: false, taps: 0, note: '화면 진입 실패', errs: window.__maErrs.slice(0, 5) });
+        continue;
+      }
+      await waitFor(() => d.querySelector('#screen [data-act="start"], #screen .setup'), 3000);
+      const startBtn = d.querySelector('#screen [data-act="start"]')
+        || [...d.querySelectorAll('#screen button')].find((b) => /^(바로시작|대전시작|대결시작|시작하기|시작)$/.test(flat(b.textContent)) && b.getClientRects().length);
       let started = false;
-      if (startBtn) { startBtn.click(); started = true; await new Promise((r) => setTimeout(r, 1800)); }
+      if (startBtn) { startBtn.click(); started = true; }
+      await new Promise((r) => setTimeout(r, 2200));
+      const afterStart = window.__maErrs.length;
+
+      /* 보드 칸을 최대 3번 눌러 첫 수 이후 렌더·핸들러까지 확인한다 */
+      let taps = 0;
+      for (let i = 0; i < 3; i += 1) {
+        const cell = d.querySelector('#screen [data-rc]:not([disabled]), #screen [data-cell]:not([disabled]), #screen [data-idx]:not([disabled]), #screen .cell:not([disabled])');
+        if (!cell) break;
+        cell.click();
+        taps += 1;
+        await new Promise((r) => setTimeout(r, 600));
+      }
       const m = window.__maMeasure();
-      report.push({ id, started, screen: (d.querySelector('#screen') || {}).innerText ? d.querySelector('#screen').innerText.slice(0, 24) : '', ...m, errs: window.__maErrs.slice(0, 5) });
+      report.push({
+        id: g.id,
+        name: g.name,
+        arrived,
+        started,
+        taps,
+        startErrs: afterStart,
+        screen: flat((d.querySelector('#screen') || {}).innerText || '').slice(0, 30),
+        ...m,
+      });
     }
     window.__maDone = true;
-    frame.contentWindow.location.hash = '#/lobby';
+    try { frame.contentWindow.location.hash = '#/lobby'; } catch { /* noop */ }
     return report;
   }
-  if (new URLSearchParams(location.search).has('bench')) bench();
+  if (q.has('bench')) bench();
 </script>
 </body>
 </html>
