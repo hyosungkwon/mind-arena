@@ -1444,7 +1444,7 @@ export function mountFormula(root, params, ctx) {
     const act = actBtn.dataset.act;
     if (act === 'back') {
       sfx.tap();
-      if (online) backToRoom(room, ctx);
+      if (online) backToRoom(ctx, room);
       else ctx.go('#/lobby');
       return;
     }
@@ -1476,7 +1476,7 @@ export function mountFormula(root, params, ctx) {
     }
     if (act === 'room') {
       sfx.tap();
-      backToRoom(room, ctx);
+      backToRoom(ctx, room);
       return;
     }
     if (act === 'sample') {

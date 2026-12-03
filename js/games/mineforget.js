@@ -940,13 +940,13 @@ export function mountMineForget(root, params, ctx) {
     const actBtn = e.target.closest('[data-act]');
     if (!actBtn) return;
     const act = actBtn.dataset.act;
-    if (act === 'back') { sfx.tap(); if (online) backToRoom(room, ctx); else ctx.go('#/lobby'); return; }
+    if (act === 'back') { sfx.tap(); if (online) backToRoom(ctx, room); else ctx.go('#/lobby'); return; }
     if (act === 'rules') { sfx.tap(); openRules('mineforget'); return; }
     if (act === 'options') { sfx.tap(); openOptions(); return; }
     if (act === 'start' || act === 'rematch') { sfx.tap(); newMatch(); return; }
     if (act === 'setup') { sfx.tap(); S.screen = 'setup'; paint(); return; }
     if (act === 'lobby') { sfx.tap(); ctx.go('#/lobby'); return; }
-    if (act === 'room') { sfx.tap(); backToRoom(room, ctx); return; }
+    if (act === 'room') { sfx.tap(); backToRoom(ctx, room); return; }
     if (act === 'auto-plant') {
       if (!canActNow(S.viewer) || S.phase !== 'plant') return;
       sfx.flip();

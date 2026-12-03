@@ -982,7 +982,7 @@ export function mountMemoryMaze(root, params, ctx) {
     const act = actBtn.dataset.act;
     if (act === 'back') {
       sfx.tap();
-      if (online) backToRoom(room, ctx);
+      if (online) backToRoom(ctx, room);
       else ctx.go('#/lobby');
       return;
     }
@@ -991,7 +991,7 @@ export function mountMemoryMaze(root, params, ctx) {
     if (act === 'start' || act === 'rematch') { sfx.tap(); newMatch(); return; }
     if (act === 'setup') { sfx.tap(); S.screen = 'setup'; paint(); return; }
     if (act === 'lobby') { sfx.tap(); ctx.go('#/lobby'); return; }
-    if (act === 'room') { sfx.tap(); backToRoom(room, ctx); return; }
+    if (act === 'room') { sfx.tap(); backToRoom(ctx, room); return; }
     if (act === 'double') { activateDouble(S.turn); }
   }
   root.addEventListener('click', onClick);
