@@ -89,7 +89,8 @@
   hook();
   if (h) frame.src = '../index.html' + h;
 
-  const playable = GAMES.filter((g) => g.playable);
+  const only = (q.get('only') || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const playable = GAMES.filter((g) => g.playable && (!only.length || only.includes(g.id)));
   async function waitFor(fn, ms = 4000) {
     const until = Date.now() + ms;
     while (Date.now() < until) {
@@ -115,9 +116,11 @@
       try { win().location.hash = `#/game/${g.id}?mode=ai`; } catch { /* noop */ }
       const arrived = await waitFor(() => {
         const dd = doc();
-        if (!dd) return false;
-        const h1 = dd.querySelector('#screen h1');
-        return !!h1 && flat(h1.textContent).includes(flat(g.name));
+        const scr = dd && dd.querySelector('#screen');
+        if (!scr) return false;
+        /* 일부 게임(다인·메멘토)은 설정 화면에 h1 이 없어 화면 텍스트로 판정한다 */
+        const title = dd.querySelector('#screen h1');
+        return flat(scr.innerText).includes(flat(g.name)) && (!!title || !!scr.querySelector('.game-shell, .setup, .ms-card'));
       }, 4000);
       if (!arrived) {
         report.push({ id: g.id, name: g.name, arrived: false, started: false, taps: 0, note: '화면 진입 실패', errs: window.__maErrs.slice(0, 5) });
