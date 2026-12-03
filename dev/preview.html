@@ -103,25 +103,30 @@
   async function bench() {
     const report = [];
     window.__maReport = report;
-    const w = frame.contentWindow;
-    const d = frame.contentDocument;
-    await waitFor(() => d.querySelector('.hero, .game-shell'), 8000); // 앱 부트 대기
+    /* 주의: iframe이 문서를 갈아끼우면 contentDocument/WindowProxy가 바뀌므로
+       매번 새로 읽는다(예전엔 처음 잡은 문서를 계속 재서 앞 화면을 쟀다). */
+    const doc = () => frame.contentDocument;
+    const win = () => frame.contentWindow;
+    /* 배포 직후에도 새 코드를 재도록 iframe 을 쿼리와 함께 다시 연다(서비스워커·HTTP 캐시 회피) */
+    frame.src = `../index.html?v=${Date.now()}#/lobby`;
+    await waitFor(() => doc() && doc().querySelector('.hero, .game-shell'), 10000); // 앱 부트 대기
     for (const g of playable) {
       window.__maErrs.length = 0;
-      w.location.hash = `#/game/${g.id}?mode=ai`;
-      /* 해시는 즉시 바뀌고 화면은 rAF 뒤에 그려진다.
-         → 이 게임의 제목이 실제로 뜰 때까지 기다린다(예전엔 앞 게임 화면을 쟀다). */
+      try { win().location.hash = `#/game/${g.id}?mode=ai`; } catch { /* noop */ }
       const arrived = await waitFor(() => {
-        const h1 = d.querySelector('#screen h1');
+        const dd = doc();
+        if (!dd) return false;
+        const h1 = dd.querySelector('#screen h1');
         return !!h1 && flat(h1.textContent).includes(flat(g.name));
-      }, 6000);
+      }, 4000);
       if (!arrived) {
         report.push({ id: g.id, name: g.name, arrived: false, started: false, taps: 0, note: '화면 진입 실패', errs: window.__maErrs.slice(0, 5) });
         continue;
       }
-      await waitFor(() => d.querySelector('#screen [data-act="start"], #screen .setup'), 3000);
-      const startBtn = d.querySelector('#screen [data-act="start"]')
-        || [...d.querySelectorAll('#screen button')].find((b) => /^(바로시작|대전시작|대결시작|시작하기|시작)$/.test(flat(b.textContent)) && b.getClientRects().length);
+      await waitFor(() => { const dd = doc(); return !!dd && !!dd.querySelector('#screen [data-act="start"], #screen .setup'); }, 1500);
+      const dd0 = doc();
+      const startBtn = dd0.querySelector('#screen [data-act="start"]')
+        || [...dd0.querySelectorAll('#screen button')].find((b) => /^(바로시작|대전시작|대결시작|시작하기|시작)$/.test(flat(b.textContent)) && b.getClientRects().length);
       let started = false;
       if (startBtn) { startBtn.click(); started = true; }
       await new Promise((r) => setTimeout(r, 2200));
@@ -130,13 +135,15 @@
       /* 보드 칸을 최대 3번 눌러 첫 수 이후 렌더·핸들러까지 확인한다 */
       let taps = 0;
       for (let i = 0; i < 3; i += 1) {
-        const cell = d.querySelector('#screen [data-rc]:not([disabled]), #screen [data-cell]:not([disabled]), #screen [data-idx]:not([disabled]), #screen .cell:not([disabled])');
+        const dd = doc();
+        const cell = dd && dd.querySelector('#screen [data-rc]:not([disabled]), #screen [data-cell]:not([disabled]), #screen [data-idx]:not([disabled]), #screen .cell:not([disabled])');
         if (!cell) break;
         cell.click();
         taps += 1;
         await new Promise((r) => setTimeout(r, 600));
       }
       const m = window.__maMeasure();
+      const ddEnd = doc();
       report.push({
         id: g.id,
         name: g.name,
@@ -144,12 +151,12 @@
         started,
         taps,
         startErrs: afterStart,
-        screen: flat((d.querySelector('#screen') || {}).innerText || '').slice(0, 30),
+        screen: flat((ddEnd.querySelector('#screen') || {}).innerText || '').slice(0, 30),
         ...m,
       });
     }
     window.__maDone = true;
-    try { frame.contentWindow.location.hash = '#/lobby'; } catch { /* noop */ }
+    try { win().location.hash = '#/lobby'; } catch { /* noop */ }
     return report;
   }
   if (q.has('bench')) bench();
