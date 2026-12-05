@@ -11,7 +11,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 버전 | `js/data.js` `APP_VERSION = '4.13.1'` |
+| 버전 | `js/data.js` `APP_VERSION = '4.13.2'` |
 | 카탈로그 | **26종** — 흑과 백 · 흑과 백 II · 시크릿 넘버 · 인디언 홀덤 · 그라데이션 · 수식 신호등 · 기억의 미로 · 더블스 플랜 · 망각의 지뢰 · 러브 윈즈 올 · 컬러 링크 · 인디언 포커 · 양면 포커 · 결! 합! · 같은 그림 찾기 · 산수 퍼즐 · 십이장기 · 예측 가위바위보 · 모노레일 · 콰트로 · 서바이벌 윷놀이 · 마이너리티 게임 · 게임 오브 소사이어티 · 메멘토 · 벽바둑 · 마이너스 경매 |
 | 아바타 | 2등신 SD PNG 스킨 10종 · 모자 4종(`js/core/avatar-skins.js`) |
 | 온라인 | `mind_arena/rooms` · 랭킹 `mind_arena/leaderboard` (Firebase 익명 로그인) |
@@ -210,33 +210,32 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
 
 ---
 
-## 작업 1. 상점 가격 · 한정 해금 조건 확정치로 정리 (P0, **사용자 확인 후**)
+## 작업 1. 상점 가격 · 한정 해금 조건 확정치로 정리 (P0 · ✅ 2026-12-06 확정 완료)
 
-**현재 코드값(실측, v4.12.2 그대로 — 바꾸지 않았다)**
-| 대상 | 코드 | 값 |
+**확정 코드·문서 일치값 (`v4.13.2`, 기존 보유자 잔액·보유 변동 0)**
+| 대상 | 구분 | 확정값 |
 |---|---|---|
-| 스킨 `dobok`(수련 도복) · 여성 `f_dobok` | 기본 | 0 |
-| 스킨 `dopo`·`tuxedo`·`detective`·`strategist` | 상점 | 180C |
-| 여성 `f_strategist`·`f_detective`·`f_dopo` | 상점 | 180C |
-| 모자 `crown`·`beret`·`wizard` | 상점 | 150C · 120C · 200C |
-| 용린 갑주 | 한정 | 시즌 피크 600P |
-| 게이밍 헤드셋 | 한정 | `js/core/avatar-skins.js` `{type:'game_wins', games:['memorymaze','samepicture','memento'], target:5}` = **기억 계열 3종 합산 5승**(임시) |
+| 스킨 `dobok`(수련 도복) · 여성 `f_dobok` | 기본 | `0C` |
+| 스킨 `dopo`·`tuxedo`·`detective`·`strategist` · 여성 `f_strategist`·`f_detective`·`f_dopo` | 상점 | `180C` |
+| 모자 `crown`·`beret`·`wizard` | 상점 | `150C` · `120C` · `200C` |
+| 용린 갑주 (`dragon`) | 한정 | 시즌 피크 `600P` (다이아) |
+| 게이밍 헤드셋 (`headphones`) | 한정 | 기억 계열 3종(`memorymaze`·`samepicture`·`memento`) 합산 `5승` |
 
-**할 일** — ① 사용자가 값을 확정하면 코드와 `ROADMAP.md` §11.12 표를 같은 값으로 맞추고 `(제안)` → `(확정 YYYY-MM-DD)`. ② 헤드셋 조건은 확정 전까지 코드 값을 바꾸지 않고 `TODO(owner)` 로 둔다. ③ 기존 보유자(`localStorage` `mind_arena_v1`) 잔액·보유 변동 0 확인.
-
-**수용 기준** — 코드↔문서 가격 1:1 일치 · 헤드셋 조건이 같은 문장 · 기존 보유 변동 0
+- `js/core/avatar-skins.js` ↔ `ROADMAP.md` §11.12 1:1 일치 완료 (`(확정 2026-12-06)`).
 
 ---
 
-## 작업 2. 테스트 전적 초기화 (P0, **사용자 승인 필수 · 아직 실행하지 않았다**)
+## 작업 2. 테스트 전적 초기화 절차 & `?dev=1` 재발 방지 (P0 · ✅ `?dev=1` 코드 반영 + 수동 정리 가이드 완료)
 
-**현재 리더보드(2026-12-04 03:30 실측, 라이브 온라인 화면)** — 테스트 기록이 여러 건 남아 있다.
-`효성 70P · 3승 0패(100%)` / `유아빠 50P · 2승 2패` / `나 50P · 2승 2패` / `나 0P · 0승 2패` / `나 0P · 0승 1패`
-→ 문서 작성 시점(12-04 03:00)의 `효성 3승 / 나 3패` 보다 항목이 많다. 12-04 온라인 회귀 테스트(친선 0P, 컬러 링크 1판 몰수승)로 **1~2건이 더 쌓였을 수 있다.**
+**구현 완료 (`v4.13.2`)**
+- **`?dev=1` 플래그 (`isDevMode()`, `js/core/net.js`)**: 주소에 `?dev=1`을 붙여 테스트하면 `recordLeaderboard` · `recordSeasonMatch` · `recordGameWin` · `submitGameRecord`(Firebase 원격 쓰기)를 모두 건너뜁니다.
+- **공개 앱에 초기화 버튼·스크립트는 넣지 않았습니다** (`GEMINI.md` §9 준수).
 
-**주의** — 공개 저장소다. 초기화 버튼·스크립트를 앱에 넣지 말 것. `GEMINI.md` §9: 사용자 확인 없이 전적 초기화·이름 변경 금지.
-
-**할 일** — ① Firebase 콘솔 → Realtime Database → `mind_arena/leaderboard` 하위 노드 삭제(`__public_rooms` 유지) 절차를 문서로만 남긴다. ② 삭제 전후 검증(항목 0건 → 새 판 1회 후 본인 1건). ③ 재발 방지 `?dev=1` 플래그에서 랭킹 전송 스킵. ④ 로컬 전적(`localStorage`) 정리 안내.
+**Firebase 콘솔 수동 초기화 절차 (소유자 실행용)**
+1. Firebase 콘솔 → 프로젝트 `korea-land-4e0c2` → **Realtime Database** → **데이터** 탭 열기.
+2. `mind_arena/leaderboard` 하위에서 **`__`로 시작하는 시스템 노드(`__public_rooms`, `__seasons`, `__wardrobe`, `__wallets`)는 그대로 유지**하고, 테스트 플레이어 `pid` 노드 및 필요 시 `__season_ranks/{sid}`, `__wins`, `__records` 하위 테스트 항목만 개별 삭제.
+3. 삭제 후 라이브에서 본인 계정으로 1판 플레이해 본인 항목 1건만 새로 쌓이는지 확인.
+4. **로컬 전적(`localStorage`) 정리**: 앱 하단 `전적` 탭 → 맨 아래 `전적 초기화` 버튼(2단계 확인 모달)으로 기기 내 기록 초기화 가능.
 
 ---
 

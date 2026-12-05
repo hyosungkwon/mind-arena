@@ -1049,7 +1049,7 @@ export const PARTS_BY_SLOT = /* slot → PARTS[] */;
 | 규격 | **512×512 정사각 · 투명 PNG** · 캐릭터 높이 340px(머리 y=155 · 발바닥 y=494 · 중심 x=256) · 그림자 없음 |
 | 크기 | 장당 14~58KB(10장 합계 384KB) · 5bit 양자화 PNG, 용린 갑주만 팔레트 PNG |
 | 합성 | `<img class="av-skin">` + `<img class="av-hat">` 두 장. 같은 좌표계라 모자 위치 보정이 없다 |
-| 가격(제안) | 스킨 기본 0 / 도포·턱시도·탐정·전략가 180C / 용린 갑주 한정(시즌 피크) · 모자 왕관 150C·베레모 120C·마법사 200C·헤드셋 한정 |
+| 가격(확정 2026-12-06) | 스킨 기본(`dobok`·`f_dobok`) `0C` / 상점 스킨 7종(`dopo`·`tuxedo`·`detective`·`strategist`·`f_strategist`·`f_detective`·`f_dopo`) `180C` / `용린 갑주` 한정(시즌 피크 `600P`) · 모자 왕관 `150C` · 베레모 `120C` · 마법사 `200C` · `게이밍 헤드셋` 한정(기억 계열 3종 `memorymaze`·`samepicture`·`memento` 합산 `5승`) |
 | 모션 | CSS만 — 숨쉬기(scaleY 1.00↔1.02) · 바운스(translateY ±4px) · 기울기(rotate ±2deg), `transform-origin: 50% 100%` |
 
 - 이 방식이 **§11.6(512×768 파츠) 그림 규격을 대체**한다. `assets/avatar2/` 33종은 당장 지우지 않고 기존 화면 호환용으로 남긴다.

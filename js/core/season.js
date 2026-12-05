@@ -8,7 +8,7 @@
    · 시즌 종료 시 시즌 포인트만 초기화(새 seasonId에서 0P 시작), 지갑(wallet)은 이월.
    ========================================================================== */
 
-import { ensureFirebase, playerId, nickname, serverNow } from './net.js';
+import { ensureFirebase, playerId, nickname, serverNow, isDevMode } from './net.js';
 
 export const SEASON_DAYS = 28; // 확정값: 4주 (ROADMAP.md §3.4)
 const SEASON_MS = SEASON_DAYS * 24 * 3600 * 1000;
@@ -175,7 +175,7 @@ export async function loadMySeason(pid = playerId(), seasonMeta = null) {
 
 /** 경기 종료 시 시즌 포인트·피크·전적 반영 (호스트가 양쪽 pid에 호출) */
 export async function recordSeasonMatch({ seasonId, pid, name, win, loss, draw, stake = 0, capped = false }) {
-  if (!pid) return null;
+  if (!pid || isDevMode()) return null;
   const sid = seasonId || (await loadCurrentSeason()).id || 'S1';
   const rawStake = Math.max(0, Math.round(Number(stake) || 0));
 

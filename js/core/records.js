@@ -6,7 +6,7 @@
    · 클라이언트 정렬 유지(보안 규칙 .indexOn 변경 불필요)
    ========================================================================== */
 
-import { ensureFirebase, playerId, nickname, serverNow } from './net.js';
+import { ensureFirebase, playerId, nickname, serverNow, isDevMode } from './net.js';
 import { myAvatar, normalizeAvatar } from './avatar.js';
 import { loadState } from './store.js';
 
@@ -137,6 +137,9 @@ export async function submitGameRecord({ gameId, bucket, value, sub = '', tieVal
   }
 
   let isNewBest = improvedLocal;
+  if (isDevMode()) {
+    return { isNewBest, best: isNewBest ? entry : (curLocal || entry) };
+  }
   try {
     const pid = playerId();
     const { db, dbApi } = await ensureFirebase();
@@ -189,7 +192,7 @@ export async function fetchGameRecords(gameId, bucket, limit = 20) {
 
 /** 14종 게임별 온라인 대전 승수/승률 기록 (netplay.js에서 호출) */
 export async function recordGameWin({ gameId, pid, name, avatar = null, win, loss, draw, score = 0 }) {
-  if (!gameId || !pid) return;
+  if (!gameId || !pid || isDevMode()) return;
   try {
     const { db, dbApi } = await ensureFirebase();
     await dbApi.runTransaction(dbApi.ref(db, `mind_arena/leaderboard/__wins/${gameId}/${pid}`), (cur) => {

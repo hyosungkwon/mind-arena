@@ -859,9 +859,19 @@ export function watchRoomChat(fn) {
   };
 }
 
+/* ---------- 개발/QA 모드 (?dev=1 시 Firebase 랭킹·기록 전송 스킵) ---------- */
+export function isDevMode() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    return q.get('dev') === '1' || q.get('dev') === 'true';
+  } catch {
+    return false;
+  }
+}
+
 /* ---------- 온라인 랭킹 ---------- */
 export async function recordLeaderboard({ pid, name, win, loss, draw, points = null, delta = 0 }) {
-  if (!pid) return;
+  if (!pid || isDevMode()) return;
   try {
     const { db, dbApi } = await firebase();
     await dbApi.runTransaction(dbApi.ref(db, `mind_arena/leaderboard/${pid}`), (cur) => {
