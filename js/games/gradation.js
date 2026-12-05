@@ -12,10 +12,10 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const BOX_COLORS = ['black', 'gray', 'light', 'white', 'light', 'gray', 'black'];
@@ -69,6 +69,7 @@ export function mountGradation(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('gradation');
 
   const S = {
@@ -131,6 +132,7 @@ export function mountGradation(root, params, ctx) {
 
   function canPickNow(viewer) {
     if (S.busy || S.thinking || S.screen !== 'play') return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     if (S.phase === 'lead') return viewer === S.leader;
     if (S.phase === 'follow') return viewer === other(S.leader);
     return false;
@@ -301,7 +303,7 @@ export function mountGradation(root, params, ctx) {
   function canPlaceNow() {
     if (dead || S.screen !== 'play' || S.phase !== 'place') return false;
     if (S.busy) return false;
-    if (online && !isHost) return S.seat === S.viewer;
+    if (online && !isHost) return S.seat === S.viewer && !actSync.isLocked();
     return true;
   }
 
@@ -311,10 +313,11 @@ export function mountGradation(root, params, ctx) {
     if (arr.length !== 7) { toast('큐브 7개를 모두 넣어 주세요', 1800); return; }
     if (sumOf(arr) > SUM_CAP) { toast(`합이 ${SUM_CAP}을 넘습니다`, 1800); return; }
     if (online && !isHost) {
-      sendAction({ t: 'place', arr });
+      const seq = actSync.nextSeq();
       S.placement.B = arr;
       S.phase = 'wait';
-      paint();
+      sendAction({ t: 'place', arr, seq });
+      paint(false);
       return;
     }
     const p = S.mode === 'local' ? S.viewer : 'A';
@@ -391,13 +394,23 @@ export function mountGradation(root, params, ctx) {
   }
 
   function playBox(p, idx) {
-    if (dead) return;
-    if (!canPickNow(p)) return;
-    if (S.taken[p].includes(idx)) return;
+    if (dead) return false;
+    if (!canPickNow(p)) return false;
+    if (S.taken[p].includes(idx)) return false;
     if (online && !isHost) {
-      if (p !== seat) return;
-      sendAction({ t: 'box', idx });
-      return;
+      if (p !== seat || actSync.isLocked()) return false;
+      const seq = actSync.nextSeq();
+      S.taken[p] = [...S.taken[p], idx];
+      if (p === S.leader) {
+        S.leadBox = idx;
+        S.phase = 'follow';
+      } else {
+        S.followBox = idx;
+      }
+      sfx.place();
+      sendAction({ t: 'box', idx, seq });
+      paint(false);
+      return true;
     }
     S.taken[p] = [...S.taken[p], idx];
     if (p === S.leader) {
@@ -408,10 +421,11 @@ export function mountGradation(root, params, ctx) {
       paint();
       if (S.mode === 'ai' && other(p) === 'B') aiFollow();
       else if (S.mode === 'local') localFollowStart();
-      return;
+      return true;
     }
     S.followBox = idx;
     resolveRound();
+    return true;
   }
 
   async function localFollowStart() {
@@ -647,6 +661,9 @@ export function mountGradation(root, params, ctx) {
      온라인 동기화
      ====================================================================== */
   function guestSnapshot() {
+    const guestPhase = (S.phase === 'place' || S.phase === 'wait')
+      ? (S.placement.B ? 'wait' : 'place')
+      : S.phase;
     return {
       gameId: 'gradation',
       screen: S.screen,
@@ -655,7 +672,7 @@ export function mountGradation(root, params, ctx) {
       round: S.round,
       scores: { ...S.scores },
       leader: S.leader,
-      phase: S.phase === 'wait' ? 'place' : (S.phase === 'place' && S.placement.B ? 'wait' : S.phase),
+      phase: guestPhase,
       myPlacement: S.placement.B,
       myTaken: S.taken.B.slice(),
       oppTaken: S.taken.A.slice(),
@@ -665,17 +682,20 @@ export function mountGradation(root, params, ctx) {
       lastResult: S.lastResult,
       history: S.history.slice(),
       names: { ...S.names },
-      thinking: false,
-      busy: false,
+      thinking: !!S.thinking,
+      busy: !!S.busy,
       matchNo: S.matchNo,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'gradation') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const picks = S.picks;
     Object.assign(S, snap);
@@ -692,7 +712,8 @@ export function mountGradation(root, params, ctx) {
     S.mode = 'online';
     S.online = true;
     S.seat = 'B';
-    if (snap.phase === 'place' && !snap.myPlacement) S.phase = 'place';
+    if (snap.phase === 'wait' && snap.myPlacement) S.phase = 'wait';
+    else if (snap.phase === 'place' && !snap.myPlacement) S.phase = 'place';
     if (snap.screen === 'result' && !wasResult) {
       recordOnlineMatchOnce(S, {
         gameId: 'gradation',
@@ -706,13 +727,17 @@ export function mountGradation(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 선택할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
   /* ======================================================================
      렌더
      ====================================================================== */
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
@@ -723,7 +748,7 @@ export function mountGradation(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -1151,14 +1176,24 @@ export function mountGradation(root, params, ctx) {
       if (a === 'ready') { sfx.tap(); submitPlacement(); return; }
       if (a === 'next-round') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'next' }); return; }
+        if (online && !isHost) {
+          if (actSync.isLocked()) return;
+          sendAction({ t: 'next', seq: actSync.nextSeq() });
+          paint(false);
+          return;
+        }
         if (S.phase === 'match-end') endMatch();
         else nextRound();
         return;
       }
       if (a === 'rematch') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+        if (online && !isHost) {
+          if (actSync.isLocked()) return;
+          sendAction({ t: 'rematch', seq: actSync.nextSeq() });
+          paint(false);
+          return;
+        }
         newMatch();
         return;
       }
@@ -1198,17 +1233,33 @@ export function mountGradation(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
+        let ok = true;
         if (a.t === 'place') {
           const arr = Array.isArray(a.arr) ? a.arr.map(Number) : [];
-          if (!validPlacement(arr)) return;
-          S.placement.B = [...arr].sort((x, y) => x - y);
-          if (S.placement.A) startRounds();
-          else paint();
-        } else if (a.t === 'box') playBox('B', Number(a.idx));
-        else if (a.t === 'next' && (S.phase === 'round-end' || S.phase === 'match-end')) {
+          if (!validPlacement(arr) || S.placement.B) {
+            ok = false;
+          } else {
+            S.placement.B = [...arr].sort((x, y) => x - y);
+            if (S.placement.A) startRounds();
+            else paint();
+          }
+        } else if (a.t === 'box') {
+          ok = playBox('B', Number(a.idx));
+        } else if (a.t === 'next' && (S.phase === 'round-end' || S.phase === 'match-end')) {
           if (S.phase === 'match-end') endMatch();
           else nextRound();
-        } else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        } else if (a.t === 'rematch' && S.screen === 'result') {
+          actSync.clearRejectHost();
+          newMatch();
+        } else {
+          return;
+        }
+        if (!ok) {
+          actSync.rejectHost(a, '지금은 실행할 수 없습니다 — 화면이 갱신되었습니다');
+          publishState(guestSnapshot());
+        }
+        flushPublish();
       }));
       newMatch();
     } else {

@@ -11,10 +11,10 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { SEAT_ORDER, settingsOf, publishState, sendAction } from '../core/net.js';
+import { SEAT_ORDER, settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const SEAT_COUNTS = [2, 3, 4];
@@ -169,6 +169,7 @@ export function mountYut(root, params, ctx) {
   const isOnline = modeParam === 'online' && !!room;
   const isHost = !isOnline || room.seat === 'A';
   const mySeat = isOnline ? room.seat : 'A';
+  const actSync = createActSync({ seat: mySeat, isHost });
   const mode = isOnline ? 'online' : (modeParam === 'local' ? 'local' : 'ai');
 
   const saved = loadState();
@@ -313,11 +314,15 @@ export function mountYut(root, params, ctx) {
       winner: S.winner,
       log: S.log.slice(-6),
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
-  function pushSnap() {
-    if (isOnline && isHost) publishState(makeSnapshot());
+  function pushSnap(immediate = false) {
+    if (isOnline && isHost) {
+      publishState(makeSnapshot());
+      if (immediate) flushPublish();
+    }
   }
 
   function addLog(text) {
@@ -705,7 +710,8 @@ export function mountYut(root, params, ctx) {
   function renderPlay() {
     const cur = currentP();
     const isEnd = S.phase === 'end';
-    const myTurn = !isEnd && (S.mode === 'local' ? true : cur.seat === mySeat) && !cur.isBot;
+    const locked = isOnline && !isHost && actSync.isLocked();
+    const myTurn = !isEnd && (S.mode === 'local' ? true : cur.seat === mySeat) && !cur.isBot && !locked;
     const canThrow = myTurn && S.throwsLeft > 0;
     const canMove = myTurn && S.throwsLeft === 0 && S.pendingSteps.length > 0;
     const activeStep = S.pendingSteps[S.selectedStepIdx] || S.pendingSteps[0] || null;
@@ -832,9 +838,11 @@ export function mountYut(root, params, ctx) {
       const pIdx = Number(pickEl.dataset.pickPiece);
       const cur = currentP();
       if (isOnline && !isHost) {
-        if (cur.seat !== mySeat) return;
+        if (cur.seat !== mySeat || actSync.isLocked()) return;
+        const seq = actSync.nextSeq();
         sfx.tap();
-        sendAction({ t: 'move', d: { pieceIdx: pIdx, stepIdx: S.selectedStepIdx } });
+        sendAction({ t: 'move', d: { pieceIdx: pIdx, stepIdx: S.selectedStepIdx }, seq });
+        paint();
         return;
       }
       if (cur.isBot) return;
@@ -861,9 +869,13 @@ export function mountYut(root, params, ctx) {
     if (act === 'throw') {
       const cur = currentP();
       if (isOnline && !isHost) {
-        if (cur.seat !== mySeat) return;
+        if (cur.seat !== mySeat || S.throwsLeft <= 0 || actSync.isLocked()) return;
+        // 낙관적 잠금으로 연타 시 윷 던지기 2회 소모 방지
+        S.throwsLeft = Math.max(0, S.throwsLeft - 1);
+        const seq = actSync.nextSeq();
         sfx.tap();
-        sendAction({ t: 'throw' });
+        sendAction({ t: 'throw', seq });
+        paint();
         return;
       }
       if (cur.isBot) return;
@@ -890,15 +902,18 @@ export function mountYut(root, params, ctx) {
     if (isHost) {
       unsubs.push(room.onAction((act) => {
         if (dead || !act) return;
-        if (act.t === 'sync') { pushSnap(); return; }
-        if (act.t === 'throw' && act.seat) doThrow(act.seat);
-        if (act.t === 'move' && act.d && act.seat) doMove(act.seat, Number(act.d.pieceIdx), Number(act.d.stepIdx) || 0);
+        actSync.ackHost(act);
+        if (act.t === 'sync') { pushSnap(true); return; }
+        if (act.t === 'throw' && act.seat) { doThrow(act.seat); pushSnap(true); }
+        else if (act.t === 'move' && act.d && act.seat) { doMove(act.seat, Number(act.d.pieceIdx), Number(act.d.stepIdx) || 0); pushSnap(true); }
       }));
       startMatch();
     } else {
       renderConnecting(root, '서바이벌 윷놀이 연결 중', '호스트의 윷판을 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'yut') return;
+        const { apply, rejected } = actSync.onSnapshot(snap);
+        if (!apply) return;
         const wasEnd = S.phase === 'end';
         S.remoteSnap = snap;
         S.phase = snap.phase || 'play';
@@ -915,6 +930,10 @@ export function mountYut(root, params, ctx) {
         S.log = Array.isArray(snap.log) ? snap.log : [];
         S.timerSec = snap.timerSec || 0;
         if (wasEnd && S.phase === 'play') resetOnlineRecord(S);
+        if (rejected) {
+          sfx.error();
+          toast(rejected.reason || '지금은 실행할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+        }
         paint();
         if (S.phase === 'end' && !wasEnd && S.winner) {
           if (S.winner === mySeat) sfx.win();

@@ -12,8 +12,8 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { rpsEmblem, cardBackOrnament } from '../core/art.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync } from '../core/netplay.js';
 
 const TOTAL_ROUNDS = 9;
 const TIMER_OPTIONS = [0, 15, 30, 60];
@@ -75,6 +75,7 @@ export function mountBetRps(root, params, ctx) {
   const mode = modeParam === 'local' ? 'local' : online ? 'online' : 'ai';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('betrps');
 
   const S = {
@@ -144,6 +145,7 @@ export function mountBetRps(root, params, ctx) {
 
   function canActNow(viewer) {
     if (dead || S.screen !== 'play' || S.busy || S.thinking) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     return viewer === activeActor();
   }
 
@@ -378,9 +380,13 @@ export function mountBetRps(root, params, ctx) {
     if (dead || S.phase !== 'challenge' || S.challenger !== actor || S.busy) return;
     if (!HAND_MAP[hand]) return;
     if (online && !isHost) {
-      if (actor !== seat) return;
+      if (actor !== seat || actSync.isLocked()) return;
+      S.challengerPick = hand;
+      S.phase = 'bet';
+      const seq = actSync.nextSeq();
       sfx.place();
-      sendAction({ t: 'challenge', d: { hand } });
+      sendAction({ t: 'challenge', d: { hand }, seq });
+      paint(false);
       return;
     }
     timer.stop();
@@ -416,9 +422,12 @@ export function mountBetRps(root, params, ctx) {
     const amt = Math.min(Math.max(1, Math.round(Number(amtRaw) || 1)), maxBet);
 
     if (online && !isHost) {
-      if (actor !== seat) return;
+      if (actor !== seat || actSync.isLocked()) return;
+      S.lastBet = { pred, amt };
+      const seq = actSync.nextSeq();
       sfx.chip();
-      sendAction({ t: 'bet', d: { pred, amt } });
+      sendAction({ t: 'bet', d: { pred, amt }, seq });
+      paint(false);
       return;
     }
 
@@ -528,16 +537,19 @@ export function mountBetRps(root, params, ctx) {
       lastBet: S.lastBet,
       roundResult: S.roundResult,
       feed: S.feed.slice(),
-      busy: false,
-      thinking: false,
+      busy: !!S.busy,
+      thinking: !!S.thinking,
       finalWinner: S.finalWinner,
       names: { ...S.names },
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'betrps') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const local = { betPred: S.betPred, betAmt: S.betAmt };
     Object.assign(S, snap, local);
@@ -566,13 +578,17 @@ export function mountBetRps(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 실행할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
   /* ======================================================================
      렌더
      ====================================================================== */
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
@@ -583,7 +599,7 @@ export function mountBetRps(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -975,13 +991,13 @@ export function mountBetRps(root, params, ctx) {
     }
     if (a === 'next-round') {
       sfx.tap();
-      if (online && !isHost) { sendAction({ t: 'next' }); return; }
+      if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'next', seq: actSync.nextSeq() }); paint(false); return; }
       nextRound();
       return;
     }
     if (a === 'rematch') {
       sfx.tap();
-      if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+      if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'rematch', seq: actSync.nextSeq() }); paint(false); return; }
       newGame();
       return;
     }
@@ -1010,10 +1026,14 @@ export function mountBetRps(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'challenge') submitChallenge('B', a.d && a.d.hand);
         else if (a.t === 'bet') submitBet('B', a.d && a.d.pred, a.d && a.d.amt);
         else if (a.t === 'next' && S.phase === 'round-end') nextRound();
-        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newGame();
     } else {

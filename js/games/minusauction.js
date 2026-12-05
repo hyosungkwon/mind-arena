@@ -12,10 +12,10 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { SEAT_ORDER, settingsOf, publishState, sendAction } from '../core/net.js';
+import { SEAT_ORDER, settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const TIMER_OPTIONS = [0, 15, 25, 45];
@@ -114,6 +114,7 @@ export function mountMinusAuction(root, params, ctx) {
   const isOnline = modeParam === 'online' && !!room;
   const isHost = !isOnline || room.seat === 'A';
   const mySeat = isOnline ? room.seat : 'A';
+  const actSync = createActSync({ seat: mySeat, isHost });
   const isLocal = modeParam === 'local';
 
   const saved = loadState();
@@ -136,6 +137,10 @@ export function mountMinusAuction(root, params, ctx) {
     turnIdx: 0,
     feed: [],
     winner: null,
+    turnSeq: 0,
+    lastEvent: null,
+    localMyChips: null,
+    appliedTurnSeq: 0,
   };
 
   let dead = false;
@@ -167,6 +172,7 @@ export function mountMinusAuction(root, params, ctx) {
   }
   function canActNow() {
     if (S.phase !== 'play') return false;
+    if (isOnline && !isHost && actSync.isLocked()) return false;
     const cur = currentP();
     if (!cur || cur.isBot) return false;
     if (isOnline) return cur.seat === mySeat;
@@ -262,7 +268,10 @@ export function mountMinusAuction(root, params, ctx) {
     S.turnIdx = 0;
     S.feed = [`경매 시작! 33장 중 ${33 - drawCount}장이 비공개 제외되었습니다.`];
     S.winner = null;
+    S.turnSeq = 0;
+    S.lastEvent = null;
     S.phase = 'play';
+    actSync.clearRejectHost();
     resetOnlineRecord(S);
     sfx.deal();
     paint();
@@ -325,6 +334,8 @@ export function mountMinusAuction(root, params, ctx) {
     if (choice === 'pass' && cur.chips > 0) {
       cur.chips -= 1;
       S.pot += 1;
+      S.turnSeq += 1;
+      S.lastEvent = { seq: S.turnSeq, seat: cur.seat, choice: 'pass', delta: -1 };
       S.feed.push(`${cur.name} · 칩 1개 패스 (팟 ${S.pot}칩)`);
       if (S.feed.length > 6) S.feed.shift();
       S.turnIdx = (S.turnIdx + 1) % S.participants.length;
@@ -336,6 +347,8 @@ export function mountMinusAuction(root, params, ctx) {
       cur.cards.sort((a, b) => a - b);
       cur.chips += takenPot;
       S.pot = 0;
+      S.turnSeq += 1;
+      S.lastEvent = { seq: S.turnSeq, seat: cur.seat, choice: 'take', delta: takenPot };
       S.feed.push(`${cur.name} · -${takenCard} 획득${takenPot > 0 ? ` (+${takenPot}칩)` : ''}`);
       if (S.feed.length > 6) S.feed.shift();
       sfx.flip();
@@ -385,6 +398,9 @@ export function mountMinusAuction(root, params, ctx) {
   /* ---------- 온라인 동기화 (남은 덱·제외 카드·상대 칩 비공개 마스킹!) ---------- */
   function makeSnapshot() {
     const revealAll = S.phase === 'end';
+    // 단일 stateB 구조: 비호스트 사람 게스트가 1명뿐이면 본인 좌석만 싣고, 다수 게스트·봇·호스트는 모두 null로 마스킹
+    const humanGuests = S.participants.filter((p) => !p.isBot && p.seat !== 'A');
+    const soleGuestSeat = humanGuests.length === 1 ? humanGuests[0].seat : null;
     return {
       gameId: 'minusauction',
       phase: S.phase,
@@ -397,13 +413,11 @@ export function mountMinusAuction(root, params, ctx) {
         name: p.name,
         isBot: p.isBot,
         cards: p.cards.slice(),
-        // 진행 중에는 모든 참가자의 칩 수를 본인이 아닌 경우 마스킹하거나, 게스트 본인만 확인하도록 chipsMap 전달
         chips: revealAll ? p.chips : null,
         hasChips: p.chips > 0,
       })),
-      // 각 좌석별 본인 칩만 조회할 수 있는 해시(또는 소규모 5인이라 진행 중 상대 칩 비공개 원칙 유지)
       chipsBySeat: S.participants.reduce((acc, p) => {
-        acc[p.seat] = revealAll ? p.chips : (p.seat === 'A' ? null : p.chips);
+        acc[p.seat] = revealAll ? p.chips : (soleGuestSeat && p.seat === soleGuestSeat ? p.chips : null);
         return acc;
       }, {}),
       hasBots: S.hasBots,
@@ -411,14 +425,20 @@ export function mountMinusAuction(root, params, ctx) {
       currentCard: S.currentCard,
       pot: S.pot,
       turnIdx: S.turnIdx,
+      turnSeq: S.turnSeq,
+      lastEvent: S.lastEvent,
       feed: S.feed.slice(),
       winner: S.winner,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || snap.gameId !== 'minusauction' || dead) return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasEnd = S.phase === 'end';
+    const isNewMatch = (snap.turnSeq === 0 && S.appliedTurnSeq > 0) || S.localMyChips == null || (wasEnd && snap.phase === 'play');
     S.phase = snap.phase;
     S.seatsCount = snap.seatsCount;
     S.deckSize = snap.deckSize;
@@ -430,11 +450,25 @@ export function mountMinusAuction(root, params, ctx) {
     S.turnIdx = snap.turnIdx;
     S.feed = snap.feed || [];
     S.winner = snap.winner;
+    const startChips = (Number(S.seatsCount) || 4) >= 5 ? 9 : 11;
+    if (isNewMatch) {
+      S.localMyChips = startChips;
+      S.appliedTurnSeq = 0;
+    }
+    if (snap.chipsBySeat && snap.chipsBySeat[mySeat] != null) {
+      S.localMyChips = snap.chipsBySeat[mySeat];
+      S.appliedTurnSeq = snap.turnSeq || S.appliedTurnSeq;
+    } else if (snap.lastEvent && snap.lastEvent.seq > S.appliedTurnSeq) {
+      if (snap.lastEvent.seat === mySeat) {
+        S.localMyChips = Math.max(0, (S.localMyChips ?? startChips) + (Number(snap.lastEvent.delta) || 0));
+      }
+      S.appliedTurnSeq = snap.lastEvent.seq;
+    }
     S.participants = (snap.participants || []).map((p) => ({
       ...p,
       chips: snap.phase === 'end'
         ? p.chips
-        : (p.seat === mySeat && snap.chipsBySeat && snap.chipsBySeat[mySeat] != null ? snap.chipsBySeat[mySeat] : null),
+        : (p.seat === mySeat ? S.localMyChips : null),
     }));
     if (S.phase === 'end' && !wasEnd) {
       recordMultiOnlineMatchOnce(S, {
@@ -449,6 +483,10 @@ export function mountMinusAuction(root, params, ctx) {
       if (S.winner === 'draw') sfx.draw();
       else if (S.winner === mySeat) sfx.win();
       else sfx.lose();
+    }
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 선택할 수 없습니다 — 화면이 갱신되었습니다', 2200);
     }
     paint();
   }
@@ -654,8 +692,21 @@ export function mountMinusAuction(root, params, ctx) {
     if (chBtn && canActNow()) {
       const choice = chBtn.dataset.choice === 'pass' ? 'pass' : 'take';
       if (isOnline && !isHost) {
-        sendAction({ t: 'choice', choice });
+        if (actSync.isLocked()) return;
+        const seq = actSync.nextSeq();
+        const me = S.participants.find((p) => p.seat === mySeat);
+        if (choice === 'pass' && me && (me.chips == null ? me.hasChips : me.chips > 0)) {
+          if (me.chips != null) me.chips -= 1;
+          S.pot += 1;
+          S.turnIdx = (S.turnIdx + 1) % S.participants.length;
+        } else if (me && S.currentCard != null) {
+          me.cards = [...me.cards, S.currentCard].sort((a, b) => a - b);
+          if (me.chips != null) me.chips += S.pot;
+          S.pot = 0;
+        }
         sfx.tap();
+        sendAction({ t: 'choice', choice, seq });
+        paint();
         return;
       }
       applyChoice(choice);
@@ -668,11 +719,24 @@ export function mountMinusAuction(root, params, ctx) {
     unsubs.push(watchRoomReturn(room, ctx, () => dead));
     if (isHost) {
       unsubs.push(room.onAction((act) => {
-        if (dead || S.phase !== 'play') return;
+        if (dead || !act) return;
+        actSync.ackHost(act);
+        if (S.phase !== 'play') {
+          actSync.rejectHost(act, '진행 중인 경매가 아닙니다');
+          publishState(makeSnapshot());
+          flushPublish();
+          return;
+        }
         const cur = currentP();
-        if (!cur || act.seat !== cur.seat) return;
+        if (!cur || act.seat !== cur.seat) {
+          actSync.rejectHost(act, '지금은 본인 차례가 아닙니다');
+          publishState(makeSnapshot());
+          flushPublish();
+          return;
+        }
         if (act.t === 'choice') {
           applyChoice(act.choice === 'pass' ? 'pass' : 'take');
+          flushPublish();
         }
       }));
       startMatch();

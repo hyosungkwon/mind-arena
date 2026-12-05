@@ -12,8 +12,8 @@ import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { renderMemoryCrest, cardBackOrnament } from '../core/art.js';
 import { submitGameRecord, formatRecordValue } from '../core/records.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const SYMBOLS = ['🐱', '🐶', '🦊', '🐼', '🐸', '🦉', '🐙', '🦄', '🍓', '🍋', '🌸', '⭐'];
@@ -42,6 +42,7 @@ export function mountSamePicture(root, params, ctx) {
   const mode = modeParam === 'local' ? 'local' : online ? 'online' : modeParam === 'ai' ? 'ai' : 'solo';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('samepicture');
 
   const S = {
@@ -265,8 +266,11 @@ export function mountSamePicture(root, params, ctx) {
     if (isSolo()) return;
     if (S.turn !== p) return;
     if (online && !isHost) {
-      if (p !== seat) return;
-      sendAction({ t: 'pass', d: { reason } });
+      if (p !== seat || actSync.isLocked()) return;
+      const seq = actSync.nextSeq();
+      S.turn = other(p);
+      sendAction({ t: 'pass', d: { reason }, seq });
+      paint(false);
       return;
     }
     if (reason) feed(`${nameOf(p)} — ${reason}`, '');
@@ -289,6 +293,7 @@ export function mountSamePicture(root, params, ctx) {
 
   function canFlip() {
     if (dead || S.screen !== 'play' || S.lock || S.busy) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     if (S.thinking) return false;
     if (S.flipped.length >= 2) return false;
     return isSolo() || S.mode === 'local' || S.turn === seat;
@@ -310,9 +315,14 @@ export function mountSamePicture(root, params, ctx) {
     const t = S.tiles[idx];
     if (!t || t.matched || t.flipped) return;
     if (online && !isHost) {
-      if (actor !== seat) return;
+      if (actor !== seat || actSync.isLocked()) return;
+      // 낙관적 뒤집힘 반영 (그림은 호스트 스냅샷으로 공개)
+      t.flipped = true;
+      S.flipped.push(idx);
+      const seq = actSync.nextSeq();
       sfx.flip();
-      sendAction({ t: 'flip', d: { idx } });
+      sendAction({ t: 'flip', d: { idx }, seq });
+      paint(false);
       return;
     }
     if (!flip(idx)) return;
@@ -548,19 +558,22 @@ export function mountSamePicture(root, params, ctx) {
       turn: S.turn,
       feed: S.feed.slice(),
       lock: S.lock,
-      busy: false,
-      thinking: false,
+      busy: !!S.busy,
+      thinking: !!S.thinking,
       finalWinner: S.finalWinner,
       soloSec: S.soloSec,
       turnSec: S.turnSec,
       sizeTiles: S.sizeTiles,
       names: { ...S.names },
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'samepicture') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     Object.assign(S, snap);
     S.mode = 'online';
@@ -580,10 +593,14 @@ export function mountSamePicture(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 뒤집을 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
@@ -594,7 +611,7 @@ export function mountSamePicture(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -956,7 +973,7 @@ export function mountSamePicture(root, params, ctx) {
     }
     if (a === 'rematch') {
       sfx.tap();
-      if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+      if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'rematch', seq: actSync.nextSeq() }); paint(false); return; }
       newGame();
       return;
     }
@@ -997,9 +1014,13 @@ export function mountSamePicture(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'flip') tryFlip(Number(a.d && a.d.idx), 'B');
         else if (a.t === 'pass') passTurn('B', (a.d && a.d.reason) || '턴 넘김');
-        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newGame();
     } else {

@@ -14,10 +14,10 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const LEN = 9;
@@ -582,6 +582,7 @@ export function mountFormula(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('formula');
 
   const S = {
@@ -647,6 +648,7 @@ export function mountFormula(root, params, ctx) {
 
   function canActNow(p) {
     if (S.screen !== 'play' || S.thinking || S.busy) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     if (S.phase === 'secret') return !S.secrets[p];
     if (S.phase === 'guess') return !S.pending[p];
     return false;
@@ -777,11 +779,12 @@ export function mountFormula(root, params, ctx) {
     }
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       S.secrets.B = eq;
-      S.busy = true;
+      const seq = actSync.nextSeq();
       sfx.place();
       paint();
-      sendAction({ t: 'secret', eq });
+      sendAction({ t: 'secret', eq, seq });
       return;
     }
 
@@ -836,11 +839,12 @@ export function mountFormula(root, params, ctx) {
     }
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       S.pending.B = eq;
-      S.busy = true;
+      const seq = actSync.nextSeq();
       sfx.place();
       paint();
-      sendAction({ t: 'guess', eq });
+      sendAction({ t: 'guess', eq, seq });
       return;
     }
 
@@ -1028,12 +1032,16 @@ export function mountFormula(root, params, ctx) {
       score: reveal ? { ...S.score } : null,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
+      busy: !!S.busy,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'formula') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const prevPhase = S.phase;
     const prevRound = S.round;
@@ -1060,7 +1068,11 @@ export function mountFormula(root, params, ctx) {
     S.finalWinner = snap.finalWinner || null;
     S.score = snap.score || S.score;
     S.timerSec = snap.timerSec || 0;
-    S.busy = false;
+    S.busy = !!snap.busy;
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 제출할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
 
     if (prevPhase !== S.phase || prevRound !== S.round || prevOt !== S.overtime) {
       resetDraft('');
@@ -1516,9 +1528,13 @@ export function mountFormula(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'secret') submitSecret('B', a.eq);
         else if (a.t === 'guess') submitGuess('B', a.eq);
-        else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newMatch();
     } else {

@@ -12,10 +12,10 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { quattroGem } from '../core/art.js';
-import { SEAT_ORDER, settingsOf, publishState, sendAction } from '../core/net.js';
+import { SEAT_ORDER, settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const TIMER_OPTIONS = [0, 15, 30, 60];
@@ -221,6 +221,7 @@ export function mountQuattro(root, params, ctx) {
   const isOnline = modeParam === 'online' && !!room;
   const isHost = !isOnline || room.seat === 'A';
   const mySeat = isOnline ? room.seat : 'A';
+  const actSync = createActSync({ seat: mySeat, isHost });
   const mode = isOnline ? 'online' : (modeParam === 'local' ? 'local' : 'ai');
 
   const saved = loadState();
@@ -386,11 +387,15 @@ export function mountQuattro(root, params, ctx) {
       winner: S.winner,
       log: S.log.slice(-6),
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
-  function pushSnap() {
-    if (isOnline && isHost) publishState(makeSnapshot());
+  function pushSnap(immediate = false) {
+    if (isOnline && isHost) {
+      publishState(makeSnapshot());
+      if (immediate) flushPublish();
+    }
   }
 
   function startMatch() {
@@ -736,9 +741,25 @@ export function mountQuattro(root, params, ctx) {
       const c = Number(cell.dataset.c);
       const cur = currentParticipant();
       if (isOnline && !isHost) {
-        if (cur.seat !== mySeat) return;
+        if (cur.seat !== mySeat || actSync.isLocked()) return;
+        let targetR = r;
+        if (S.boardMode === 'gravity') {
+          targetR = -1;
+          for (let rr = S.rows - 1; rr >= 0; rr -= 1) {
+            if (!S.board[rr][c]) { targetR = rr; break; }
+          }
+          if (targetR < 0) return;
+        } else if (S.board[r] && S.board[r][c]) {
+          return;
+        }
+        // 낙관적 돌 배치 반영 + 순번 잠금 (연타 방지)
+        S.board[targetR][c] = mySeat;
+        S.lastMove = { r: targetR, c, seat: mySeat };
+        S.turnIdx = (S.turnIdx + 1) % Math.max(1, S.participants.length);
+        const seq = actSync.nextSeq();
         sfx.tap();
-        sendAction({ t: 'place', d: { r, c } });
+        sendAction({ t: 'place', d: { r, c }, seq });
+        paint();
         return;
       }
       if (cur.isBot) return;
@@ -806,12 +827,14 @@ export function mountQuattro(root, params, ctx) {
     if (isHost) {
       unsubs.push(room.onAction((act) => {
         if (dead || !act) return;
+        actSync.ackHost(act);
         if (act.t === 'sync') {
-          pushSnap();
+          pushSnap(true);
           return;
         }
         if (act.t === 'place' && act.d && act.seat) {
           applyMove(Number(act.d.r), Number(act.d.c), act.seat);
+          pushSnap(true);
         }
       }));
       startMatch();
@@ -819,6 +842,8 @@ export function mountQuattro(root, params, ctx) {
       renderConnecting(root, '콰트로 연결 중', '호스트의 보드를 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'quattro') return;
+        const { apply, rejected } = actSync.onSnapshot(snap);
+        if (!apply) return;
         const wasEnd = S.phase === 'end';
         S.remoteSnap = snap;
         S.phase = snap.phase || 'play';
@@ -836,6 +861,10 @@ export function mountQuattro(root, params, ctx) {
         S.log = Array.isArray(snap.log) ? snap.log : [];
         S.timerSec = snap.timerSec || 0;
         if (wasEnd && S.phase === 'play') resetOnlineRecord(S);
+        if (rejected) {
+          sfx.error();
+          toast(rejected.reason || '지금은 둘 수 없습니다 — 판이 갱신되었습니다', 2200);
+        }
         paint();
         if (S.phase === 'end' && !wasEnd && S.winner) {
           if (S.winner === mySeat) sfx.win();

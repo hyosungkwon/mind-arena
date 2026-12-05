@@ -13,10 +13,10 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const POINTS = 99;
@@ -67,6 +67,7 @@ export function mountBlackWhite2(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('blackwhite2');
 
   const S = {
@@ -135,6 +136,7 @@ export function mountBlackWhite2(root, params, ctx) {
   function canBidNow(viewer) {
     if (S.busy || S.thinking || S.settle) return false;
     if (S.screen !== 'play') return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     if (S.phase === 'leader-bid') return viewer === S.leader;
     if (S.phase === 'follower-bid') return viewer === other(S.leader);
     return false;
@@ -274,9 +276,17 @@ export function mountBlackWhite2(root, params, ctx) {
   function submitBid(player, amount) {
     if (dead || !canBidNow(player)) return;
     if (online && !isHost) {
-      if (player !== seat) return;
+      if (player !== seat || actSync.isLocked()) return;
       const amt = clampAmount(player, amount);
-      sendAction({ t: 'bid', amt });
+      if (amt == null) return;
+      S.myBid = amt;
+      S.remaining.B = Math.max(0, S.remaining.B - amt);
+      S.lamps = { ...(S.lamps || {}), B: lampCount(S.remaining.B) };
+      if (player === S.leader) S.phase = 'follower-bid';
+      const seq = actSync.nextSeq();
+      sfx.chip();
+      sendAction({ t: 'bid', amt, seq });
+      paint(false);
       return;
     }
     const amt = clampAmount(player, amount);
@@ -611,18 +621,21 @@ export function mountBlackWhite2(root, params, ctx) {
         bRemain: S.lastResult.bRemain,
       } : null,
       names: { ...S.names },
-      thinking: false,
-      busy: false,
+      thinking: !!S.thinking,
+      busy: !!S.busy,
       settle: S.settle,
       pendingOT: S.pendingOT,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'blackwhite2') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const draft = S.draft;
     Object.assign(S, snap);
@@ -647,13 +660,17 @@ export function mountBlackWhite2(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 제출할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
   /* ======================================================================
      렌더
      ====================================================================== */
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
@@ -664,7 +681,7 @@ export function mountBlackWhite2(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -1097,23 +1114,19 @@ export function mountBlackWhite2(root, params, ctx) {
       if (a === 'bid') {
         if (!canBidNow(S.viewer)) return;
         sfx.tap();
-        if (online && !isHost) {
-          sendAction({ t: 'bid', amt: Math.min(S.draft, S.remaining.B) });
-          return;
-        }
         submitBid(S.viewer, S.draft);
         return;
       }
       if (a === 'next-round') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'next' }); return; }
+        if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'next', seq: actSync.nextSeq() }); paint(false); return; }
         if (S.settle) endMatch();
         else nextRound();
         return;
       }
       if (a === 'rematch') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+        if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'rematch', seq: actSync.nextSeq() }); paint(false); return; }
         newMatch();
         return;
       }
@@ -1164,11 +1177,15 @@ export function mountBlackWhite2(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'bid') submitBid('B', Number(a.amt));
         else if (a.t === 'next' && S.phase === 'round-end') {
           if (S.settle) endMatch();
           else nextRound();
-        } else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        } else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newMatch();
     } else {

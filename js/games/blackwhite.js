@@ -11,8 +11,8 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { bwCrest, cardBackOrnament } from '../core/art.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const MATCH_ROUNDS = 9;
@@ -32,6 +32,7 @@ export function mountBlackWhite(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('blackwhite');
 
   const S = {
@@ -236,6 +237,7 @@ export function mountBlackWhite(root, params, ctx) {
      ====================================================================== */
   function canPickNow(viewer) {
     if (S.busy || S.thinking || S.settle) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     if (S.phase === 'leader-pick') return viewer === S.leader;
     if (S.phase === 'follower-pick') return viewer === other(S.leader);
     return false;
@@ -254,9 +256,13 @@ export function mountBlackWhite(root, params, ctx) {
     if (S.mode === 'ai' && player !== 'A') return;
     if (!canPickNow(player)) return;
     if (online && !isHost) {
-      if (player !== seat) return;
+      if (player !== seat || actSync.isLocked()) return;
+      if (!place(player, tile)) return;
+      if (player === S.leader) S.phase = 'follower-pick';
+      const seq = actSync.nextSeq();
       sfx.place();
-      sendAction({ t: 'pick', d: { tile } });
+      sendAction({ t: 'pick', d: { tile }, seq });
+      paint(false);
       return;
     }
     if (!place(player, tile)) return;
@@ -560,20 +566,23 @@ export function mountBlackWhite(root, params, ctx) {
         ft: reveal || lr.leader === 'A' ? lr.ft : -1,
       } : null,
       names: { ...S.names },
-      thinking: false,
-      busy: false,
+      thinking: !!S.thinking,
+      busy: !!S.busy,
       settle: S.settle,
       forcedEnd: S.forcedEnd,
       finalWinner: S.finalWinner,
       revealOpp: S.revealOpp,
       timerSec: S.timerSec,
       inferProbs: TILES.map((t) => S.beliefA.hasProbability(t)),
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'blackwhite') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     Object.assign(S, snap);
     S.viewer = 'B';
@@ -594,10 +603,14 @@ export function mountBlackWhite(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 선택할 수 없습니다 — 판이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
@@ -608,7 +621,7 @@ export function mountBlackWhite(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -1122,19 +1135,19 @@ export function mountBlackWhite(root, params, ctx) {
       }
       if (act === 'next-round') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'next' }); return; }
+        if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'next', seq: actSync.nextSeq() }); paint(false); return; }
         doNext();
         return;
       }
       if (act === 'finish-now') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'finish' }); return; }
+        if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'finish', seq: actSync.nextSeq() }); paint(false); return; }
         endMatch();
         return;
       }
       if (act === 'rematch') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+        if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'rematch', seq: actSync.nextSeq() }); paint(false); return; }
         beginMatch();
         return;
       }
@@ -1164,10 +1177,14 @@ export function mountBlackWhite(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'pick') onTilePick('B', Number(a.d && a.d.tile));
         else if (a.t === 'next' && (S.phase === 'round-end' || S.phase === 'match-end')) doNext();
-        else if (a.t === 'rematch' && S.screen === 'result') beginMatch();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); beginMatch(); }
         else if (a.t === 'finish' && S.forcedEnd && S.phase === 'round-end') endMatch();
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       beginMatch();
     } else {

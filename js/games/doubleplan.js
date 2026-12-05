@@ -21,10 +21,10 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 export const ALL_BLOCKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -160,6 +160,7 @@ export function mountDoublePlan(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('doubleplan');
 
   const S = {
@@ -223,6 +224,7 @@ export function mountDoublePlan(root, params, ctx) {
 
   function canActNow(p) {
     if (S.screen !== 'play' || S.thinking || S.busy) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     if (S.phase === 'draft') return !S.hands[p];
     if (S.phase === 'lead') return S.lead === p;
     if (S.phase === 'follow') return other(S.lead) === p;
@@ -372,11 +374,12 @@ export function mountDoublePlan(root, params, ctx) {
     const sorted = cards.map(Number).sort((a, b) => a - b);
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       S.hands.B = sorted;
-      S.busy = true;
+      const seq = actSync.nextSeq();
       sfx.place();
       paint(false);
-      sendAction({ t: 'draft', cards: sorted });
+      sendAction({ t: 'draft', cards: sorted, seq });
       return;
     }
 
@@ -428,11 +431,12 @@ export function mountDoublePlan(root, params, ctx) {
     if (!hand.includes(num)) return;
 
     if (online && !isHost) {
-      if ((S.phase === 'lead' && S.lead !== 'B') || (S.phase === 'follow' && S.lead === 'B')) return;
-      S.busy = true;
+      if ((S.phase === 'lead' && S.lead !== 'B') || (S.phase === 'follow' && S.lead === 'B') || actSync.isLocked()) return;
+      S.hands.B = hand.filter((x) => x !== num);
+      const seq = actSync.nextSeq();
       sfx.place();
       paint(false);
-      sendAction({ t: 'play', card: num });
+      sendAction({ t: 'play', card: num, seq });
       return;
     }
 
@@ -502,7 +506,9 @@ export function mountDoublePlan(root, params, ctx) {
   async function nextStep() {
     if (dead || S.phase !== 'reveal') return;
     if (online && !isHost) {
-      sendAction({ t: 'next' });
+      if (actSync.isLocked()) return;
+      sendAction({ t: 'next', seq: actSync.nextSeq() });
+      paint(false);
       return;
     }
 
@@ -652,12 +658,16 @@ export function mountDoublePlan(root, params, ctx) {
       lastNotice: S.lastNotice,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
+      busy: !!S.busy,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'doubleplan') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const prevSet = S.setIdx;
 
@@ -681,7 +691,11 @@ export function mountDoublePlan(root, params, ctx) {
     S.lastNotice = snap.lastNotice || '';
     S.finalWinner = snap.finalWinner || null;
     S.timerSec = snap.timerSec || 0;
-    S.busy = false;
+    S.busy = !!snap.busy;
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 실행할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
 
     if (prevSet !== S.setIdx && S.phase === 'draft') S.draftPick = [];
     if (snap.screen === 'play' && snap.setIdx === 1 && snap.phase === 'draft' && !snap.myHand) resetOnlineRecord(S);
@@ -1059,10 +1073,14 @@ export function mountDoublePlan(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'draft') confirmDraft('B', a.cards);
         else if (a.t === 'play') playCard('B', a.card);
         else if (a.t === 'next') nextStep();
-        else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newMatch();
     } else {

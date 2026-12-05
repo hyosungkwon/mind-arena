@@ -13,10 +13,10 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { cardBackOrnament, pokerRankCrest } from '../core/art.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -82,6 +82,7 @@ export function mountIndianHoldem(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('indianholdem');
 
   const S = {
@@ -147,6 +148,7 @@ export function mountIndianHoldem(root, params, ctx) {
   });
 
   function canActNow(viewer) {
+    if (online && !isHost && actSync.isLocked()) return false;
     return !S.busy && !S.thinking && S.phase === 'act' && viewer === S.turn;
   }
 
@@ -366,8 +368,12 @@ export function mountIndianHoldem(root, params, ctx) {
   function act(p, type, amount = 1) {
     if (S.phase !== 'act' || S.turn !== p || S.busy) return;
     if (online && !isHost) {
-      if (p !== seat) return;
-      sendAction({ t: 'act', d: { a: type, amt: amount } });
+      if (p !== seat || actSync.isLocked()) return;
+      const seq = actSync.nextSeq();
+      S.turn = other(p);
+      sfx.tap();
+      sendAction({ t: 'act', d: { a: type, amt: amount }, seq });
+      paint(false);
       return;
     }
     const tc = toCall(p);
@@ -630,8 +636,8 @@ export function mountIndianHoldem(root, params, ctx) {
       bet: S.bet,
       turn: S.turn,
       phase: S.phase,
-      busy: false,
-      thinking: false,
+      busy: !!S.busy,
+      thinking: !!S.thinking,
       feed: S.feed.slice(),
       roundResult: rr ? { ...rr, bCard: reveal ? rr.bCard : null } : null,
       finalWinner: S.finalWinner,
@@ -642,12 +648,15 @@ export function mountIndianHoldem(root, params, ctx) {
       seen: { ...S.seen },
       leader: S.leader,
       lastAction: S.lastAction || null,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'indianholdem') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const local = { betAmount: S.betAmount };
     Object.assign(S, snap, local);
@@ -669,13 +678,17 @@ export function mountIndianHoldem(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 실행할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
   /* ======================================================================
      렌더
      ====================================================================== */
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
@@ -686,7 +699,7 @@ export function mountIndianHoldem(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -1115,13 +1128,13 @@ export function mountIndianHoldem(root, params, ctx) {
       }
       if (a === 'next-round') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'next' }); return; }
+        if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'next', seq: actSync.nextSeq() }); paint(false); return; }
         nextRound();
         return;
       }
       if (a === 'rematch') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+        if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'rematch', seq: actSync.nextSeq() }); paint(false); return; }
         newGame();
         return;
       }
@@ -1164,9 +1177,13 @@ export function mountIndianHoldem(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'act') act('B', a.d && a.d.a, Number((a.d && a.d.amt) || 1));
         else if (a.t === 'next' && S.roundResult) nextRound();
-        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newGame();
     } else {

@@ -11,8 +11,8 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { submitGameRecord, formatRecordValue } from '../core/records.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const TILE_OPTIONS = [
@@ -101,6 +101,7 @@ export function mountMathPuzzle(root, params, ctx) {
   const mode = modeParam === 'local' ? 'local' : online ? 'online' : modeParam === 'ai' ? 'ai' : 'solo';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('mathpuzzle');
 
   const S = {
@@ -143,7 +144,7 @@ export function mountMathPuzzle(root, params, ctx) {
   const nameOf = (p) => S.names[p] || (p === 'A' ? 'P1' : 'P2');
   const persona = () => personaById(S.persona);
   const isSolo = () => S.mode === 'solo';
-  const humanTurn = () => isSolo() || S.mode === 'local' || S.turn === seat;
+  const humanTurn = () => (isSolo() || S.mode === 'local' || S.turn === seat) && !(online && !isHost && actSync.isLocked());
 
   function wait(ms) {
     return new Promise((res) => {
@@ -313,10 +314,6 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function combine(op) {
     if (S.phase !== 'play' || S.selected.length !== 2) return;
-    if (online && !isHost) {
-      sendAction({ t: 'combine', d: { op, sel: S.selected.slice() } });
-      return;
-    }
     const [ia, ib] = S.selected;
     const A = S.pieces[ia];
     const B = S.pieces[ib];
@@ -328,6 +325,21 @@ export function mountMathPuzzle(root, params, ctx) {
       return;
     }
     const sym = op === '*' ? '×' : op === '/' ? '÷' : op === '-' ? '−' : '+';
+    if (online && !isHost) {
+      if (actSync.isLocked()) return;
+      const sel = S.selected.slice();
+      S.history.push(S.pieces.map((p) => ({ ...p })));
+      const next = S.pieces.filter((_, k) => k !== ia && k !== ib);
+      next.push(piece(r, `(${A.expr}${sym}${B.expr})`));
+      S.pieces = next;
+      S.selected = [];
+      S.log.push(`${A.v} ${sym} ${B.v} = ${r}`);
+      const seq = actSync.nextSeq();
+      sfx.chip();
+      sendAction({ t: 'combine', d: { op, sel }, seq });
+      paint(false);
+      return;
+    }
     S.history.push(S.pieces.map((p) => ({ ...p })));
     const next = S.pieces.filter((_, k) => k !== ia && k !== ib);
     next.push(piece(r, `(${A.expr}${sym}${B.expr})`));
@@ -344,7 +356,17 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function undo() {
     if (S.phase !== 'play' || !S.history.length) return;
-    if (online && !isHost) { sendAction({ t: 'undo' }); return; }
+    if (online && !isHost) {
+      if (actSync.isLocked()) return;
+      S.pieces = S.history.pop();
+      S.selected = [];
+      S.log.pop();
+      const seq = actSync.nextSeq();
+      sfx.tap();
+      sendAction({ t: 'undo', seq });
+      paint(false);
+      return;
+    }
     S.pieces = S.history.pop();
     S.selected = [];
     S.log.pop();
@@ -354,7 +376,18 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function resetPieces() {
     if (S.phase !== 'play') return;
-    if (online && !isHost) { sendAction({ t: 'reset' }); return; }
+    if (online && !isHost) {
+      if (actSync.isLocked()) return;
+      S.pieces = S.origin.map((p) => ({ ...p }));
+      S.history = [];
+      S.selected = [];
+      S.log = [];
+      const seq = actSync.nextSeq();
+      sfx.tap();
+      sendAction({ t: 'reset', seq });
+      paint(false);
+      return;
+    }
     S.pieces = S.origin.map((p) => ({ ...p }));
     S.history = [];
     S.selected = [];
@@ -378,7 +411,13 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function failRound(reason) {
     if (S.phase !== 'play') return;
-    if (online && !isHost) { sendAction({ t: 'fail', d: { reason } }); return; }
+    if (online && !isHost) {
+      if (actSync.isLocked()) return;
+      const seq = actSync.nextSeq();
+      sendAction({ t: 'fail', d: { reason }, seq });
+      paint(false);
+      return;
+    }
     timer.stop();
     S.phase = 'round-end';
     const p = isSolo() ? 'A' : S.turn;
@@ -523,19 +562,22 @@ export function mountMathPuzzle(root, params, ctx) {
       roundResult: S.roundResult,
       phase: S.phase,
       feed: S.feed.slice(),
-      busy: false,
-      thinking: false,
+      busy: !!S.busy,
+      thinking: !!S.thinking,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
       numCount: S.numCount,
       roundsTotal: S.roundsTotal,
       names: { ...S.names },
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'mathpuzzle') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const prevSig = S.pieces.map((p) => p.id).join(',');
     const keepSel = S.selected.slice();
@@ -558,10 +600,14 @@ export function mountMathPuzzle(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 실행할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
@@ -572,7 +618,7 @@ export function mountMathPuzzle(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -992,13 +1038,13 @@ export function mountMathPuzzle(root, params, ctx) {
     }
     if (a === 'next-round') {
       sfx.tap();
-      if (online && !isHost) { sendAction({ t: 'next' }); return; }
+      if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'next', seq: actSync.nextSeq() }); paint(false); return; }
       nextRound();
       return;
     }
     if (a === 'rematch') {
       sfx.tap();
-      if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+      if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'rematch', seq: actSync.nextSeq() }); paint(false); return; }
       newGame();
       return;
     }
@@ -1047,6 +1093,7 @@ export function mountMathPuzzle(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'combine' && S.turn === 'B') {
           const idx = (a.d && a.d.sel) || [];
           if (idx.length === 2) {
@@ -1057,7 +1104,10 @@ export function mountMathPuzzle(root, params, ctx) {
         else if (a.t === 'reset' && S.turn === 'B') resetPieces();
         else if (a.t === 'fail' && S.turn === 'B') failRound((a.d && a.d.reason) || '시간 초과');
         else if (a.t === 'next' && S.phase === 'round-end') nextRound();
-        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newGame();
     } else {

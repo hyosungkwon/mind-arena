@@ -12,8 +12,8 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { submitGameRecord, formatRecordValue } from '../core/records.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync } from '../core/netplay.js';
 import { leaveOnline } from '../views/online.js';
 
 const COLORS = ['#4d8dff', '#ff9a3d', '#3fe0a1'];
@@ -87,6 +87,7 @@ export function mountGyeolHap(root, params, ctx) {
   const mode = modeParam === 'local' ? 'local' : online ? 'online' : modeParam === 'ai' ? 'ai' : 'solo';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('gyeolhap');
 
   const S = {
@@ -322,8 +323,12 @@ export function mountGyeolHap(root, params, ctx) {
     if (isSolo() || S.phase !== 'pick') return;
     if (S.turn !== p) return;
     if (online && !isHost) {
-      if (p !== seat) return;
-      sendAction({ t: 'pass', d: { reason } });
+      if (p !== seat || actSync.isLocked()) return;
+      const seq = actSync.nextSeq();
+      S.selected = [];
+      S.turn = other(p);
+      sendAction({ t: 'pass', d: { reason }, seq });
+      paint(false);
       return;
     }
     if (reason) feed(`${nameOf(p)} — ${reason}`, '');
@@ -359,8 +364,12 @@ export function mountGyeolHap(root, params, ctx) {
   function submitSet(p, indices, byAi = false) {
     if (dead || S.phase !== 'pick') return;
     if (online && !isHost) {
-      if (p !== seat) return;
-      sendAction({ t: 'set', d: { idx: indices.slice(0, 3) } });
+      if (p !== seat || actSync.isLocked()) return;
+      const seq = actSync.nextSeq();
+      S.selected = [];
+      sfx.tap();
+      sendAction({ t: 'set', d: { idx: indices.slice(0, 3) }, seq });
+      paint(false);
       return;
     }
     const [i, j, k] = indices;
@@ -407,8 +416,12 @@ export function mountGyeolHap(root, params, ctx) {
   function declareGyeol(p, byAi = false) {
     if (dead || S.phase !== 'pick') return;
     if (online && !isHost) {
-      if (p !== seat) return;
-      sendAction({ t: 'gyeol' });
+      if (p !== seat || actSync.isLocked()) return;
+      const seq = actSync.nextSeq();
+      S.selected = [];
+      sfx.tap();
+      sendAction({ t: 'gyeol', seq });
+      paint(false);
       return;
     }
     const sets = findAllSets(S.board);
@@ -620,8 +633,8 @@ export function mountGyeolHap(root, params, ctx) {
       boardsTotal: S.boardsTotal,
       turn: S.turn,
       phase: S.phase,
-      busy: false,
-      thinking: false,
+      busy: !!S.busy,
+      thinking: !!S.thinking,
       feed: S.feed.slice(),
       finalWinner: S.finalWinner,
       soloSec: S.soloSec,
@@ -631,12 +644,15 @@ export function mountGyeolHap(root, params, ctx) {
       wrongCount: S.wrongCount,
       target: S.target,
       names: { ...S.names },
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'gyeolhap') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const prevSig = `${S.turn}|${S.boardIndex}|${S.board.map((t) => (t ? t.uid : '_')).join(',')}`;
     const nextSig = `${snap.turn}|${snap.boardIndex}|${(snap.board || []).map((t) => (t ? t.uid : '_')).join(',')}`;
@@ -660,10 +676,14 @@ export function mountGyeolHap(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 실행할 수 없습니다 — 판이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
@@ -674,7 +694,7 @@ export function mountGyeolHap(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -1050,6 +1070,7 @@ export function mountGyeolHap(root, params, ctx) {
      ====================================================================== */
   function canTapTiles() {
     if (dead || S.screen !== 'play' || S.phase !== 'pick' || S.busy) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     if (isSolo()) return true;
     if (S.thinking) return false;
     return S.mode === 'local' || S.turn === seat;
@@ -1090,7 +1111,7 @@ export function mountGyeolHap(root, params, ctx) {
     }
     if (a === 'rematch') {
       sfx.tap();
-      if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+      if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'rematch', seq: actSync.nextSeq() }); paint(false); return; }
       newGame();
       return;
     }
@@ -1147,10 +1168,14 @@ export function mountGyeolHap(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'set' && S.turn === 'B') submitSet('B', (a.d && a.d.idx) || []);
         else if (a.t === 'gyeol' && S.turn === 'B') declareGyeol('B');
         else if (a.t === 'pass' && S.turn === 'B') passTurn('B', (a.d && a.d.reason) || '패스');
-        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newGame();
     } else {

@@ -10,10 +10,10 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { submitGameRecord, formatRecordValue } from '../core/records.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const GRID_OPTS = [[4, '4×4 보통'], [5, '5×5 어려움']];
@@ -67,6 +67,7 @@ export function mountMemento(root, params, ctx) {
   const isOnline = modeParam === 'online' && !!room;
   const isHost = !isOnline || room.seat === 'A';
   const mySeat = isOnline ? room.seat : 'A';
+  const actSync = createActSync({ seat: mySeat, isHost });
 
   const saved = loadState();
   const savedPrefs = matchPrefs('memento');
@@ -86,6 +87,7 @@ export function mountMemento(root, params, ctx) {
     persona: saved.prefs.lastPersona || 'cautious',
     round: 1,
     pattern: [],
+    shardCount: 4,
     picked: [],
     scoreA: 0,
     scoreB: 0,
@@ -115,6 +117,8 @@ export function mountMemento(root, params, ctx) {
   }
 
   function makeSnapshot() {
+    // 복원(recall) 단계에서는 정답 pattern을 null로 마스킹 — 호스트가 채점 결과(lastB)만 반환
+    const maskPattern = S.phase === 'recall';
     return {
       gameId: 'memento',
       phase: S.phase,
@@ -122,24 +126,30 @@ export function mountMemento(root, params, ctx) {
       rounds: S.rounds,
       memMs: S.memMs,
       round: S.round,
-      pattern: S.pattern,
+      pattern: maskPattern ? null : S.pattern,
+      shardCount: S.pattern.length || shardCountForRound(S.round),
       scoreA: S.scoreA,
       scoreB: S.scoreB,
-      lastA: S.lastA,
-      lastB: S.lastB,
+      lastA: S.phase === 'reveal' || S.phase === 'end' ? S.lastA : null,
+      lastB: S.lastB ? { pts: S.lastB.pts, hits: S.lastB.hits, total: S.lastB.total, perfect: S.lastB.perfect } : null,
       subA: !!S.onlineSubmits.A,
       subB: !!S.onlineSubmits.B,
       names: S.names,
+      ...actSync.snapFields(),
     };
   }
 
-  function pushSnap() {
-    if (isOnline && isHost) publishState(makeSnapshot());
+  function pushSnap(immediate = false) {
+    if (isOnline && isHost) {
+      publishState(makeSnapshot());
+      if (immediate) flushPublish();
+    }
   }
 
   function startRound(withCurtain = false) {
     clearMemTimer();
     S.pattern = generatePattern(S.gridSize, shardCountForRound(S.round));
+    S.shardCount = S.pattern.length;
     S.picked = [];
     S.lastA = null;
     S.lastB = null;
@@ -223,12 +233,13 @@ export function mountMemento(root, params, ctx) {
   function submitCurrentRecall() {
     if (dead || S.phase !== 'recall') return;
     if (isOnline && !isHost) {
-      if (S.onlineSubmits.B) return;
+      if (S.onlineSubmits.B || actSync.isLocked()) return;
       sfx.place();
-      const res = scoreAttempt(S.pattern, S.picked);
-      S.onlineSubmits.B = res;
+      // 게스트는 정답 pattern을 갖지 않고 내가 찍은 칸만 전송 → 호스트가 채점 결과 반환
+      S.onlineSubmits.B = { pending: true };
+      const seq = actSync.nextSeq();
       paint();
-      sendAction({ t: 'submit', d: { picked: S.picked } });
+      sendAction({ t: 'submit', d: { picked: S.picked.slice() }, seq });
       return;
     }
 
@@ -393,11 +404,11 @@ export function mountMemento(root, params, ctx) {
     const isRecall = S.phase === 'recall';
     const isReveal = S.phase === 'reveal';
     const isEnd = S.phase === 'end';
-    const targetCount = S.pattern.length;
-    const patSet = new Set(S.pattern);
+    const targetCount = (S.pattern && S.pattern.length) || S.shardCount || shardCountForRound(S.round);
+    const patSet = new Set(S.pattern || []);
     const pickSet = new Set(S.picked);
     const mySubmitted = isOnline && (mySeat === 'A' ? !!S.onlineSubmits.A : !!S.onlineSubmits.B);
-    const canTap = isRecall && !mySubmitted;
+    const canTap = isRecall && !mySubmitted && !(isOnline && !isHost && actSync.isLocked());
 
     let statusTxt = '';
     if (isMem) statusTxt = `기억하세요! 조각 ${targetCount}개 (${(S.memMs / 1000).toFixed(1)}초 후 숨김)`;
@@ -499,10 +510,12 @@ export function mountMemento(root, params, ctx) {
     if (dead) return;
     const cell = e.target.closest('[data-cell]');
     if (cell && S.phase === 'recall') {
+      if (isOnline && !isHost && (S.onlineSubmits.B || actSync.isLocked())) return;
       const idx = Number(cell.dataset.cell);
       const pos = S.picked.indexOf(idx);
+      const maxShards = (S.pattern && S.pattern.length) || S.shardCount || shardCountForRound(S.round);
       if (pos >= 0) S.picked.splice(pos, 1);
-      else if (S.picked.length < S.pattern.length) S.picked.push(idx);
+      else if (S.picked.length < maxShards) S.picked.push(idx);
       sfx.tap();
       paint();
       return;
@@ -539,7 +552,8 @@ export function mountMemento(root, params, ctx) {
     if (isHost) {
       unsubs.push(room.onAction((act) => {
         if (dead || !act) return;
-        if (act.t === 'sync') { pushSnap(); return; }
+        actSync.ackHost(act);
+        if (act.t === 'sync') { pushSnap(true); return; }
         if (act.t === 'submit' && act.d && act.seat === 'B' && S.phase === 'recall' && !S.onlineSubmits.B) {
           const res = scoreAttempt(S.pattern, Array.isArray(act.d.picked) ? act.d.picked : []);
           S.onlineSubmits.B = res;
@@ -548,10 +562,14 @@ export function mountMemento(root, params, ctx) {
             S.scoreA += S.onlineSubmits.A.pts;
             S.scoreB += S.onlineSubmits.B.pts;
             finishRound();
+            flushPublish();
           } else {
             paint();
-            pushSnap();
+            pushSnap(true);
           }
+        } else if (act.t === 'submit') {
+          actSync.rejectHost(act, '이미 제출되었거나 복원 단계가 아닙니다');
+          pushSnap(true);
         }
       }));
       startMatch();
@@ -559,6 +577,8 @@ export function mountMemento(root, params, ctx) {
       renderConnecting(root, '메멘토 연결 중', '호스트의 조각 패턴을 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'memento') return;
+        const { apply, rejected } = actSync.onSnapshot(snap);
+        if (!apply) return;
         const wasEnd = S.phase === 'end';
         const roundChanged = snap.round !== S.round || (snap.phase === 'memorize' && S.phase !== 'memorize');
         S.remoteSnap = snap;
@@ -567,7 +587,8 @@ export function mountMemento(root, params, ctx) {
         S.rounds = snap.rounds || 5;
         S.memMs = snap.memMs || 3500;
         S.round = snap.round || 1;
-        S.pattern = Array.isArray(snap.pattern) ? snap.pattern : [];
+        S.shardCount = Number(snap.shardCount) || shardCountForRound(S.round);
+        S.pattern = S.phase === 'recall' ? [] : (Array.isArray(snap.pattern) ? snap.pattern : []);
         if (roundChanged) {
           S.picked = [];
           S.onlineSubmits = { A: null, B: null };
@@ -579,6 +600,10 @@ export function mountMemento(root, params, ctx) {
         S.lastB = snap.lastB || null;
         if (snap.names) S.names = snap.names;
         if (wasEnd && S.phase === 'memorize') resetOnlineRecord(S);
+        if (rejected) {
+          sfx.error();
+          toast(rejected.reason || '지금은 제출할 수 없습니다', 2200);
+        }
         paint();
         if (S.phase === 'end' && !wasEnd) {
           const winner = S.scoreA > S.scoreB ? 'A' : (S.scoreB > S.scoreA ? 'B' : 'draw');

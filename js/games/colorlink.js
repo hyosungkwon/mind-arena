@@ -16,10 +16,10 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 export const CL_COLORS = [
@@ -207,6 +207,7 @@ export function mountColorLink(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('colorlink');
 
   const S = {
@@ -299,6 +300,7 @@ export function mountColorLink(root, params, ctx) {
 
   function canActNow() {
     if (S.screen !== 'play' || S.thinking || S.busy) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     const actor = S.phase === 'prove' ? S.defender : S.turn;
     if (online) return actor === seat;
     if (S.mode === 'ai') return actor === 'A';
@@ -445,10 +447,14 @@ export function mountColorLink(root, params, ctx) {
     if (!avail.includes(colorId)) return;
 
     if (online && !isHost) {
-      S.busy = true;
+      if (actSync.isLocked()) return;
+      S.board[r][c] = colorId;
+      S.remaining[colorId] = Math.max(0, (S.remaining[colorId] || 1) - 1);
+      S.placedThisTurn.push({ r, c, color: colorId });
+      const seq = actSync.nextSeq();
       sfx.tap();
       paint(false);
-      sendAction({ t: 'place', r, c, color: colorId });
+      sendAction({ t: 'place', r, c, color: colorId, seq });
       return;
     }
 
@@ -486,10 +492,11 @@ export function mountColorLink(root, params, ctx) {
   function declareImpossible(challenger) {
     if (dead || S.phase !== 'place' || S.turn !== challenger || S.placedThisTurn.length > 0 || S.turnCount < 2) return;
     if (online && !isHost) {
-      S.busy = true;
+      if (actSync.isLocked()) return;
+      const seq = actSync.nextSeq();
       sfx.point();
       paint(false);
-      sendAction({ t: 'impossible' });
+      sendAction({ t: 'impossible', seq });
       return;
     }
     const defender = other(challenger);
@@ -525,7 +532,10 @@ export function mountColorLink(root, params, ctx) {
   function handleProveTap(p, r, c) {
     if (dead || S.phase !== 'prove' || S.defender !== p || S.busy) return;
     if (online && !isHost) {
-      sendAction({ t: 'proveTap', r, c, color: S.proveColor });
+      if (actSync.isLocked()) return;
+      const seq = actSync.nextSeq();
+      sendAction({ t: 'proveTap', r, c, color: S.proveColor, seq });
+      paint(false);
       return;
     }
 
@@ -630,7 +640,9 @@ export function mountColorLink(root, params, ctx) {
   function giveUpProof(p) {
     if (dead || S.phase !== 'prove' || S.defender !== p) return;
     if (online && !isHost) {
-      sendAction({ t: 'giveup' });
+      if (actSync.isLocked()) return;
+      sendAction({ t: 'giveup', seq: actSync.nextSeq() });
+      paint(false);
       return;
     }
     finishRound(S.challenger, `🚨 ${nameOf(S.defender)}님이 증명에 실패했습니다! [불가능]을 선언한 ${nameOf(S.challenger)}님 라운드 승리!`);
@@ -656,7 +668,9 @@ export function mountColorLink(root, params, ctx) {
   function nextRound() {
     if (dead || S.phase !== 'roundEnd') return;
     if (online && !isHost) {
-      sendAction({ t: 'next' });
+      if (actSync.isLocked()) return;
+      sendAction({ t: 'next', seq: actSync.nextSeq() });
+      paint(false);
       return;
     }
     // 직전 라운드 패자가 다음 선공!
@@ -806,12 +820,16 @@ export function mountColorLink(root, params, ctx) {
       lastNotice: S.lastNotice,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
+      busy: !!S.busy,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'colorlink') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
 
     Object.assign(S, {
@@ -838,8 +856,12 @@ export function mountColorLink(root, params, ctx) {
       lastNotice: snap.lastNotice || '',
       finalWinner: snap.finalWinner || null,
       timerSec: snap.timerSec || 0,
-      busy: false,
+      busy: !!snap.busy,
     });
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 실행할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
     const avail = availableColorsForTurn();
     if (!avail.includes(S.selectedColor) && avail.length) S.selectedColor = avail[0];
 
@@ -1198,7 +1220,7 @@ export function mountColorLink(root, params, ctx) {
     if (act === 'impossible') { declareImpossible(S.turn); return; }
     if (act === 'clear-path') {
       if (!canActNow() || S.phase !== 'prove') return;
-      if (online && !isHost) { sendAction({ t: 'clearPath', color: S.proveColor }); return; }
+      if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'clearPath', color: S.proveColor, seq: actSync.nextSeq() }); paint(false); return; }
       sfx.tap();
       if (S.proveColor) delete S.provePaths[S.proveColor];
       S.proveActivePath = [];
@@ -1221,6 +1243,7 @@ export function mountColorLink(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'place') placeStone('B', Number(a.r), Number(a.c), a.color);
         else if (a.t === 'impossible') declareImpossible('B');
         else if (a.t === 'proveTap') {
@@ -1232,7 +1255,10 @@ export function mountColorLink(root, params, ctx) {
           paint();
         } else if (a.t === 'giveup') giveUpProof('B');
         else if (a.t === 'next') nextRound();
-        else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newMatch();
     } else {

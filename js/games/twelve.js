@@ -11,8 +11,8 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { twelveCrest } from '../core/art.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync } from '../core/netplay.js';
 
 const ROWS = 4;
 const COLS = 3;
@@ -304,6 +304,7 @@ export function mountTwelve(root, params, ctx) {
   const mode = modeParam === 'local' ? 'local' : online ? 'online' : 'ai';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('twelve');
 
   const S = {
@@ -361,6 +362,7 @@ export function mountTwelve(root, params, ctx) {
 
   function canActNow(viewer) {
     if (dead || S.screen !== 'play' || S.busy || S.thinking) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     return viewer === S.turn;
   }
 
@@ -519,11 +521,18 @@ export function mountTwelve(root, params, ctx) {
     if (!validateAction(owner, act)) return;
 
     if (online && !isHost) {
-      if (owner !== seat) return;
+      if (owner !== seat || actSync.isLocked()) return;
+      // 낙관적 기물 이동/놓기 선반영 + 순번 잠금
+      const res = applyActionPure(S.board, S.hands, owner, act);
+      S.board = res.board;
+      S.hands = res.hands;
+      S.moves += 1;
       S.selected = null;
+      S.turn = other(owner);
+      const seq = actSync.nextSeq();
       sfx.place();
-      sendAction({ t: 'act', d: act });
-      paint();
+      sendAction({ t: 'act', d: act, seq });
+      paint(false);
       return;
     }
 
@@ -698,18 +707,21 @@ export function mountTwelve(root, params, ctx) {
       lastMove: S.lastMove,
       kingDanger: S.kingDanger,
       feed: S.feed.slice(),
-      busy: false,
-      thinking: false,
+      busy: !!S.busy,
+      thinking: !!S.thinking,
       finalWinner: S.finalWinner,
       winReason: S.winReason,
       timerSec: S.timerSec,
       names: { ...S.names },
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'twelve') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const prevMoves = S.moves;
     Object.assign(S, snap);
@@ -735,13 +747,17 @@ export function mountTwelve(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 둘 수 없습니다 — 판이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
   /* ======================================================================
      렌더
      ====================================================================== */
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '대국이 시작되면 보드가 열립니다');
@@ -752,7 +768,7 @@ export function mountTwelve(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -1225,7 +1241,7 @@ export function mountTwelve(root, params, ctx) {
     }
     if (a === 'rematch') {
       sfx.tap();
-      if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+      if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'rematch', seq: actSync.nextSeq() }); paint(false); return; }
       newGame();
       return;
     }
@@ -1254,8 +1270,12 @@ export function mountTwelve(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'act' && S.turn === 'B') executeAction('B', a.d);
-        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newGame();
     } else {

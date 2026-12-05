@@ -14,10 +14,10 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const ROUNDS = 4;
@@ -83,6 +83,7 @@ export function mountSecretNumber(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('secretnumber');
 
   const S = {
@@ -305,6 +306,7 @@ export function mountSecretNumber(root, params, ctx) {
      ====================================================================== */
   function canPickNow(p) {
     if (S.busy || S.screen !== 'play' || S.phase !== 'pick') return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     if (S.picks[p]) return false;
     return (S.tickets[p] || []).length > 0;
   }
@@ -313,8 +315,13 @@ export function mountSecretNumber(root, params, ctx) {
     if (dead || !canPickNow(player)) return;
     if (!(S.tickets[player] || []).includes(ticket)) return;
     if (online && !isHost) {
-      if (player !== seat) return;
-      sendAction({ t: 'pick', ticket });
+      if (player !== seat || actSync.isLocked()) return;
+      S.tickets[player] = S.tickets[player].filter((t) => t !== ticket);
+      S.picks[player] = ticket;
+      const seq = actSync.nextSeq();
+      sfx.tap();
+      sendAction({ t: 'pick', ticket, seq });
+      paint(false);
       return;
     }
     S.tickets[player] = S.tickets[player].filter((t) => t !== ticket);
@@ -475,8 +482,14 @@ export function mountSecretNumber(root, params, ctx) {
     if (dead || S.phase !== 'guess' || S.screen !== 'play') return;
     if (S.guesses[player] && S.guesses[player].own !== '') return;
     if (online && !isHost) {
-      if (player !== seat) return;
-      sendAction({ t: 'guess', own: draft.own, opp: draft.opp });
+      if (player !== seat || actSync.isLocked()) return;
+      const own = draft.own === '' || draft.own == null ? '' : Math.max(1, Math.min(100, Math.round(Number(draft.own))));
+      const opp = draft.opp === '' || draft.opp == null ? '' : Math.max(1, Math.min(100, Math.round(Number(draft.opp))));
+      S.guesses.B = { own, opp };
+      const seq = actSync.nextSeq();
+      sfx.tap();
+      sendAction({ t: 'guess', own: draft.own, opp: draft.opp, seq });
+      paint(false);
       return;
     }
     const own = draft.own === '' || draft.own == null ? '' : Math.max(1, Math.min(100, Math.round(Number(draft.own))));
@@ -623,19 +636,23 @@ export function mountSecretNumber(root, params, ctx) {
       oppTickets: S.tickets.A.length,
       myPick: S.picks.B,
       myGuess: S.guesses.B,
-      thinking: false,
+      thinking: !!S.thinking,
+      busy: !!S.busy,
       reveal,
       numbers: reveal ? { ...S.numbers } : null,
       guesses: reveal ? { ...S.guesses } : null,
       score: reveal ? { ...S.score } : null,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'secretnumber') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     Object.assign(S, snap);
     S.viewer = 'B';
@@ -645,6 +662,7 @@ export function mountSecretNumber(root, params, ctx) {
     S.ones = { A: 0, B: snap.onesSelf };
     S.tickets = { A: new Array(snap.oppTickets || 0), B: snap.ticketsSelf || [] };
     S.clues = { A: [], B: snap.cluesSelf || [] };
+    S.picks = { A: null, B: snap.myPick || null };
     S.guesses = { A: {}, B: snap.myGuess || { own: '', opp: '' } };
     if (snap.screen === 'play' && snap.round === 1 && snap.phase === 'pick' && !(snap.cluesSelf || []).length) resetOnlineRecord(S);
     if (snap.screen === 'result' && !wasResult) {
@@ -660,13 +678,17 @@ export function mountSecretNumber(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 제출할 수 없습니다 — 화면이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
   /* ======================================================================
      렌더
      ====================================================================== */
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 화면이 바뀝니다');
@@ -677,7 +699,7 @@ export function mountSecretNumber(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -1070,7 +1092,7 @@ export function mountSecretNumber(root, params, ctx) {
       }
       if (a === 'rematch') {
         sfx.tap();
-        if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+        if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'rematch', seq: actSync.nextSeq() }); paint(false); return; }
         newMatch();
         return;
       }
@@ -1101,9 +1123,13 @@ export function mountSecretNumber(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'pick') pickTicket('B', a.ticket);
         else if (a.t === 'guess') submitGuess('B', { own: a.own, opp: a.opp });
-        else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
+        else return;
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newMatch();
       // 호스트도 자기 정답을 제출해야 결과가 난다
