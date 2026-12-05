@@ -1999,6 +1999,58 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
   border-style: dashed;
   border-color: var(--cyan);
 }
+.mr-cell.is-stagger {
+  animation: mr-drop .24s cubic-bezier(.22, 1, .36, 1) both;
+  animation-delay: calc(var(--stagger-idx, 0) * 110ms);
+}
+@keyframes mr-drop {
+  from { opacity: 0; transform: scale(.72); }
+  to { opacity: 1; transform: scale(1); }
+}
+.mr-prove-bar {
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 114, 138, .35);
+  background: rgba(255, 114, 138, .08);
+}
+.mr-prove-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  font-size: 12px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.mr-prove-sub {
+  font-size: 11px;
+  color: var(--ink-mute);
+}
+.mr-prove-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  overflow: hidden;
+}
+.mr-prove-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), var(--cyan));
+  transition: width .2s ease;
+}
+.mr-giveup-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mr-giveup-hint {
+  font-size: 11px;
+  color: var(--ink-mute);
+}
 .is-act-locked {
   cursor: progress;
 }

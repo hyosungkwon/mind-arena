@@ -159,7 +159,7 @@ function analyzeBoard(board) {
 }
 
 /* 현재 보드에서 남은 타일(tilesLeft)로 순환선을 완성할 수 있는지 제한 백트래킹 탐색 */
-function solveLoop(board, tilesLeft, nodeBudget = { n: 2600 }) {
+function solveLoop(board, tilesLeft, nodeBudget = { n: 1200 }) {
   const info = analyzeBoard(board);
   if (info.complete) return [];
   if (tilesLeft <= 0 || nodeBudget.n <= 0) return null;
@@ -195,8 +195,8 @@ function chooseAiMove(board, tilesLeft, personaId) {
   const info0 = analyzeBoard(work);
   if (info0.openEnds.some((e) => e.blocked)) return { kind: 'impossible' };
 
-  // 1. 1~3수 안에 즉시 완성 가능한 해답이 있으면 무조건 승!
-  const quick = solveLoop(cloneBoard(board), Math.min(3, tilesLeft), { n: 1800 });
+  // 1. 1~3수 안에 즉시 완성 가능한 해답이 있으면 무조건 승! (대화형 경로 nodeBudget 1200)
+  const quick = solveLoop(cloneBoard(board), Math.min(3, tilesLeft), { n: 1200 });
   if (quick && quick.length >= 1 && quick.length <= 3) {
     // 일렬 배치 규칙에 맞는지 검사
     const bCheck = cloneBoard(board);
@@ -213,9 +213,9 @@ function chooseAiMove(board, tilesLeft, personaId) {
     if (ok) return { kind: 'place', steps: quick };
   }
 
-  // 2. 남은 타일이 적을 때 완성 불가능 여부 검사 → 불가능 선언
+  // 2. 남은 타일이 적을 때 완성 불가능 여부 검사 → 불가능 선언 (대화형 경로 nodeBudget 1200)
   if (tilesLeft <= 6) {
-    const possible = solveLoop(cloneBoard(board), tilesLeft, { n: 2600 });
+    const possible = solveLoop(cloneBoard(board), tilesLeft, { n: 1200 });
     if (!possible) return { kind: 'impossible' };
   }
 
@@ -279,6 +279,8 @@ export function mountMonorail(root, params, ctx) {
     viewer: 'A',
     phase: 'play', // 'play' | 'prove'
     challenger: null, // 불가능 선언자
+    proveStartLeft: 0, // 증명 시작 시점 남은 타일 수
+    proveSteps: [], // 일괄 증명 해답 (110ms stagger 연출)
     pending: [], // 이번 턴에 놓은 타일 [{r, c, shape}]
     pickedShape: 'WE',
     turnCount: 0,
@@ -303,6 +305,12 @@ export function mountMonorail(root, params, ctx) {
   function wait(ms) {
     return new Promise((res) => {
       const t = window.setTimeout(() => { if (!dead) res(); }, ms);
+      timers.add(t);
+    });
+  }
+  function yieldMainThread() {
+    return new Promise((res) => {
+      const t = window.setTimeout(() => { if (!dead) res(); }, 0);
       timers.add(t);
     });
   }
@@ -385,18 +393,21 @@ export function mountMonorail(root, params, ctx) {
       commitTurn(S.viewer);
       return;
     }
-    const move = chooseAiMove(S.board, S.tilesLeft, 'cautious');
     toast('시간 초과 · 자동 배치', 1800);
-    if (move.kind === 'impossible') declareImpossible(S.viewer);
-    else {
-      const st = move.steps[0];
-      placeOne(S.viewer, st.r, st.c, st.shape);
-      if (online && !isHost) {
-        sendAction({ t: 'commit', seq: actSync.nextSeq() });
-      } else if (S.screen === 'play' && S.pending.length) {
-        commitTurn(S.viewer);
+    yieldMainThread().then(() => {
+      if (dead || !needsHumanNow()) return;
+      const move = chooseAiMove(S.board, S.tilesLeft, 'cautious');
+      if (move.kind === 'impossible') declareImpossible(S.viewer);
+      else {
+        const st = move.steps[0];
+        placeOne(S.viewer, st.r, st.c, st.shape);
+        if (online && !isHost) {
+          sendAction({ t: 'commit', seq: actSync.nextSeq() });
+        } else if (S.screen === 'play' && S.pending.length) {
+          commitTurn(S.viewer);
+        }
       }
-    }
+    });
   }
 
   function onModalEvent(e) {
@@ -434,6 +445,8 @@ export function mountMonorail(root, params, ctx) {
     S.viewer = online ? seat : (S.mode === 'local' ? S.turn : 'A');
     S.phase = 'play';
     S.challenger = null;
+    S.proveStartLeft = 0;
+    S.proveSteps = [];
     S.pending = [];
     S.pickedShape = 'WE';
     S.turnCount = 0;
@@ -595,6 +608,8 @@ export function mountMonorail(root, params, ctx) {
       if (actor !== seat || actSync.isLocked()) return false;
       S.challenger = actor;
       S.phase = 'prove';
+      S.proveStartLeft = S.tilesLeft;
+      S.proveSteps = [];
       S.turn = other(actor);
       S.pending = [];
       const seq = actSync.nextSeq();
@@ -607,6 +622,8 @@ export function mountMonorail(root, params, ctx) {
     const prover = other(actor);
     S.challenger = actor;
     S.phase = 'prove';
+    S.proveStartLeft = S.tilesLeft;
+    S.proveSteps = [];
     S.turn = prover;
     S.pending = [];
     feed(`⚠ ${nameOf(actor)}: "불가능!" 선언 — ${nameOf(prover)}님이 순환선을 완성해 증명해야 합니다`, 'hl');
@@ -653,10 +670,11 @@ export function mountMonorail(root, params, ctx) {
     if (dead || S.screen !== 'play' || S.mode !== 'ai' || S.turn !== 'B' || S.phase !== 'play') return;
     S.thinking = true;
     paint();
-    await wait(650 + Math.random() * 550);
+    await wait(450 + Math.random() * 350);
+    await yieldMainThread();
     if (dead || S.turn !== 'B' || S.phase !== 'play') return;
-    S.thinking = false;
     const move = chooseAiMove(S.board, S.tilesLeft, S.persona);
+    S.thinking = false;
     if (move.kind === 'impossible') {
       declareImpossible('B');
       return;
@@ -665,7 +683,7 @@ export function mountMonorail(root, params, ctx) {
       if (dead || S.screen !== 'play') return;
       placeOne('B', step.r, step.c, step.shape);
       if (S.screen !== 'play') return;
-      await wait(320);
+      await wait(110);
     }
     if (!dead && S.screen === 'play' && S.pending.length) commitTurn('B');
   }
@@ -674,22 +692,32 @@ export function mountMonorail(root, params, ctx) {
     if (dead || S.screen !== 'play' || S.mode !== 'ai' || S.phase !== 'prove' || S.turn !== 'B') return;
     S.thinking = true;
     paint();
-    await wait(900);
+    await wait(300);
+    await yieldMainThread();
     if (dead || S.phase !== 'prove' || S.turn !== 'B') return;
-    S.thinking = false;
     const sol = solveLoop(cloneBoard(S.board), S.tilesLeft, { n: 4500 });
+    S.thinking = false;
     if (!sol || !sol.length) {
       giveUpProve('B');
       return;
     }
-    toast('AI가 순환선 해답을 찾았습니다!', 1800);
-    for (const step of sol) {
-      if (dead || S.screen !== 'play') return;
-      placeOne('B', step.r, step.c, step.shape);
-      if (S.screen !== 'play') return;
-      await wait(320);
+    // 해답을 한 번에 보드에 반영해 1회 렌더/스냅샷으로 처리, 화면은 110ms CSS stagger 연출
+    S.proveSteps = sol.map((st, idx) => ({ r: st.r, c: st.c, shape: st.shape, idx }));
+    for (let i = 0; i < sol.length; i += 1) {
+      const st = sol[i];
+      S.board[st.r][st.c] = { shape: st.shape, by: 'B', pending: false, stagger: i };
+      S.tilesLeft = Math.max(0, S.tilesLeft - 1);
     }
-    if (!dead && S.screen === 'play') giveUpProve('B');
+    S.pending = [];
+    sfx.place();
+    toast(`AI가 순환선 해답(${sol.length}장)을 찾았습니다!`, 1800);
+    const an = analyzeBoard(S.board);
+    if (an.complete) {
+      feed(`${nameOf('B')}: 순환선 완성 증명 (${sol.length}장)`, 'green');
+      endGame('B', '불가능 선언 반박 · 순환선 완성 증명');
+      return;
+    }
+    giveUpProve('B');
   }
 
   function endGame(winner, reason = '') {
@@ -750,6 +778,8 @@ export function mountMonorail(root, params, ctx) {
       turn: S.turn,
       phase: S.phase,
       challenger: S.challenger,
+      proveStartLeft: S.proveStartLeft,
+      proveSteps: S.proveSteps.slice(),
       pending: S.pending.slice(),
       turnCount: S.turnCount,
       feed: S.feed.slice(),
@@ -984,10 +1014,12 @@ export function mountMonorail(root, params, ctx) {
           cell && cell.station ? 'is-station' : '',
           cell && cell.pending ? 'is-pending' : '',
           cell && cell.local ? 'is-local' : '',
+          cell && cell.stagger != null ? 'is-stagger' : '',
           canPlaceSelected ? 'is-valid' : (canPlaceAny ? 'is-maybe' : ''),
         ].filter(Boolean).join(' ');
+        const staggerStyle = cell && cell.stagger != null ? ` style="--stagger-idx:${cell.stagger}"` : '';
         const svg = cell ? `<svg class="mr-svg" viewBox="0 0 48 48" aria-hidden="true">${TILE_MAP[cell.shape].svg}</svg>` : '';
-        cells.push(`<button class="${cls}" type="button" data-cell="${r},${c}" ${locked ? 'aria-disabled="true"' : ''} aria-label="${r + 1}행 ${c + 1}열">
+        cells.push(`<button class="${cls}"${staggerStyle} type="button" data-cell="${r},${c}" ${locked ? 'aria-disabled="true"' : ''} aria-label="${r + 1}행 ${c + 1}열">
           ${svg}
           ${cell && cell.station ? '<span class="mr-st">역</span>' : ''}
         </button>`);
@@ -1024,10 +1056,13 @@ export function mountMonorail(root, params, ctx) {
       <div class="mr-btns">
         <button class="btn btn-ghost btn-sm" data-act="undo" type="button" ${(!S.pending.length || locked) ? 'disabled' : ''}>되돌리기</button>
         ${isProve
-          ? `<button class="btn btn-fold btn-sm" data-act="giveup" type="button" ${lockAttr}>증명 포기</button>`
+          ? `<div class="mr-giveup-wrap">
+              <button class="btn btn-fold btn-sm" data-act="giveup" type="button" ${lockAttr}>증명 포기</button>
+              <span class="mr-giveup-hint">남은 타일로 완성 불가 → 포기</span>
+            </div>`
           : (S.pending.length
             ? `<button class="btn btn-gold" data-act="commit" type="button" ${lockAttr}>${S.pending.length}장 배치 · 턴 넘기기</button>`
-            : `<button class="btn btn-danger btn-sm" data-act="impossible" type="button" ${(S.turnCount < 1 || locked) ? 'disabled' : ''}>불가능 선언!</button>`)}
+            : `<button class="btn btn-danger btn-sm" data-act="impossible" type="button" ${(S.turnCount < 1 || locked) ? 'disabled' : ''} ${S.turnCount < 1 ? 'title="첫 턴(1회 배치) 이후부터 불가능 선언이 가능합니다" aria-label="불가능 선언 불가: 첫 턴 이후부터 가능합니다"' : ''}>불가능 선언!</button>`)}
       </div>
     </div>`;
   }
@@ -1035,6 +1070,20 @@ export function mountMonorail(root, params, ctx) {
   function feedHTML() {
     const rows = S.feed.slice(-6).reverse().map((f) => `<div class="feed-row ${f.cls}"><span class="fr-t">${esc(f.text)}</span></div>`).join('');
     return `<div class="feed">${rows || '<div class="feed-empty">기록이 없습니다</div>'}</div>`;
+  }
+
+  function proveProgressHTML() {
+    if (S.phase !== 'prove') return '';
+    const total = Math.max(1, S.proveStartLeft || (S.tilesLeft + S.pending.length));
+    const placed = Math.max(0, total - S.tilesLeft);
+    const pct = Math.min(100, Math.round((placed / total) * 100));
+    return `<div class="mr-prove-bar" role="status" aria-live="polite">
+      <div class="mr-prove-head">
+        <span>⚠ <b>증명 중</b> · 놓은 <b>${placed}/${total}장</b> · 남은 타일 <b>${S.tilesLeft}장</b></span>
+        <span class="mr-prove-sub">${esc(nameOf(S.challenger))} 선언 → ${esc(nameOf(S.turn))} 증명</span>
+      </div>
+      <div class="mr-prove-track"><span class="mr-prove-fill" style="width:${pct}%"></span></div>
+    </div>`;
   }
 
   function renderGame() {
@@ -1054,7 +1103,7 @@ export function mountMonorail(root, params, ctx) {
           <span class="v" style="font-size:15px">${S.turn === 'B' ? (S.phase === 'prove' ? '증명 중' : '차례') : '대기'}</span>
         </div>
       </div>
-      ${S.phase === 'prove' ? `<div class="hint lose" style="margin:0 0 10px"><span class="h-ico">⚠</span><span><b>${esc(nameOf(S.challenger))}</b>님이 불가능을 선언했습니다 — <b>${esc(nameOf(S.turn))}</b>님이 순환선을 완성해야 합니다.</span></div>` : ''}
+      ${proveProgressHTML()}
       ${boardHTML()}
       ${paletteHTML()}
       ${feedHTML()}
