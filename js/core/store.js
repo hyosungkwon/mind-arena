@@ -206,6 +206,7 @@ export const MATCH_DEFAULTS = {
   wallgo: { seats: 2, size: 7, fillAi: true, timer: 30 },
   minusauction: { seats: 4, deckSize: 24, fillAi: true, timer: 25 },
   gemauction: { seats: 4, rounds: 8, gold: 100, fillAi: true, timer: 30 },
+  auctionbingo: { seats: 4, targetLines: 2, coins: 70, fillAi: true, timer: 30 },
 };
 
 export function matchPrefs(gameId) {

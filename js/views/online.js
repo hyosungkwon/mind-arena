@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction'];
+const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction', 'auctionbingo'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타' };
@@ -150,6 +150,13 @@ export const SETTING_SCHEMA = {
     { k: 'seats', label: '참여 인원', opts: [[3, '3인'], [4, '4인'], [5, '5인']] },
     { k: 'rounds', label: '라운드 수', opts: [[6, '6라운드'], [8, '8라운드'], [10, '10라운드']] },
     { k: 'gold', label: '시작 자금', opts: [[80, '80G'], [100, '100G'], [120, '120G']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '입찰 제한시간', opts: [[0, '무제한'], [20, '20초'], [30, '30초'], [45, '45초']] },
+  ],
+  auctionbingo: [
+    { k: 'seats', label: '참여 인원', opts: [[3, '3인'], [4, '4인'], [5, '5인']] },
+    { k: 'targetLines', label: '목표 빙고', opts: [[2, '2줄 선달성'], [3, '3줄 선달성']] },
+    { k: 'coins', label: '시작 코인', opts: [[50, '50C'], [70, '70C'], [90, '90C']] },
     { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
     { k: 'timer', label: '입찰 제한시간', opts: [[0, '무제한'], [20, '20초'], [30, '30초'], [45, '45초']] },
   ],
@@ -624,7 +631,7 @@ export function renderRoom(root, params, ctx) {
     stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
 
     function isMultiGameId(id) {
-      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society' || id === 'wallgo' || id === 'minusauction' || id === 'gemauction';
+      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society' || id === 'wallgo' || id === 'minusauction' || id === 'gemauction' || id === 'auctionbingo';
     }
 
     function maxSeatsOf() {
@@ -634,7 +641,7 @@ export function renderRoom(root, params, ctx) {
       if (pickedGame === 'society') {
         return Math.max(4, Math.min(6, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 5));
       }
-      if (pickedGame === 'minusauction' || pickedGame === 'gemauction') {
+      if (pickedGame === 'minusauction' || pickedGame === 'gemauction' || pickedGame === 'auctionbingo') {
         return Math.max(3, Math.min(5, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 4));
       }
       if (pickedGame === 'quattro' || pickedGame === 'yut' || pickedGame === 'wallgo') {

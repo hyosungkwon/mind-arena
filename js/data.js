@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.14.0';
+export const APP_VERSION = '4.15.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -741,6 +741,29 @@ const RULES_GEMAUCTION = `
 <div class="callout">동률 충돌을 유도해 라이벌의 자금을 태우거나, 상대가 노리는 세트 마지막 보석을 저격 입찰하는 수싸움이 핵심입니다.</div>
 `;
 
+const RULES_AUCTIONBINGO = `
+<h4>한눈에</h4>
+<p>3~5명이 각자 <b>1~9 숫자가 무작위로 배치된 3×3 빙고판</b>과 코인(50·70·90C)을 들고, 매 라운드 경매되는 번호에 <b>동시 비공개 입찰</b>해 빙고 줄을 완성하는 심리 경매전입니다.</p>
+<div class="kv"><span>인원</span><span>3~5인 (AI · 온라인)</span></div>
+<div class="kv"><span>목표 · 자금</span><span>2줄(기본) 또는 3줄 선달성 / 50 · 70(기본) · 90C</span></div>
+<div class="kv"><span>경매 번호</span><span>1~9 총 9개 무작위 순서 (최대 9라운드)</span></div>
+<div class="kv"><span>입찰 제한시간</span><span>무제한 · 20 · 30 · 45초</span></div>
+
+<h4>입찰 &amp; 개찰 규칙</h4>
+<ul>
+  <li><b>단독 최고가</b> — 입찰 코인을 지불하고 해당 번호를 본인 3×3 빙고판에 마킹합니다.</li>
+  <li><b>최고가 동률 (경매 충돌!)</b> — 해당 번호는 <b>유찰·소멸</b>되어 아무도 마킹하지 못하며, 동률 최고 입찰자들은 각자 <b>입찰금의 절반(버림)을 손실</b>합니다.</li>
+  <li><b>전원 0C</b> — 해당 번호가 소멸되며 코인 변동은 없습니다.</li>
+</ul>
+
+<h4>승부 &amp; 심리전</h4>
+<ul>
+  <li>누군가 <b>목표 빙고 줄(2줄/3줄)</b>을 먼저 완성하면 즉시 우승합니다.</li>
+  <li>9라운드가 모두 끝나도 목표 미달성이면 <b>완성 빙고 줄 수 → 마킹 칸 수 → 잔여 코인</b> 순으로 순위를 정합니다.</li>
+  <li>모든 참가자의 3×3 판과 리치(🔥1칸 남음) 상태가 공개되므로, <b>상대의 빙고 완성 번호를 저격 낙찰하거나 충돌로 소멸</b>시키는 견제가 핵심입니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1017,6 +1040,12 @@ export const GAMES = [
     genres: ['경매', '심리', '전략'], roundLabel: '8라운드 · 비밀 입찰',
     desc: '보석 4종에 동시 비공개 입찰! 단독 최고가만 낙찰, 동률이면 입찰금 절반 손실·유찰되는 3~5인 심리 경매전.',
     playable: true, phase: 11, accent: 'gold', icon: '💎', rules: RULES_GEMAUCTION,
+  },
+  {
+    id: 'auctionbingo', name: '경매 빙고', sub: 'AUCTION BINGO', players: 5, playersLabel: '3~5인',
+    genres: ['경매', '심리', '보드'], roundLabel: '3×3 · 코인 비밀 입찰',
+    desc: '1~9 번호에 코인을 비밀 입찰해 내 3×3 빙고판을 완성하라! 동률 충돌로 상대의 핵심 번호를 소멸시키는 3~5인 심리 경매전.',
+    playable: true, phase: 11, accent: 'cyan', icon: '🎯', rules: RULES_AUCTIONBINGO,
   },
 ];
 

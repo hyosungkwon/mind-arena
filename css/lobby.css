@@ -1340,3 +1340,34 @@
 .aga-gem.g-rub { border-color: rgba(255, 125, 138, .7); background: linear-gradient(160deg, rgba(255, 125, 138, .22), var(--panel)); }
 .aga-gem.g-eme { border-color: rgba(87, 214, 174, .7); background: linear-gradient(160deg, rgba(87, 214, 174, .22), var(--panel)); transform: translateY(-2px); }
 .aga-gem.g-sap { border-color: rgba(143, 183, 255, .7); background: linear-gradient(160deg, rgba(143, 183, 255, .22), var(--panel)); }
+
+.gc-art-ab::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(143, 183, 255, .30), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(87, 214, 174, .26), transparent 64%);
+}
+.art-ab {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 26px);
+  gap: 4px;
+  align-content: center;
+  justify-content: center;
+  padding-bottom: 14px;
+}
+.aab-c {
+  width: 26px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink-dim);
+}
+.aab-c.hi { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.aab-c.cur { border-color: var(--gold-hi); background: var(--gold-soft); color: var(--gold-hi); }

@@ -5274,3 +5274,132 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
   background: var(--panel-3);
   color: var(--ink);
 }
+
+/* ==========================================================================
+   v4.15.0 — 경매 빙고 (AUCTION BINGO · 3~5인 3×3 코인 비밀 입찰)
+   ========================================================================== */
+.ab-stage {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  gap: 10px;
+  align-items: stretch;
+}
+.ab-lot-card,
+.ab-my-board {
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.ab-lot-card { align-items: center; text-align: center; gap: 6px; }
+.ab-lot-k { font-size: 11px; font-weight: 800; color: var(--ink-mute); letter-spacing: .04em; }
+.ab-lot-num {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  border: 2px solid var(--gold);
+  background: var(--gold-soft);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-num);
+  font-size: 34px;
+  font-weight: 900;
+  color: var(--gold-hi);
+}
+.ab-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--panel-3);
+  color: var(--ink-dim);
+}
+.ab-tag.is-hot { background: var(--green-soft); color: var(--green); }
+.ab-tag.is-warm { background: var(--gold-soft); color: var(--gold-hi); }
+
+.ab-mb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 7px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-dim);
+}
+.ab-mb-head b { font-family: var(--font-num); color: var(--gold-hi); }
+
+.ab-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+}
+.ab-cell {
+  height: 40px;
+  min-width: 0;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-num);
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink-dim);
+}
+.ab-cell.is-cur { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-hi); box-shadow: inset 0 0 0 1px var(--gold); }
+.ab-cell.is-reach { border-style: dashed; border-color: rgba(127, 196, 219, .65); }
+.ab-cell.is-mark { border-color: var(--cyan); background: var(--cyan-soft); color: var(--ink); }
+.ab-cell.is-win { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.ab-cell.is-burn { opacity: .32; text-decoration: line-through; }
+
+.ab-grid.is-mini { width: 78px; flex: 0 0 78px; gap: 3px; }
+.ab-grid.is-mini .ab-cell { height: 22px; font-size: 11px; border-radius: 5px; }
+
+.ab-opps {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ab-p {
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.ab-p.ab-a { border-left-color: var(--gold); }
+.ab-p.ab-b { border-left-color: var(--cyan); }
+.ab-p.ab-c { border-left-color: var(--violet); }
+.ab-p.ab-d { border-left-color: var(--green); }
+.ab-p.ab-e { border-left-color: var(--red); }
+.ab-p.is-me { background: var(--panel-2); border-color: var(--line-strong); }
+.ab-p.is-threat { border-color: rgba(255, 125, 138, .52); }
+.ab-p-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ab-p-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}

@@ -236,6 +236,17 @@ function artFor(g) {
       <div class="art-vs">SECRET BID · 3~5P</div>
     </div>`;
   }
+  if (g.id === 'auctionbingo') {
+    return `<div class="gc-art gc-art-ab">
+      <div class="art-glow"></div>
+      <div class="art-ab">
+        <span class="aab-c hi">7</span><span class="aab-c hi">3</span><span class="aab-c hi">9</span>
+        <span class="aab-c">2</span><span class="aab-c cur">5</span><span class="aab-c">8</span>
+        <span class="aab-c">4</span><span class="aab-c">1</span><span class="aab-c">6</span>
+      </div>
+      <div class="art-vs">3×3 AUCTION BINGO · 3~5P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>
