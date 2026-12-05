@@ -955,3 +955,27 @@ body.is-spectator #screen {
 .ma-forfeit p { color: var(--ink-dim); font-size: 13.5px; line-height: 1.7; }
 .ma-forfeit .mf-actions { margin-top: 18px; display: flex; gap: 9px; }
 .ma-forfeit .mf-actions .btn { flex: 1; }
+
+/* ==========================================================================
+   v5.4.0 — 8석 대기실 마감 & 다중 관전자 배지
+   ========================================================================== */
+.room-head-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.rp.seat-g { border-left: 3px solid var(--cyan); }
+.rp.seat-h { border-left: 3px solid var(--violet); }
+.room-players.multi.is-eight {
+  gap: 7px;
+}
+.room-players.multi.is-eight .rp {
+  padding: 9px 10px;
+}
+.room-players.multi.is-eight .rp-name {
+  font-size: 13px;
+}
+.room-players.multi.is-eight .rp-tag {
+  font-size: 10.5px;
+}

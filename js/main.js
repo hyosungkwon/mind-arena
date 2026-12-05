@@ -73,7 +73,10 @@ function teardown() {
   document.querySelectorAll('#layer .modal-back, #layer .curtain').forEach((n) => n.remove());
   document.body.style.overflow = '';
   const specBar = document.getElementById('ma-spec-bar');
-  if (specBar) specBar.remove();
+  if (specBar) {
+    if (typeof specBar._offSpec === 'function') { try { specBar._offSpec(); } catch { /* noop */ } }
+    specBar.remove();
+  }
   if (socialOverlay && typeof socialOverlay.destroy === 'function') {
     try { socialOverlay.destroy(); } catch { /* noop */ }
   }
@@ -141,11 +144,20 @@ function render() {
         const sb = document.createElement('div');
         sb.id = 'ma-spec-bar';
         sb.className = 'spec-bar';
-        sb.innerHTML = `<span><b>👁 관전 모드</b> · 실시간 중계 시청 중 (${esc(gameCtx.room.code)})</span><button type="button" class="btn btn-ghost btn-sm" id="ma-spec-leave">나가기</button>`;
+        const paintSpecBar = (cnt = gameCtx.room.spectatorCount || 1) => {
+          const span = sb.querySelector('[data-spec-txt]');
+          if (span) span.innerHTML = `<b>👁 관전 모드</b> · 실시간 중계 시청 중 (${esc(gameCtx.room.code)} · ${Math.max(1, cnt)}명)`;
+        };
+        sb.innerHTML = `<span data-spec-txt></span><button type="button" class="btn btn-ghost btn-sm" id="ma-spec-leave">나가기</button>`;
+        paintSpecBar();
         sb.querySelector('#ma-spec-leave').addEventListener('click', () => {
           sfx.tap();
           closeSession({ silent: true }).finally(() => go('#/online'));
         });
+        if (typeof gameCtx.room.onSpectators === 'function') {
+          const offSpec = gameCtx.room.onSpectators((cnt) => paintSpecBar(cnt));
+          sb._offSpec = offSpec;
+        }
         document.body.appendChild(sb);
       }
       if (id === 'blackwhite') current = mountBlackWhite(screen, params, gameCtx);

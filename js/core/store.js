@@ -22,6 +22,7 @@ export const DEFAULT_STATE = {
     lastPersona: 'cautious',
     match: {},
     hiddenRules: {},
+    favorites: [],
   },
 };
 
@@ -80,6 +81,9 @@ function normalize(saved, base) {
   out.players.look = normalizeLook(out.players.look || out.players.avatar);
   out.prefs = { ...base.prefs, ...(saved.prefs || {}) };
   out.prefs.hiddenRules = (out.prefs.hiddenRules && typeof out.prefs.hiddenRules === 'object') ? { ...out.prefs.hiddenRules } : {};
+  out.prefs.favorites = Array.isArray(out.prefs.favorites)
+    ? [...new Set(out.prefs.favorites.filter((x) => typeof x === 'string'))]
+    : [];
   out.history = Array.isArray(saved.history) ? saved.history.filter(isMatch).slice(-300) : [];
   out.version = 1;
   return out;
@@ -175,6 +179,43 @@ export function resetAutoRules() {
     state.prefs = { ...state.prefs, hiddenRules: {} };
     return state;
   });
+}
+
+export function favoriteIds() {
+  const st = loadState();
+  return Array.isArray(st.prefs && st.prefs.favorites) ? st.prefs.favorites.slice() : [];
+}
+
+export function isFavorite(gameId) {
+  return !!gameId && favoriteIds().includes(gameId);
+}
+
+export function toggleFavorite(gameId) {
+  if (!gameId) return false;
+  let added = false;
+  update((state) => {
+    const cur = Array.isArray(state.prefs && state.prefs.favorites) ? state.prefs.favorites.slice() : [];
+    const idx = cur.indexOf(gameId);
+    if (idx >= 0) { cur.splice(idx, 1); added = false; }
+    else { cur.unshift(gameId); added = true; }
+    state.prefs = { ...state.prefs, favorites: cur };
+    return state;
+  });
+  return added;
+}
+
+export function recentGameIds(limit = 6) {
+  const st = loadState();
+  const seen = new Set();
+  const out = [];
+  for (let i = (st.history || []).length - 1; i >= 0 && out.length < limit; i -= 1) {
+    const gid = st.history[i] && st.history[i].gameId;
+    if (gid && !seen.has(gid)) {
+      seen.add(gid);
+      out.push(gid);
+    }
+  }
+  return out;
 }
 
 /* ---------- 경기 설정(게임별로 기억) ---------- */

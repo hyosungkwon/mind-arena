@@ -2,7 +2,7 @@
    views/lobby.js — 아케이드 로비
    ========================================================================== */
 
-import { loadState, isAutoRuleHidden, setAutoRuleHidden } from '../core/store.js';
+import { loadState, isAutoRuleHidden, setAutoRuleHidden, isFavorite, toggleFavorite, favoriteIds, recentGameIds } from '../core/store.js';
 import { summarize } from '../core/stats.js';
 import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame } from '../data.js';
 import { openModal, esc, toast, icons } from '../core/ui.js';
@@ -433,9 +433,10 @@ function artFor(g) {
   </div>`;
 }
 
-function playableCard(g, index) {
+function playableCard(g, index, fav = false) {
   return `<article class="game-card" data-game="${g.id}">
     ${artFor(g)}
+    <button type="button" class="gc-fav ${fav ? 'is-on' : ''}" data-fav="${g.id}" aria-label="${esc(g.name)} 즐겨찾기" aria-pressed="${fav ? 'true' : 'false'}">${fav ? '★' : '☆'}</button>
     <div class="gc-body">
       <div class="gc-top">
         <span class="badge badge-live">플레이 가능</span>
@@ -484,7 +485,10 @@ export function renderLobby(root, params, ctx) {
   const sum = summarize();
   let filter = 'all';
   let genre = '전체';
+  let sortBy = 'default'; // 'default' | 'newest' | 'fav'
   let query = '';
+  const recentIds = recentGameIds(6);
+  const recentGames = recentIds.map((id) => getGame(id)).filter(Boolean);
 
   const total = sum.overall.total;
   const rate = sum.overall.winRate;
@@ -579,6 +583,13 @@ export function renderLobby(root, params, ctx) {
       </div>
     </section>` : ''}
 
+    ${recentGames.length ? `<section class="recent-strip" aria-label="최근 플레이 게임">
+      <div class="rc-s-head"><span>⏱ 최근 플레이</span><i>바로 시작</i></div>
+      <div class="rc-s-row">
+        ${recentGames.map((g) => `<button type="button" class="rc-pill" data-go="#/game/${g.id}?mode=ai"><span>${g.icon || '🎮'}</span><b>${esc(g.name)}</b></button>`).join('')}
+      </div>
+    </section>` : ''}
+
     <div class="filter-wrap">
       <div class="lb-search-row">
         <input type="search" class="input lb-search-in" id="lb-search" placeholder="🔍 ${GAMES.length}종 게임 이름·장르 검색…" autocomplete="off" aria-label="게임 검색">
@@ -588,17 +599,23 @@ export function renderLobby(root, params, ctx) {
           <button type="button" data-filter="${f.id}" class="${f.id === 'all' ? 'is-active' : ''}" role="tab">
             ${esc(f.label)}<span class="n">${countByFilter(f.id)}</span>
           </button>`).join('')}
+        <button type="button" data-filter="fav" role="tab">⭐ 즐겨찾기<span class="n" id="lb-fav-n">${favoriteIds().length}</span></button>
       </div>
       <div class="genre-tabs" role="tablist" aria-label="장르 필터">
         ${GENRE_FILTERS.map((g) => `
           <button type="button" data-genre="${g}" class="${g === '전체' ? 'is-active' : ''}">${esc(g)}</button>`).join('')}
+      </div>
+      <div class="sort-tabs" role="tablist" aria-label="정렬">
+        <button type="button" data-sort="default" class="is-active">기본순</button>
+        <button type="button" data-sort="newest">최신 출시순</button>
+        <button type="button" data-sort="fav">⭐ 즐겨찾기 우선</button>
       </div>
     </div>
 
     <div id="lobby-list"></div>
 
     <div class="lobby-note">
-      <b>COMPLETE ARCADE</b> — 로비 카탈로그 <b>${GAMES.length}종 100% 플레이 가능</b> · 포인트 경제 · 시즌제 · 일일 미션/출석 · 2.5D 아바타 의상실 · 최대 6인 공개 방/관전을 지원합니다.
+      <b>COMPLETE ARCADE</b> — 로비 카탈로그 <b>${GAMES.length}종 100% 플레이 가능</b> · 포인트 경제 · 시즌제 · 일일 미션/출석 · 2.5D 아바타 의상실 · 최대 8인 공개 방/다중 관전을 지원합니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 비현금 게임 전용 포인트</span>
       <a class="portal-link" href="https://hyosungkwon.github.io/" target="_blank" rel="noopener noreferrer">← 통합 포털로</a>
     </div>
@@ -606,8 +623,10 @@ export function renderLobby(root, params, ctx) {
 
   const listEl = root.querySelector('#lobby-list');
 
-  function matchesFilter(g) {
-    if (filter !== 'all' && playerBucket(g) !== filter) return false;
+  function matchesFilter(g, favSet) {
+    if (filter === 'fav') {
+      if (!favSet.has(g.id)) return false;
+    } else if (filter !== 'all' && playerBucket(g) !== filter) return false;
     if (genre !== '전체' && !(g.genres || []).some((x) => x.includes(genre))) return false;
     if (query) {
       const q = query.toLowerCase();
@@ -618,16 +637,26 @@ export function renderLobby(root, params, ctx) {
   }
 
   function paint() {
-    const playable = GAMES.filter((g) => g.playable && matchesFilter(g));
-    const soon = GAMES.filter((g) => !g.playable && matchesFilter(g));
+    const favList = favoriteIds();
+    const favSet = new Set(favList);
+    const favBadge = root.querySelector('#lb-fav-n');
+    if (favBadge) favBadge.textContent = String(favList.length);
+
+    let playable = GAMES.filter((g) => g.playable && matchesFilter(g, favSet));
+    if (sortBy === 'newest') {
+      playable = playable.slice().reverse();
+    } else if (sortBy === 'fav') {
+      playable = playable.slice().sort((a, b) => (favSet.has(b.id) ? 1 : 0) - (favSet.has(a.id) ? 1 : 0));
+    }
+    const soon = GAMES.filter((g) => !g.playable && matchesFilter(g, favSet));
 
     listEl.innerHTML = `
       ${playable.length ? `
         <div class="section-head">
-          <h2>지금 플레이</h2>
+          <h2>${filter === 'fav' ? '⭐ 즐겨찾기 게임' : '지금 플레이'}</h2>
           <span class="sub">${playable.length}종</span>
         </div>
-        <div class="game-list">${playable.map((g, i) => playableCard(g, i)).join('')}</div>
+        <div class="game-list">${playable.map((g, i) => playableCard(g, i, favSet.has(g.id))).join('')}</div>
       ` : ''}
       ${soon.length ? `
         <div class="section-head">
@@ -637,7 +666,7 @@ export function renderLobby(root, params, ctx) {
         <div class="soon-list">${soon.map(soonCard).join('')}</div>
       ` : ''}
       ${!playable.length && !soon.length ? `
-        <div class="empty-state"><div class="big">🗂</div>조건에 맞는 게임이 없습니다.</div>
+        <div class="empty-state"><div class="big">${filter === 'fav' ? '☆' : '🗂'}</div>${filter === 'fav' ? '아직 즐겨찾기한 게임이 없습니다.<br>게임 카드 우측 상단의 ☆를 눌러 추가해 보세요.' : '조건에 맞는 게임이 없습니다.'}</div>
       ` : ''}
     `;
   }
@@ -670,8 +699,23 @@ export function renderLobby(root, params, ctx) {
   }
 
   function onClick(e) {
-    const t = e.target.closest('[data-go], [data-rule], [data-soon], [data-filter], [data-genre], [data-act]');
+    const t = e.target.closest('[data-fav], [data-sort], [data-go], [data-rule], [data-soon], [data-filter], [data-genre], [data-act]');
     if (!t) return;
+    if (t.dataset.fav) {
+      const added = toggleFavorite(t.dataset.fav);
+      sfx.tap();
+      const g = getGame(t.dataset.fav);
+      toast(added ? `⭐ ${g ? g.name : ''} 즐겨찾기 추가` : `${g ? g.name : ''} 즐겨찾기 해제`, 1400);
+      paint();
+      return;
+    }
+    if (t.dataset.sort) {
+      sortBy = t.dataset.sort;
+      sfx.tap();
+      root.querySelectorAll('[data-sort]').forEach((b) => b.classList.toggle('is-active', b === t));
+      paint();
+      return;
+    }
     if (t.dataset.act === 'pass') {
       sfx.tap();
       openSeasonPassModal({ onUpdate: (w) => refreshLobbyHud(w) });

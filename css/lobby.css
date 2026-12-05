@@ -1554,3 +1554,96 @@
 }
 .acc-b.clean { border-color: var(--cyan); background: var(--cyan-soft); color: var(--ink); }
 .acc-b.corr { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+
+/* ==========================================================================
+   v5.4.0 — 로비 UX (최근 플레이 · 즐겨찾기 · 정렬)
+   ========================================================================== */
+.recent-strip {
+  margin: 12px 0 6px;
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rc-s-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-dim);
+}
+.rc-s-head i { font-style: normal; font-size: 10.5px; color: var(--ink-mute); }
+.rc-s-row {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.rc-s-row::-webkit-scrollbar { display: none; }
+.rc-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.rc-pill:active { border-color: var(--gold); background: var(--gold-soft); }
+
+.sort-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.sort-tabs button {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-mute);
+}
+.sort-tabs button.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-hi);
+}
+
+.game-card { position: relative; }
+.gc-fav {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(10, 14, 20, .74);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--ink-dim);
+  transition: transform .12s ease, border-color .14s ease, color .14s ease;
+}
+.gc-fav:active { transform: scale(.9); }
+.gc-fav.is-on {
+  border-color: var(--gold);
+  background: rgba(10, 14, 20, .86);
+  color: #ffd166;
+}

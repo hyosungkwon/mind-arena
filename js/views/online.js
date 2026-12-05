@@ -790,6 +790,10 @@ export function renderRoom(root, params, ctx) {
       paint();
     }));
 
+    cleanups.push(session.onSpectators(() => {
+      if (!destroyed && !navigating) paint();
+    }));
+
     /* 호스트가 대기실에서 사라지면 게스트가 무한 대기하지 않도록 정리한다 */
     let hostGoneTimer = 0;
     cleanups.push(session.onPresence((opp) => {
@@ -861,7 +865,7 @@ export function renderRoom(root, params, ctx) {
 
       let playersHtml = '';
       if (maxSeats > 2) {
-        playersHtml = `<div class="room-players multi">
+        playersHtml = `<div class="room-players multi ${maxSeats >= 7 ? 'is-eight' : ''}">
           ${SEAT_ORDER.slice(0, maxSeats).map((st) => {
             const info = seatInfo(st);
             const here = !!(info && info.pid && seatOnline(st));
@@ -944,7 +948,10 @@ export function renderRoom(root, params, ctx) {
             <span class="eyebrow">${isSpec ? 'SPECTATE ROOM' : 'ONLINE ROOM'}</span>
             <h1>${esc(gameName(pickedGame))} <small>${isSpec ? '관전 대기' : '대기실'}</small></h1>
           </div>
-          <span class="badge ${isSpec ? 'badge-spec' : (onlineCount >= 2 ? 'badge-live' : 'badge-soon')}">${isSpec ? '👁 관전 중' : `${onlineCount}/${maxSeats} 접속`}</span>
+          <div class="room-head-badges">
+            ${session.spectatorCount > 0 ? `<span class="badge badge-spec">👁 ${session.spectatorCount}</span>` : ''}
+            <span class="badge ${isSpec ? 'badge-spec' : (onlineCount >= 2 ? 'badge-live' : 'badge-soon')}">${isSpec ? '👁 관전 중' : `${onlineCount}/${maxSeats} 접속`}</span>
+          </div>
         </div>
 
         <div class="room-code-card">

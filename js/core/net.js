@@ -168,7 +168,7 @@ export function hasSession() {
 }
 
 function listeners() {
-  return { meta: [], state: [], priv: [], action: [], presence: [], leave: [], closed: [] };
+  return { meta: [], state: [], priv: [], specs: [], action: [], presence: [], leave: [], closed: [] };
 }
 
 function emit(list, ...args) {
@@ -212,6 +212,7 @@ export async function openSession({ code, seat, initialMeta = null }) {
     status: (initialMeta && initialMeta.status) || 'lobby',
     opponent: { name: '', online: false, left: false },
     peers: {},
+    spectatorCount: 0,
     _l: listeners(),
     _unsubs: [],
     _hb: 0,
@@ -259,6 +260,7 @@ export async function openSession({ code, seat, initialMeta = null }) {
     return off;
   };
   s.onPresence = (fn) => sub(s._l.presence, fn);
+  s.onSpectators = (fn) => sub(s._l.specs, fn);
   s.onLeave = (fn) => sub(s._l.leave, fn);
   s.onClosed = (fn) => sub(s._l.closed, fn);
 
@@ -297,7 +299,28 @@ export async function openSession({ code, seat, initialMeta = null }) {
       document.removeEventListener('visibilitychange', onVisibleBeat);
       window.removeEventListener('pagehide', onVisibleBeat);
     });
+  } else {
+    const specRef = dbApi.ref(db, `${base}/specs/${pid}`);
+    const writeSpec = () => {
+      if (s._closed) return;
+      dbApi.set(specRef, { name: s.name, ts: serverNow() }).catch(() => {});
+    };
+    writeSpec();
+    try { dbApi.onDisconnect(specRef).remove(); } catch { /* noop */ }
+    s._hb = window.setInterval(writeSpec, HEARTBEAT_MS * 2);
   }
+  s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/specs`), (snap) => {
+    const v = snap.val() || {};
+    const now = serverNow();
+    let cnt = 0;
+    for (const row of Object.values(v)) {
+      if (row && row.ts && (now - row.ts) < OFFLINE_MS) cnt += 1;
+    }
+    if (cnt !== s.spectatorCount) {
+      s.spectatorCount = cnt;
+      emit(s._l.specs, cnt, s);
+    }
+  }));
   let lastPubCount = -1;
   s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/beats`), (snap) => {
     const v = snap.val() || {};
@@ -403,6 +426,11 @@ export async function closeSession({ silent = false } = {}) {
          안 그러면 다음 사람이 같은 좌석에 앉은 뒤 이 연결이 끊길 때 남의 하트비트를 0으로 덮어쓴다. */
       try { await dbApi.onDisconnect(beatRef).cancel(); } catch { /* noop */ }
       await dbApi.remove(beatRef);
+    } else {
+      const { db, dbApi } = await firebase();
+      const specRef = dbApi.ref(db, `mind_arena/rooms/${s.code}/specs/${s.pid}`);
+      try { await dbApi.onDisconnect(specRef).cancel(); } catch { /* noop */ }
+      await dbApi.remove(specRef);
     }
   } catch { /* noop */ }
   if (!silent) emit(s._l.leave, s);
