@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.17.0';
+export const APP_VERSION = '5.0.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -806,6 +806,26 @@ const RULES_FAKEDERBY = `
 <p>모든 경주 종료 후 <b>보유 칩이 가장 많은 참가자</b>가 우승합니다. 동점 시 우승마 적중 횟수로 가립니다.</p>
 `;
 
+const RULES_SPYMAFIA = `
+<h4>한눈에</h4>
+<p>5~8명이 비밀 역할을 나눠 갖고 <b>낮 처형 투표</b>와 <b>밤 비밀 작전</b>을 반복하는 정통 역할 은닉 심리전입니다. 온라인에서는 <b>좌석별 비공개 채널</b>로 본인 역할과 조사 결과만 전달됩니다.</p>
+<div class="kv"><span>인원</span><span>5~8인 (AI · 온라인 8석 확장!)</span></div>
+<div class="kv"><span>역할 구성</span><span>🕵️ 스파이(5~6인 1명 / 7~8인 2명) · 🔍 탐정 1 · 🛡 의사 1 · 👤 시민</span></div>
+<div class="kv"><span>단계 제한시간</span><span>무제한 · 20 · 35 · 60초</span></div>
+
+<h4>낮 &amp; 밤 진행</h4>
+<ul>
+  <li><b>☀ 낮 (처형 투표)</b> — 현장 발언 단서를 참고해 생존자 전원이 의심 인물 1명(또는 기권)에 동시 투표합니다. 단독 최다 득표자가 처형되며 정체가 공개됩니다.</li>
+  <li><b>🌙 밤 (비밀 작전)</b> — <b>스파이</b>는 시민 측 1명 제거 지목, <b>탐정</b>은 1명 조사(즉시 본인에게만 스파이 여부 통보), <b>의사</b>는 1명 보호(스파이 지목과 일치 시 구출!), <b>시민</b>은 경계합니다.</li>
+</ul>
+
+<h4>승리 조건</h4>
+<ul>
+  <li><b>🛡 시민 진영 승리</b> — 모든 스파이를 처형하면 즉시 승리!</li>
+  <li><b>🕵️ 스파이 진영 승리</b> — 생존 스파이 수가 생존 시민 측 수 이상이 되면 즉시 승리!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1100,6 +1120,14 @@ export const GAMES = [
     genres: ['추리', '심리', '다인'], roundLabel: '5마리 · 사기 단서 추리',
     desc: '진실 단서 3개와 사기 단서 1개 사이에서 모순을 간파해 1·2등마에 비밀 베팅! 단승 2.5배·쌍승 4배·단독 보너스까지 노리는 4~6인 경마 추리전.',
     playable: true, phase: 11, accent: 'crimson', icon: '🏇', rules: RULES_FAKEDERBY,
+  },
+
+  /* ---------- Phase 12 (8인 확장 · 정치/생존) ---------- */
+  {
+    id: 'spymafia', name: '스파이 / 마피아', sub: 'SPY / MAFIA', players: 8, playersLabel: '5~8인',
+    genres: ['심리', '추리', '다인'], roundLabel: '낮 투표 · 밤 작전',
+    desc: '스파이·탐정·의사·시민이 얽힌 5~8인 역할 은닉 심리전! 좌석별 비공개 채널로 내 역할과 조사 단서를 받아 진영 승리를 이끄세요.',
+    playable: true, phase: 12, accent: 'crimson', icon: '🕵️', rules: RULES_SPYMAFIA,
   },
 ];
 

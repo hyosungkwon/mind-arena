@@ -270,6 +270,18 @@ function artFor(g) {
       <div class="art-vs">FAKE DERBY · 4~6P</div>
     </div>`;
   }
+  if (g.id === 'spymafia') {
+    return `<div class="gc-art gc-art-sm">
+      <div class="art-glow"></div>
+      <div class="art-sm">
+        <span class="asm-r spy">🕵️</span>
+        <span class="asm-r det">🔍</span>
+        <span class="asm-r doc">🛡</span>
+        <span class="asm-r cit">👤</span>
+      </div>
+      <div class="art-vs">HIDDEN ROLES · 5~8P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

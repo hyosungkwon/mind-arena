@@ -20,7 +20,7 @@ const FB_CONFIG = {
 const SDK = 'https://www.gstatic.com/firebasejs/10.8.0';
 const NET_KEY = 'mind_arena_net_v1';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 제외 32자
-const SEAT_ORDER_INTERNAL = ['A', 'B', 'C', 'D', 'E', 'F'];
+const SEAT_ORDER_INTERNAL = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 export const SEAT_ORDER = SEAT_ORDER_INTERNAL;
 const HEARTBEAT_MS = 5000;
 const OFFLINE_MS = 45000;
@@ -168,7 +168,7 @@ export function hasSession() {
 }
 
 function listeners() {
-  return { meta: [], state: [], action: [], presence: [], leave: [], closed: [] };
+  return { meta: [], state: [], priv: [], action: [], presence: [], leave: [], closed: [] };
 }
 
 function emit(list, ...args) {
@@ -245,6 +245,19 @@ export async function openSession({ code, seat, initialMeta = null }) {
     return off;
   };
   s.onAction = (fn) => sub(s._l.action, fn);
+  s.onPrivate = (fn) => {
+    const off = sub(s._l.priv, fn);
+    if (s.isHost || s.isSpectator) return off;
+    firebase()
+      .then(({ db: dbi, dbApi }) => dbApi.get(dbApi.ref(dbi, `${base}/priv/${seat}`)))
+      .then((snap) => {
+        if (s._closed || !s._l.priv.includes(fn) || !snap || !snap.exists()) return;
+        const data = parseState(snap.val());
+        if (data) { try { fn(data, s); } catch (e) { console.warn('[net] priv', e); } }
+      })
+      .catch(() => {});
+    return off;
+  };
   s.onPresence = (fn) => sub(s._l.presence, fn);
   s.onLeave = (fn) => sub(s._l.leave, fn);
   s.onClosed = (fn) => sub(s._l.closed, fn);
@@ -332,6 +345,16 @@ export async function openSession({ code, seat, initialMeta = null }) {
     const data = parseState(raw);
     if (data) emit(s._l.state, data, s);
   }));
+
+  /* --- 좌석별 비공개 채널 (비밀 역할 · 개인 단서 등, 관전자·타좌석 미구독) --- */
+  if (!s.isHost && !s.isSpectator) {
+    s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/priv/${seat}`), (snap) => {
+      const raw = snap.val();
+      if (!raw) return;
+      const data = parseState(raw);
+      if (data) emit(s._l.priv, data, s);
+    }));
+  }
 
   /* --- 호스트가 받는 게스트(B/C/D) 액션 (호스트만 구독·삭제해 다인 레이스 방지) --- */
   if (s.isHost) {
@@ -605,6 +628,7 @@ export async function startGame({ gameId, settings, stake = 0, maxSeats = null }
   const base = `mind_arena/rooms/${session.code}`;
   await Promise.all([
     dbApi.remove(dbApi.ref(db, `${base}/stateB`)).catch(() => {}),
+    dbApi.remove(dbApi.ref(db, `${base}/priv`)).catch(() => {}),
     dbApi.remove(dbApi.ref(db, `${base}/acts`)).catch(() => {}),
   ]);
   const patch = {
@@ -651,6 +675,7 @@ export async function backToLobby() {
   const base = `mind_arena/rooms/${session.code}`;
   await Promise.all([
     dbApi.remove(dbApi.ref(db, `${base}/stateB`)).catch(() => {}),
+    dbApi.remove(dbApi.ref(db, `${base}/priv`)).catch(() => {}),
     dbApi.remove(dbApi.ref(db, `${base}/acts`)).catch(() => {}),
   ]);
   const patch = { status: 'lobby', result: '', guestReady: false };
@@ -796,6 +821,17 @@ export function flushPublish(snapshot) {
   lastPublish = Date.now();
   firebase().then(({ db, dbApi }) => {
     dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/stateB`), { d: JSON.stringify(data), t: Date.now() }).catch(() => {});
+  });
+}
+
+/** 호스트: 특정 좌석 전용 비공개 상태 게시 (비밀 역할·조사 결과 등) */
+export function publishPrivate(seat, data) {
+  if (!session || !session.isHost || !seat || seat === 'A' || seat === 'SPEC') return;
+  firebase().then(({ db, dbApi }) => {
+    dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/priv/${seat}`), {
+      d: JSON.stringify(data),
+      t: Date.now(),
+    }).catch(() => {});
   });
 }
 
