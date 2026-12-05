@@ -6,7 +6,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -868,9 +868,16 @@ export function mountBetRps(root, params, ctx) {
   }
 
   function renderGame() {
+    const actor = activeActor();
+    const tb = S.phase === 'round-end'
+      ? turnBannerHTML({ state: 'wait', label: '라운드 결과', detail: '결과를 확인하고 다음 라운드로 진행하세요' })
+      : canActNow(S.viewer)
+        ? turnBannerHTML({ state: 'mine', detail: S.phase === 'challenge' ? '도전자 · 낼 패(가위·바위·보) 선택' : '예측자 · 승/무/패 예측 및 칩 선택' })
+        : turnBannerHTML({ state: 'opp', detail: `${nameOf(actor || other(S.viewer))}님 선택 중…` });
     shell(`
       ${head('예측 가위바위보', `R${S.round}/${TOTAL_ROUNDS}`)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
+      ${tb}
       ${timerHTML()}
       <div class="ip-wrap">
         <div class="scoreboard" style="margin-bottom:0">

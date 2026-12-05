@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -1087,9 +1087,21 @@ export function mountMonorail(root, params, ctx) {
 
   function renderGame() {
     const an = analyzeBoard(S.board);
+    const myTurn = !S.thinking && S.turn === S.viewer;
+    const tb = myTurn
+      ? turnBannerHTML({
+        state: 'mine',
+        label: S.phase === 'prove' ? '내 차례 · 증명' : '내 차례',
+        detail: S.phase === 'prove' ? '남은 타일로 순환선을 완성하세요' : '레일 1~3장 배치 또는 불가능 선언',
+      })
+      : turnBannerHTML({
+        state: 'opp',
+        detail: S.phase === 'prove' ? `${nameOf(S.turn)}님이 순환선을 증명하는 중…` : `${nameOf(S.turn)}님이 레일을 놓는 중…`,
+      });
     shell(`
       ${head('모노레일', `남은 ${S.tilesLeft}장`)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
+      ${tb}
       ${timerHTML()}
       <div class="gh-score">
         <div class="gs-side ${S.turn === 'A' ? 'is-turn' : ''}">

@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, turnBannerHTML } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
@@ -478,6 +478,9 @@ export function mountMemento(root, params, ctx) {
       </div>
 
       ${onlineBanner()}
+      ${isEnd ? '' : turnBannerHTML(canTap
+        ? { state: 'mine', label: '복원 차례', detail: `기억한 위치 ${S.picked.length}/${targetCount}개 선택 후 제출` }
+        : { state: 'wait', label: isMem ? '암기 중' : isReveal ? '라운드 결과' : '제출 완료', detail: statusTxt })}
       ${sbHtml}
 
       <div class="qt-status ${canTap ? 'is-my-turn' : ''} ${isEnd ? 'is-end' : ''}">

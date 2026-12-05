@@ -6,7 +6,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -1001,9 +1001,15 @@ export function mountGyeolHap(root, params, ctx) {
     const sub = isSolo()
       ? `${S.soloSec}초 · 목표 ${Math.round(S.soloSec / 6)}점`
       : `${S.boardIndex}/${S.boardsTotal}판`;
+    const tb = isSolo()
+      ? turnBannerHTML({ state: 'solo', label: '타임어택', detail: '합 3장을 고르거나 결!을 외치세요' })
+      : (S.turn === seat && !S.thinking)
+        ? turnBannerHTML({ state: 'mine', detail: '합 3장 선택 · 결! 선언 · 패스' })
+        : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.turn)}님 탐색 중…` });
     shell(`
       ${head('결! 합!', sub)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
+      ${tb}
       ${timerHTML()}
       ${scoreRowHTML()}
       <div class="gh-board">

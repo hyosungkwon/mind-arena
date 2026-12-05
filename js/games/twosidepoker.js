@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -1055,9 +1055,15 @@ export function mountTwoSidePoker(root, params, ctx) {
   }
 
   function renderGame() {
+    const tb = S.roundResult
+      ? turnBannerHTML({ state: 'wait', label: '라운드 결과', detail: '결과를 확인하고 다음 판을 진행하세요' })
+      : canActNow(S.viewer)
+        ? turnBannerHTML({ state: 'mine', detail: `팟 ${S.pot}칩 · 앞면/양면 승부 선택` })
+        : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.turn)}님이 승부 중…` });
     shell(`
       ${head('양면 포커', `R${S.round}/${MAX_ROUNDS}`)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
+      ${tb}
       ${timerHTML()}
       <div class="tp-wrap">
         <div class="tp-table">

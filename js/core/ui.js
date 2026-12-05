@@ -226,6 +226,21 @@ export function showCurtain({ name = '', text = '', hint = '화면을 터치하�
   });
 }
 
+/* ---------- 공용 턴 배너 (내 차례 / 상대 차례 / 대기) ---------- */
+export function turnBannerHTML({ state = 'opp', label = '', detail = '' } = {}) {
+  const isMine = state === 'mine' || state === 'solo';
+  const isOpp = state === 'opp';
+  const cls = isMine ? 'is-mine' : isOpp ? 'is-opp' : 'is-wait';
+  const tag = label || (state === 'solo' ? '진행 중' : isMine ? '내 차례' : isOpp ? '상대 차례' : '대기 · 확인');
+  const icon = isMine
+    ? '<i class="tb-dot" aria-hidden="true"></i>'
+    : (isOpp ? '<span class="tb-ico" aria-hidden="true">⏳</span>' : '<span class="tb-ico" aria-hidden="true">✓</span>');
+  return `<div class="ma-turn-banner ${cls}" role="status" aria-live="polite">
+    <span class="tb-pill">${icon}<b>${esc(tag)}</b></span>
+    ${detail ? `<span class="tb-detail">${esc(detail)}</span>` : ''}
+  </div>`;
+}
+
 /* ---------- 아이콘 ---------- */
 export const icons = {
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',

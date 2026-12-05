@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, sleep, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, sleep, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -1033,9 +1033,20 @@ export function mountGradation(root, params, ctx) {
     const v = S.viewer;
     const placing = S.phase === 'place' || S.phase === 'wait';
 
+    const tb = S.phase === 'place'
+      ? turnBannerHTML({ state: 'mine', label: '비밀 배치', detail: '통 7개에 큐브를 배치하고 확정하세요' })
+      : S.phase === 'wait'
+        ? turnBannerHTML({ state: 'wait', label: '배치 완료', detail: '상대의 배치를 기다리는 중…' })
+        : (S.phase === 'reveal' || S.phase === 'round-end' || S.phase === 'match-end')
+          ? turnBannerHTML({ state: 'wait', label: '라운드 결과', detail: '결과를 확인하세요' })
+          : canPickNow(v)
+            ? turnBannerHTML({ state: 'mine', detail: S.phase === 'lead' ? '선공 · 낼 통 1개를 선택하세요' : '후공 · 대응할 통 1개를 선택하세요' })
+            : turnBannerHTML({ state: 'opp', detail: `${nameOf(other(v))}님이 통을 고르는 중…` });
+
     shell(`
       ${head(S.matchNo > 1 ? `재대결 ${S.matchNo} · R${S.round}/${ROUNDS}` : `R${S.round}/${ROUNDS}`)}
       ${onlineBanner()}
+      ${tb}
       ${timerHTML()}
 
       <div class="scoreboard">

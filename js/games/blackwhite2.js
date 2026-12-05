@@ -8,7 +8,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, sleep, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, sleep, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -1003,9 +1003,18 @@ export function mountBlackWhite2(root, params, ctx) {
   }
 
   function renderGame() {
+    const v = S.viewer;
+    const myTurn = canBidNow(v);
+    const isEnd = S.phase === 'round-end' || S.phase === 'match-end' || S.phase === 'reveal';
+    const tb = isEnd
+      ? turnBannerHTML({ state: 'wait', label: '라운드 결과', detail: '결과를 확인하세요' })
+      : myTurn
+        ? turnBannerHTML({ state: 'mine', detail: S.phase === 'leader-bid' ? '선공 · 걸 포인트를 선택하세요' : '후공 · 대응할 포인트를 선택하세요' })
+        : turnBannerHTML({ state: 'opp', detail: `${nameOf(other(v))}님이 포인트를 고르는 중…` });
     shell(`
       ${head(`${S.overtime ? '연장 ' : ''}R${S.round}/${roundsTotal()}`)}
       ${onlineBanner()}
+      ${tb}
       ${timerHTML()}
 
       <div class="bw2-board">

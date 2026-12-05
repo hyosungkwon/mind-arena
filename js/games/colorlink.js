@@ -11,7 +11,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, icons, openModal } from '../core/ui.js';
+import { esc, toast, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -1125,6 +1125,11 @@ export function mountColorLink(root, params, ctx) {
     shell(`
       ${head(`R${S.round} · ${S.targetWins}선승`)}
       ${online ? onlineBanner(room) : ''}
+      ${S.phase === 'roundEnd'
+        ? turnBannerHTML({ state: 'wait', label: '라운드 결과', detail: '결과를 확인하고 다음 라운드로 진행하세요' })
+        : canAct
+          ? turnBannerHTML({ state: 'mine', label: S.phase === 'prove' ? '내 차례 · 증명' : '내 차례', detail: S.phase === 'prove' ? '모든 색 쌍을 겹치지 않게 이어 증명하세요' : `색 말 ${S.turnQuota - S.placedThisTurn.length}개 배치 또는 불가능 선언` })
+          : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.phase === 'prove' ? S.defender : S.turn)}님 진행 중…` })}
       ${timerHTML()}
 
       <div class="cl-hud">

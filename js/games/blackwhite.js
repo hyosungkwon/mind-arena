@@ -5,7 +5,7 @@
 
 import { TILES, colorOf, COLOR_KO, TileBelief } from '../core/belief.js';
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, sleep, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, sleep, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -962,9 +962,18 @@ export function mountBlackWhite(root, params, ctx) {
     const v = S.viewer;
     const forced = S.forcedEnd && S.phase === 'round-end';
 
+    const myTurn = canPickNow(v);
+    const isRoundRes = S.phase === 'round-end' || S.phase === 'match-end' || S.phase === 'reveal';
+    const tb = isRoundRes
+      ? turnBannerHTML({ state: 'wait', label: '라운드 결과', detail: '결과를 확인하고 다음 라운드로 진행하세요' })
+      : myTurn
+        ? turnBannerHTML({ state: 'mine', detail: S.phase === 'leader-pick' ? '선공 · 낼 타일 1장을 선택하세요' : '후공 · 대응할 타일 1장을 선택하세요' })
+        : turnBannerHTML({ state: 'opp', detail: `${nameOf(other(v))}님이 타일을 고르는 중…` });
+
     shell(`
       ${head('흑과 백', `R${S.round}${S.overtime ? ' · 연장' : ''}`)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
+      ${tb}
       ${timerHTML()}
       <div class="scoreboard">
         <div class="sb-player ${v === 'A' ? 'is-mine' : 'is-opp'}">

@@ -11,7 +11,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -827,6 +827,13 @@ export function mountMineForget(root, params, ctx) {
     shell(`
       ${head(S.phase === 'plant' ? '지뢰 매설' : `T${S.turnCount}/${S.maxTurns}`)}
       ${online ? onlineBanner(room) : ''}
+      ${S.phase === 'plant'
+        ? (canActNow(S.viewer)
+          ? turnBannerHTML({ state: 'mine', label: '지뢰 매설', detail: '지뢰 15개를 심고 매설을 확정하세요' })
+          : turnBannerHTML({ state: 'wait', label: '매설 완료', detail: '상대의 지뢰 매설을 기다리는 중…' }))
+        : canActNow(S.viewer)
+          ? turnBannerHTML({ state: 'mine', detail: '주변 8방향 중 1칸을 선택해 이동하세요' })
+          : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.turn)}님이 이동하는 중…` })}
       ${timerHTML()}
 
       <div class="mf-hud">

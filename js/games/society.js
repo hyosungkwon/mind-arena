@@ -8,7 +8,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS } from '../data.js';
@@ -546,6 +546,9 @@ export function mountSociety(root, params, ctx) {
       </div>
 
       ${onlineBanner()}
+      ${isEnd ? '' : turnBannerHTML(canCommit
+        ? { state: 'mine', label: '기여 차례', detail: '공공 금고에 낼 코인(0~3)을 선택하세요' }
+        : { state: 'wait', label: '대기 중', detail: headline })}
 
       <div class="qt-status ${canCommit ? 'is-my-turn' : ''} ${isEnd ? 'is-end' : ''}">
         <span class="qt-st-txt">${esc(headline)}</span>

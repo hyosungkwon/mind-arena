@@ -9,7 +9,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, sleep, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, sleep, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -1235,6 +1235,9 @@ export function mountFormula(root, params, ctx) {
     shell(`
       ${head(sub)}
       ${online ? onlineBanner(room) : ''}
+      ${waitingOpp
+        ? turnBannerHTML({ state: 'wait', label: '제출 완료', detail: '상대의 입력을 기다리는 중…' })
+        : turnBannerHTML({ state: 'mine', label: S.phase === 'secret' ? '정답 수식 입력' : '내 차례 · 추리', detail: S.phase === 'secret' ? '9칸 정답 수식을 완성해 제출하세요' : '9칸 추측 수식을 입력해 제출하세요' })}
       ${timerHTML()}
 
       <div class="ft-top-hud">

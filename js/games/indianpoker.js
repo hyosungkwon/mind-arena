@@ -4,7 +4,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, sleep, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, sleep, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -981,9 +981,16 @@ export function mountIndianPoker(root, params, ctx) {
         : '카드를 나눠주는 중…';
     }
 
+    const tb = res
+      ? turnBannerHTML({ state: 'wait', label: '라운드 결과', detail: '결과를 확인하고 다음 판을 진행하세요' })
+      : canActNow(v)
+        ? turnBannerHTML({ state: 'mine', detail: `팟 ${S.pot}칩 · 체크 / 승부 / 콜 / 다이 선택` })
+        : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.turn)}님이 승부 중…` });
+
     shell(`
       ${head('인디언 포커', `R${S.round}${S.endMode === 'rounds' ? `/${MAX_ROUNDS}` : ''}`)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
+      ${tb}
       ${timerHTML()}
       <div class="ip-wrap">
         <div class="ip-table">

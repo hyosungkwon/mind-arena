@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -661,6 +661,9 @@ export function mountMinority(root, params, ctx) {
       </div>
 
       ${onlineBanner()}
+      ${isEnd ? '' : turnBannerHTML(canVote
+        ? { state: 'mine', label: '투표 차례', detail: 'YES / NO 비밀 투표를 선택하세요' }
+        : { state: 'wait', label: '대기 중', detail: headline })}
 
       <div class="qt-status ${canVote ? 'is-my-turn' : ''} ${isEnd ? 'is-end' : ''}">
         <span class="qt-st-txt">${esc(headline)}</span>

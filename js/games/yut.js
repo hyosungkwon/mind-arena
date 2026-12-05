@@ -6,7 +6,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS } from '../data.js';
@@ -781,6 +781,9 @@ export function mountYut(root, params, ctx) {
       </div>
 
       ${onlineBanner()}
+      ${isEnd ? '' : turnBannerHTML(myTurn
+        ? { state: 'mine', detail: canThrow ? `윷을 던지세요 (${S.throwsLeft}회 남음)` : '이동할 말을 선택하세요' }
+        : { state: 'opp', detail: `${cur.name}님 차례입니다…` })}
 
       <div class="qt-roster cols-${S.participants.length}">
         ${S.participants.map((p, idx) => {

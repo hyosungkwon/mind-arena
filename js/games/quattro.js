@@ -6,7 +6,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -692,6 +692,9 @@ export function mountQuattro(root, params, ctx) {
       </div>
 
       ${onlineBanner()}
+      ${isEnd ? '' : turnBannerHTML(myTurn
+        ? { state: 'mine', detail: S.boardMode === 'gravity' ? '원하는 열을 탭해 돌을 떨어뜨리세요' : '빈 칸을 탭해 돌을 놓으세요' }
+        : { state: 'opp', detail: `${cur.name}님이 돌을 놓는 중…` })}
 
       <div class="qt-roster cols-${S.participants.length}">
         ${S.participants.map((p, idx) => {

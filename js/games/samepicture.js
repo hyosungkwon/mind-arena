@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -880,9 +880,15 @@ export function mountSamePicture(root, params, ctx) {
 
   function renderGame() {
     const sub = isSolo() ? `${S.soloSec}초 · ${totalPairs()}쌍` : `${totalPairs()}쌍 · ${S.moves}번째 시도`;
+    const tb = isSolo()
+      ? turnBannerHTML({ state: 'solo', label: '타임어택', detail: '같은 그림 두 장을 찾으세요' })
+      : (S.turn === seat && !S.thinking)
+        ? turnBannerHTML({ state: 'mine', detail: '같은 그림 타일 2장을 뒤집으세요' })
+        : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.turn)}님이 타일을 뒤집는 중…` });
     shell(`
       ${head('같은 그림 찾기', sub)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
+      ${tb}
       ${timerHTML()}
       ${scoreRowHTML()}
       ${statusHTML()}

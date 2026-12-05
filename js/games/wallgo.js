@@ -6,7 +6,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -728,6 +728,9 @@ export function mountWallGo(root, params, ctx) {
       </div>
 
       ${onlineBanner(isOnline, room && room.opponent)}
+      ${S.phase === 'end' ? '' : turnBannerHTML(myTurn
+        ? { state: 'mine', detail: S.step === 'move' ? '내 말을 0~2칸 이동하세요' : '이동한 말 주변에 벽을 세우세요' }
+        : { state: 'opp', detail: `${cur.name}님이 수를 고민하는 중…` })}
 
       ${S.phase === 'play' && S.timerSec > 0 ? `<div class="turn-timer" data-tt>
         <span class="tt-ico" aria-hidden="true">⏱</span>

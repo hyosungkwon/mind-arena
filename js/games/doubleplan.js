@@ -16,7 +16,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -956,6 +956,11 @@ export function mountDoublePlan(root, params, ctx) {
     shell(`
       ${head(`세트 ${S.setIdx}/${S.totalSets} · R${S.round}`)}
       ${online ? onlineBanner(room) : ''}
+      ${S.phase === 'reveal'
+        ? turnBannerHTML({ state: 'wait', label: '판정 완료', detail: '결과를 확인하세요' })
+        : canAct
+          ? turnBannerHTML({ state: 'mine', label: S.phase === 'draft' ? '블록 선발' : '내 차례', detail: S.phase === 'draft' ? '빨강 3장 · 검정 2장을 선발하세요' : (S.phase === 'lead' ? '선공 · 낼 블록을 선택하세요' : '후공 · 대응할 블록을 선택하세요') })
+          : turnBannerHTML({ state: S.phase === 'draft' ? 'wait' : 'opp', label: S.phase === 'draft' ? '선발 완료' : '상대 차례', detail: S.phase === 'draft' ? '상대의 블록 선발을 기다리는 중…' : `${nameOf(other(me))}님이 블록을 고르는 중…` })}
       ${timerHTML()}
 
       <div class="dp-hud">

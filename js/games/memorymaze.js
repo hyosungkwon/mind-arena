@@ -8,7 +8,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -864,6 +864,9 @@ export function mountMemoryMaze(root, params, ctx) {
     shell(`
       ${head(`T${S.turnCount}`)}
       ${online ? onlineBanner(room) : ''}
+      ${canMove
+        ? turnBannerHTML({ state: 'mine', detail: `남은 이동 ${rem}칸 · 상하좌우로 이동하세요` })
+        : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.turn)}님이 미로를 탐색하는 중…` })}
       ${timerHTML()}
 
       <div class="mmz-hud">

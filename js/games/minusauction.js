@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -600,6 +600,9 @@ export function mountMinusAuction(root, params, ctx) {
       </div>
 
       ${onlineBanner(isOnline, room && room.opponent)}
+      ${S.phase === 'end' ? '' : turnBannerHTML(myTurn
+        ? { state: 'mine', detail: '칩으로 패스하거나 카드를 가져가세요' }
+        : { state: 'opp', detail: `${cur.name}님이 선택하는 중…` })}
 
       ${S.phase === 'play' && S.timerSec > 0 ? `<div class="turn-timer" data-tt>
         <span class="tt-ico" aria-hidden="true">⏱</span>

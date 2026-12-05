@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -1085,9 +1085,13 @@ export function mountTwelve(root, params, ctx) {
   function renderGame() {
     const v = S.viewer;
     const opp = other(v);
+    const tb = canActNow(v)
+      ? turnBannerHTML({ state: 'mine', detail: '내 기물을 이동하거나 포로를 놓으세요' })
+      : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.turn)}님이 수를 고르는 중…` });
     shell(`
       ${head('십이장기', `${S.moves}수`)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
+      ${tb}
       ${timerHTML()}
       <div class="tj-wrap">
         ${handTrayHTML(opp, v)}

@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -932,9 +932,17 @@ export function mountMathPuzzle(root, params, ctx) {
 
   function renderGame() {
     const sub = isSolo() ? `${S.round}/${S.roundsTotal} · 숫자 ${S.numCount}개` : `R${S.round}/${S.roundsTotal}`;
+    const tb = S.phase === 'round-end'
+      ? turnBannerHTML({ state: 'wait', label: '라운드 결과', detail: '결과를 확인하고 다음 라운드로 진행하세요' })
+      : isSolo()
+        ? turnBannerHTML({ state: 'solo', label: '도전 중', detail: `목표 숫자 ${S.target}을 만드세요` })
+        : (S.turn === seat && !S.thinking)
+          ? turnBannerHTML({ state: 'mine', detail: `목표 숫자 ${S.target}을 수식으로 만드세요` })
+          : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.turn)}님이 수식을 계산 중…` });
     shell(`
       ${head('산수 퍼즐', sub)}
       ${onlineBanner(online, online ? (room && room.opponent) : null)}
+      ${tb}
       ${timerHTML()}
       ${scoreRowHTML()}
       <div class="mp-board">

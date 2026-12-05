@@ -13,7 +13,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -1051,6 +1051,11 @@ export function mountLoveWins(root, params, ctx) {
     shell(`
       ${head(`R${S.round}/${MAX_ROUNDS}`)}
       ${online ? onlineBanner(room) : ''}
+      ${S.phase === 'showdown'
+        ? turnBannerHTML({ state: 'wait', label: '쇼다운 결과', detail: '결과를 확인하고 다음 라운드로 진행하세요' })
+        : canActNow(S.viewer)
+          ? turnBannerHTML({ state: 'mine', detail: S.phase === 'open' ? '공개할 카드 1장을 선택하세요' : S.phase === 'declare' ? '족보를 선언하세요(거짓 가능)' : `팟 ${S.pot}칩 · 베팅 액션 선택` })
+          : turnBannerHTML({ state: 'opp', detail: `${nameOf(S.turn)}님이 진행 중…` })}
       ${timerHTML()}
 
       <div class="lw-hud">

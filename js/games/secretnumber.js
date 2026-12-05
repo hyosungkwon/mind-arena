@@ -9,7 +9,7 @@
    ========================================================================== */
 
 import { loadState, addMatch, setPref, matchPrefs, setMatchPrefs } from '../core/store.js';
-import { esc, sleep, toast, showCurtain, icons, openModal } from '../core/ui.js';
+import { esc, sleep, toast, showCurtain, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
@@ -947,9 +947,18 @@ export function mountSecretNumber(root, params, ctx) {
   function renderGame() {
     const p = S.viewer;
     const guessPhase = S.phase === 'guess';
+    const myGuessed = !!(S.guesses[p] && S.guesses[p].own !== '');
+    const tb = guessPhase
+      ? (myGuessed
+        ? turnBannerHTML({ state: 'wait', label: '정답 제출 완료', detail: '상대의 제출을 기다리는 중…' })
+        : turnBannerHTML({ state: 'mine', label: '최종 정답', detail: '내 번호를 추리해 제출하세요' }))
+      : canPickNow(p)
+        ? turnBannerHTML({ state: 'mine', detail: '콘택트 티켓 1장을 선택하세요' })
+        : turnBannerHTML({ state: 'opp', detail: `${nameOf(other(p))}님의 선택을 기다리는 중…` });
     shell(`
       ${head(guessPhase ? 'FINAL ANSWER' : `R${S.round}/${ROUNDS}`)}
       ${onlineBanner()}
+      ${tb}
       ${timerHTML()}
 
       <div class="sn-board">
