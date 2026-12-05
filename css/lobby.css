@@ -1371,3 +1371,36 @@
 }
 .aab-c.hi { border-color: var(--green); background: var(--green-soft); color: var(--green); }
 .aab-c.cur { border-color: var(--gold-hi); background: var(--gold-soft); color: var(--gold-hi); }
+
+.gc-art-cs::before {
+  background:
+    radial-gradient(80% 110% at 24% 0%, rgba(180, 155, 255, .32), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(127, 196, 219, .26), transparent 64%);
+}
+.art-cs {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.acs-c {
+  width: 38px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-num);
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink-dim);
+}
+.acs-c.clash { border-color: rgba(255, 125, 138, .65); background: var(--red-soft); color: var(--red); text-decoration: line-through; opacity: .7; }
+.acs-c.win { border-color: var(--violet); background: rgba(180, 155, 255, .2); color: var(--ink); transform: translateY(-4px); }
+.acs-c.win i { font-style: normal; font-size: 9.5px; color: var(--gold-hi); }

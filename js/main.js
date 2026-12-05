@@ -45,6 +45,7 @@ import { mountWallGo } from './games/wallgo.js';
 import { mountMinusAuction } from './games/minusauction.js';
 import { mountGemAuction } from './games/gemauction.js';
 import { mountAuctionBingo } from './games/auctionbingo.js';
+import { mountConstellation } from './games/constellation.js';
 
 const screen = $('#screen');
 let current = null;
@@ -170,6 +171,7 @@ function render() {
       else if (id === 'minusauction') current = mountMinusAuction(screen, params, gameCtx);
       else if (id === 'gemauction') current = mountGemAuction(screen, params, gameCtx);
       else if (id === 'auctionbingo') current = mountAuctionBingo(screen, params, gameCtx);
+      else if (id === 'constellation') current = mountConstellation(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {

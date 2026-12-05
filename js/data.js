@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.15.0';
+export const APP_VERSION = '4.16.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -764,6 +764,26 @@ const RULES_AUCTIONBINGO = `
 </ul>
 `;
 
+const RULES_CONSTELLATION = `
+<h4>한눈에</h4>
+<p>4~6명이 각자 <b>[1, 2, 3, 4, 5] 숫자 카드 5장</b>을 들고 밤하늘에 뜬 별자리 카드를 겨루는 동시 선택 심리전입니다. <b>같은 숫자를 2명 이상이 내면 모두 상쇄</b>되며, 상쇄되지 않은 <b>단독 최고 숫자</b>가 별자리를 차지합니다.</p>
+<div class="kv"><span>인원</span><span>4~6인 (AI · 온라인)</span></div>
+<div class="kv"><span>구성</span><span>1세트 5라운드 (1세트 5R / 2세트 10R 기본)</span></div>
+<div class="kv"><span>별자리 카드</span><span>🌟 북극성 +5★ · ✨ 오리온 +4★ · ⭐ 카시오페아 +3★ · 🌠 유성우 +2★ · 🕳 블랙홀 -2★</span></div>
+<div class="kv"><span>선택 제한시간</span><span>무제한 · 15 · 25 · 45초</span></div>
+
+<h4>상쇄 &amp; 이월 규칙</h4>
+<ul>
+  <li>매 세트마다 전원 [1~5] 카드를 새로 받으며, 한 번 쓴 카드는 그 세트 동안 다시 쓸 수 없습니다.</li>
+  <li><b>단독 최고 숫자</b> — 겹치지 않은 숫자 중 가장 큰 숫자를 낸 참가자가 이번 별자리(및 이월 별)를 획득합니다.</li>
+  <li><b>💥 전원 상쇄</b> — 모든 숫자가 2명 이상 겹치면 아무도 가져가지 못하고, 플러스 별은 <b>다음 라운드로 이월</b>되어 누적됩니다.</li>
+  <li><b>🕳 블랙홀 (-2★)</b> — 상쇄되지 않은 <b>단독 최고 숫자</b>를 낸 참가자가 -2★ 감점을 떠안습니다. 전원 상쇄 시 블랙홀은 소멸합니다.</li>
+</ul>
+
+<h4>승부</h4>
+<p>모든 라운드 종료 후 누적 <b>별(★) 합계</b>가 가장 높은 참가자가 우승합니다. 동점 시 획득한 플러스 별자리 수로 가립니다.</p>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1046,6 +1066,12 @@ export const GAMES = [
     genres: ['경매', '심리', '보드'], roundLabel: '3×3 · 코인 비밀 입찰',
     desc: '1~9 번호에 코인을 비밀 입찰해 내 3×3 빙고판을 완성하라! 동률 충돌로 상대의 핵심 번호를 소멸시키는 3~5인 심리 경매전.',
     playable: true, phase: 11, accent: 'cyan', icon: '🎯', rules: RULES_AUCTIONBINGO,
+  },
+  {
+    id: 'constellation', name: '별자리 게임', sub: 'CONSTELLATION', players: 6, playersLabel: '4~6인',
+    genres: ['심리', '다인', '수싸움'], roundLabel: '1~5 카드 · 상쇄 눈치전',
+    desc: '1~5 카드를 동시 제출! 같은 숫자는 상쇄되고 단독 최고 숫자만 별(★)을 차지한다. 블랙홀(-2★)과 이월 대박을 노리는 4~6인 심리전.',
+    playable: true, phase: 11, accent: 'violet', icon: '🌟', rules: RULES_CONSTELLATION,
   },
 ];
 

@@ -5403,3 +5403,156 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
   font-size: 11.5px;
   color: var(--ink-mute);
 }
+
+/* ==========================================================================
+   v4.16.0 — 별자리 게임 (CONSTELLATION · 4~6인 동시 제출·상쇄)
+   ========================================================================== */
+.cs-sky {
+  margin-top: 8px;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(160deg, var(--panel-2), var(--panel));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cs-sky.sky-hi { border-color: rgba(180, 155, 255, .6); }
+.cs-sky.sky-neg { border-color: rgba(255, 125, 138, .62); background: linear-gradient(160deg, rgba(255, 125, 138, .12), var(--panel)); }
+.cs-sky-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-mute);
+  letter-spacing: .04em;
+}
+.cs-carry {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-hi);
+  font-family: var(--font-num);
+}
+.cs-sky-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cs-sky-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-3);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  flex: 0 0 48px;
+}
+.cs-sky-info { flex: 1 1 auto; min-width: 0; }
+.cs-sky-info h2 { font-size: 18px; font-weight: 900; color: var(--ink); }
+.cs-sky-info p { margin-top: 2px; font-size: 12px; color: var(--ink-dim); }
+.cs-sky-val {
+  font-family: var(--font-num);
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--gold-hi);
+  flex: 0 0 auto;
+}
+.cs-sky.sky-neg .cs-sky-val { color: var(--red); }
+
+.cs-hand-box {
+  margin-top: 10px;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(180, 155, 255, .36);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cs-hand-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-dim);
+}
+.cs-hand-head b { font-family: var(--font-num); color: var(--gold-hi); }
+.cs-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.cs-card {
+  height: 62px;
+  min-width: 0;
+  padding: 4px 2px;
+  border-radius: 11px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform .12s ease, border-color .14s ease, background .14s ease;
+}
+.cs-card b { font-family: var(--font-num); font-size: 22px; font-weight: 900; color: var(--ink); line-height: 1; }
+.cs-card i { font-style: normal; font-size: 10px; font-weight: 800; color: var(--ink-mute); }
+.cs-card.is-sel { border-color: var(--gold); background: var(--gold-soft); transform: translateY(-2px); }
+.cs-card.is-sel b, .cs-card.is-sel i { color: var(--gold-hi); }
+.cs-card.is-used { opacity: .28; border-style: dashed; cursor: not-allowed; }
+
+.cs-reveal {
+  margin-top: 10px;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cs-reveal.is-win { border-color: rgba(87, 214, 174, .58); }
+.cs-reveal.is-neg, .cs-reveal.is-clash { border-color: rgba(255, 125, 138, .62); }
+.cs-reveal.is-win .ga-rev-badge { background: var(--green-soft); color: var(--green); }
+.cs-reveal.is-neg .ga-rev-badge, .cs-reveal.is-clash .ga-rev-badge { background: var(--red-soft); color: var(--red); }
+
+.ga-p.cs-a { border-left-color: var(--gold); }
+.ga-p.cs-b { border-left-color: var(--cyan); }
+.ga-p.cs-c { border-left-color: var(--violet); }
+.ga-p.cs-d { border-left-color: var(--green); }
+.ga-p.cs-e { border-left-color: var(--red); }
+.ga-p.cs-f { border-left-color: var(--gold-hi); }
+
+.cs-used-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cs-dot {
+  width: 24px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-faint);
+  opacity: .42;
+}
+.cs-dot.on {
+  opacity: 1;
+  border-color: var(--line-strong);
+  background: var(--panel-3);
+  color: var(--ink);
+}

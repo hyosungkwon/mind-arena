@@ -195,6 +195,10 @@
       if (clickMatching('#screen [data-act="submit-bid"]', /비밀입찰제출/)) { await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'constellation') {
+      if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
+      return false;
+    }
     return false;
   }
 

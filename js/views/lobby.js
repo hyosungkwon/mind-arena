@@ -247,6 +247,18 @@ function artFor(g) {
       <div class="art-vs">3×3 AUCTION BINGO · 3~5P</div>
     </div>`;
   }
+  if (g.id === 'constellation') {
+    return `<div class="gc-art gc-art-cs">
+      <div class="art-glow"></div>
+      <div class="art-cs">
+        <span class="acs-c clash">5</span>
+        <span class="acs-c clash">5</span>
+        <span class="acs-c win">4<i>🌟+5</i></span>
+        <span class="acs-c">2</span>
+      </div>
+      <div class="art-vs">CONSTELLATION · 4~6P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>
