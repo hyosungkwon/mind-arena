@@ -49,6 +49,7 @@ import { mountConstellation } from './games/constellation.js';
 import { mountFakeDerby } from './games/fakederby.js';
 import { mountSpyMafia } from './games/spymafia.js';
 import { mountVirusGame } from './games/virusgame.js';
+import { mountRuleRace } from './games/rulerace.js';
 
 const screen = $('#screen');
 let current = null;
@@ -178,6 +179,7 @@ function render() {
       else if (id === 'fakederby') current = mountFakeDerby(screen, params, gameCtx);
       else if (id === 'spymafia') current = mountSpyMafia(screen, params, gameCtx);
       else if (id === 'virusgame') current = mountVirusGame(screen, params, gameCtx);
+      else if (id === 'rulerace') current = mountRuleRace(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {

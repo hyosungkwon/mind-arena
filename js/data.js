@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '5.1.0';
+export const APP_VERSION = '5.2.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -849,6 +849,23 @@ const RULES_VIRUSGAME = `
 </ul>
 `;
 
+const RULES_RULERACE = `
+<h4>한눈에</h4>
+<p>4~8명이 각자 고유 <b>개인 규칙</b>을 장착하고, 매 라운드 바뀌는 <b>공동 규칙</b>에 맞춰 전술 주사위를 선택해 <b>결승선(20·24·30칸)</b>에 가장 먼저 도달하는 전략 주사위 레이스입니다.</p>
+<div class="kv"><span>인원</span><span>4~8인 (AI · 온라인 8석)</span></div>
+<div class="kv"><span>결승선 · 제한시간</span><span>20 · 24(기본) · 30칸 / 무제한 · 15 · 25 · 45초</span></div>
+<div class="kv"><span>전술 주사위</span><span>🎲 일반(1~6 · 무제한) · ⚡ 하이(4~6 · 2회) · 🎯 로우(1~3 · 2회)</span></div>
+
+<h4>개인 규칙 &amp; 공동 규칙</h4>
+<ul>
+  <li><b>개인 규칙 5종</b> — ⚡홀수 부스터(+2) · 💎짝수 부스터(+2) · 🚀역전 스프린트(비선두 +2) · 🛡규칙 방어막(감점 무효 +1) · 🎯극단 럭키(1·6이면 +3).</li>
+  <li><b>공동 규칙 6종 (매 라운드 교체)</b> — 🔥고눈 보너스(5·6 +2) · 🧊저눈 역전(1·2 +3) · 🚨과속 단속(6 -2) · 🧲선두 견제(선두 -1/추격자 +1) · 💫짝수 질주(+2) · 🌪혼돈의 바람(홀 +2/짝 -1).</li>
+</ul>
+
+<h4>승부</h4>
+<p>매 라운드 동시 주사위 굴림 후 결승선(목표 칸) 이상에 도달한 참가자가 나오면 경기 종료! 가장 멀리 전진한 참가자가 우승합니다.</p>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1157,6 +1174,12 @@ export const GAMES = [
     genres: ['심리', '추리', '다인'], roundLabel: '4라운드 · 감염/백신',
     desc: '테러리스트의 비밀 감염을 막고 백신 100% 또는 격리 색출로 생존하라! 개별 감염 상태와 스캔 로그가 비공개 전달되는 5~8인 생존 추리전.',
     playable: true, phase: 12, accent: 'green', icon: '☣️', rules: RULES_VIRUSGAME,
+  },
+  {
+    id: 'rulerace', name: '규칙 레이스', sub: 'RULE RACE', players: 8, playersLabel: '4~8인',
+    genres: ['전략', '다인', '파티'], roundLabel: '개인+공동 규칙 · 주사위',
+    desc: '내 개인 규칙과 매 라운드 바뀌는 공동 규칙의 시너지를 계산해 일반·하이·로우 주사위로 결승선까지 질주하는 4~8인 전략 레이스.',
+    playable: true, phase: 12, accent: 'gold', icon: '🏁', rules: RULES_RULERACE,
   },
 ];
 

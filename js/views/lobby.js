@@ -293,6 +293,17 @@ function artFor(g) {
       <div class="art-vs">VIRUS SURVIVAL · 5~8P</div>
     </div>`;
   }
+  if (g.id === 'rulerace') {
+    return `<div class="gc-art gc-art-rr">
+      <div class="art-glow"></div>
+      <div class="art-rr">
+        <span class="arr-d">🎲</span>
+        <span class="arr-tag">⚡+2 · 🔥+2</span>
+        <span class="arr-flag">🏁</span>
+      </div>
+      <div class="art-vs">RULE RACE · 4~8P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>
