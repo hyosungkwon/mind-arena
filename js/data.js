@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.13.2';
+export const APP_VERSION = '4.14.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -715,6 +715,32 @@ const RULES_COLORLINK = `
 </ul>
 `;
 
+const RULES_GEMAUCTION = `
+<h4>한눈에</h4>
+<p>3~5명이 각자 보유 골드(80·100·120G)로 매 라운드 공개되는 보석 매물에 <b>동시 비공개 입찰</b>하는 심리 경매전입니다. <b>단독 최고가</b>만 매물을 낙찰받으며, 최고가 동률이 나오면 <b>충돌·유찰</b>과 함께 입찰금 절반이 소멸합니다.</p>
+<div class="kv"><span>인원</span><span>3~5인 (AI · 온라인)</span></div>
+<div class="kv"><span>라운드 · 시작 자금</span><span>6 · 8(기본) · 10라운드 / 80 · 100(기본) · 120G</span></div>
+<div class="kv"><span>보석 기본 점수</span><span>💎 다이아 5점 · 🔺 루비 4점 · 💚 에메랄드 3점 · 💙 사파이어 3점</span></div>
+<div class="kv"><span>입찰 제한시간</span><span>무제한 · 20 · 30 · 45초</span></div>
+
+<h4>입찰 &amp; 개찰 규칙</h4>
+<ul>
+  <li>매 라운드 보석 매물(1~3개)이 공개되면 모든 참가자가 <b>0G~보유 골드</b> 사이에서 비밀 입찰가를 제출합니다.</li>
+  <li><b>단독 최고가</b> — 입찰금을 지불하고 해당 매물의 보석을 모두 획득합니다. 이월 보너스가 쌓여 있다면 <b>보너스 골드 환급</b>도 함께 받습니다.</li>
+  <li><b>최고가 동률 (경매 충돌!)</b> — 매물은 <b>유찰</b>되고, 최고가를 동률로 적은 참가자들은 각자 <b>입찰금의 절반(버림)을 손실</b>합니다. 이월 보너스(+10G)가 다음 낙찰자에게 누적됩니다.</li>
+  <li><b>전원 0G</b> — 유찰되며 골드 변동은 없습니다.</li>
+</ul>
+
+<h4>최종 점수 계산</h4>
+<ul>
+  <li><b>보석 기본점</b> — 💎 5점 · 🔺 4점 · 💚 3점 · 💙 3점</li>
+  <li><b>4종 풀세트 보너스</b> — 다이아·루비·에메랄드·사파이어 1세트마다 <b>+8점</b></li>
+  <li><b>단독 최다 보유 보너스</b> — 각 보석 종류별로 단독 1위 보유 시 <b>+4점</b> (동률 시 없음)</li>
+  <li><b>잔여 골드 보너스</b> — 남은 골드 <b>10G당 +1점</b></li>
+</ul>
+<div class="callout">동률 충돌을 유도해 라이벌의 자금을 태우거나, 상대가 노리는 세트 마지막 보석을 저격 입찰하는 수싸움이 핵심입니다.</div>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -983,6 +1009,14 @@ export const GAMES = [
     genres: ['경매', '심리'], roundLabel: '24장 · 연속 감면',
     desc: '칩을 내고 넘길지, 쌓인 칩과 함께 연속 숫자로 낚아챌지 눈치싸움을 벌이는 3~5인 대표 심리 경매전.',
     playable: true, phase: 4, accent: 'crimson', icon: '🏷', rules: RULES_MINUSAUCTION,
+  },
+
+  /* ---------- Phase 11 (다인 확장) ---------- */
+  {
+    id: 'gemauction', name: '보석 경매', sub: 'GEM AUCTION', players: 5, playersLabel: '3~5인',
+    genres: ['경매', '심리', '전략'], roundLabel: '8라운드 · 비밀 입찰',
+    desc: '보석 4종에 동시 비공개 입찰! 단독 최고가만 낙찰, 동률이면 입찰금 절반 손실·유찰되는 3~5인 심리 경매전.',
+    playable: true, phase: 11, accent: 'gold', icon: '💎', rules: RULES_GEMAUCTION,
   },
 ];
 

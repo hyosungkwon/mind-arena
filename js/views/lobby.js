@@ -224,6 +224,18 @@ function artFor(g) {
       <div class="art-vs">MINUS AUCTION · 3~5P</div>
     </div>`;
   }
+  if (g.id === 'gemauction') {
+    return `<div class="gc-art gc-art-ga">
+      <div class="art-glow"></div>
+      <div class="art-ga">
+        <span class="aga-gem g-dia">💎<i>5</i></span>
+        <span class="aga-gem g-rub">🔺<i>4</i></span>
+        <span class="aga-gem g-eme">💚<i>3</i></span>
+        <span class="aga-gem g-sap">💙<i>3</i></span>
+      </div>
+      <div class="art-vs">SECRET BID · 3~5P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

@@ -1299,3 +1299,44 @@
   padding-bottom: 14px;
 }
 .art-cl svg { width: 132px; height: 74px; }
+
+.gc-art-ga::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(127, 196, 219, .30), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(180, 155, 255, .26), transparent 64%);
+}
+.art-ga {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.aga-gem {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 52px;
+  border-radius: 11px;
+  border: 1.5px solid var(--line-strong);
+  background: linear-gradient(160deg, var(--panel-3), var(--panel));
+  font-size: 18px;
+  line-height: 1;
+  gap: 3px;
+  box-shadow: var(--shadow-1);
+}
+.aga-gem i {
+  font-style: normal;
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--gold-hi);
+}
+.aga-gem.g-dia { border-color: rgba(127, 196, 219, .75); background: linear-gradient(160deg, rgba(127, 196, 219, .24), var(--panel)); transform: translateY(-4px); }
+.aga-gem.g-rub { border-color: rgba(255, 125, 138, .7); background: linear-gradient(160deg, rgba(255, 125, 138, .22), var(--panel)); }
+.aga-gem.g-eme { border-color: rgba(87, 214, 174, .7); background: linear-gradient(160deg, rgba(87, 214, 174, .22), var(--panel)); transform: translateY(-2px); }
+.aga-gem.g-sap { border-color: rgba(143, 183, 255, .7); background: linear-gradient(160deg, rgba(143, 183, 255, .22), var(--panel)); }

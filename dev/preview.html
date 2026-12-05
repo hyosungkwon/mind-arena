@@ -191,6 +191,10 @@
       }
       return false;
     }
+    if (id === 'gemauction') {
+      if (clickMatching('#screen [data-act="submit-bid"]', /비밀입찰제출/)) { await sleepMs(500); return true; }
+      return false;
+    }
     return false;
   }
 

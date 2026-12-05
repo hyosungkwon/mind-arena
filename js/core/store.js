@@ -205,6 +205,7 @@ export const MATCH_DEFAULTS = {
   memento: { subMode: 'solo', gridSize: 4, rounds: 5, memMs: 3500 },
   wallgo: { seats: 2, size: 7, fillAi: true, timer: 30 },
   minusauction: { seats: 4, deckSize: 24, fillAi: true, timer: 25 },
+  gemauction: { seats: 4, rounds: 8, gold: 100, fillAi: true, timer: 30 },
 };
 
 export function matchPrefs(gameId) {

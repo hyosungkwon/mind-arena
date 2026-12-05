@@ -5001,3 +5001,276 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .cl-prove-acts .btn { flex: 1; }
 .cl-round-end { text-align: center; }
 .cl-round-end b { font-size: 15px; color: var(--gold-hi); }
+
+/* ==========================================================================
+   v4.14.0 — 보석 경매 (GEM AUCTION · 3~5인 비밀 입찰)
+   ========================================================================== */
+.ga-lot {
+  margin-top: 8px;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(165deg, var(--panel-2), var(--panel));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ga-lot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-mute);
+  letter-spacing: .04em;
+}
+.ga-lot-pts { color: var(--gold-hi); font-family: var(--font-num); }
+.ga-lot-pts b { color: var(--gold); }
+.ga-lot-title {
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: -.02em;
+}
+.ga-lot-gems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.ga-gem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-3);
+  font-size: 13px;
+  color: var(--ink);
+}
+.ga-gem b { font-weight: 800; }
+.ga-gem i {
+  font-style: normal;
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--gold-hi);
+}
+.ga-gem.g-dia { border-color: rgba(127, 196, 219, .62); background: var(--gold-soft); }
+.ga-gem.g-rub { border-color: rgba(255, 125, 138, .62); background: var(--red-soft); }
+.ga-gem.g-eme { border-color: rgba(87, 214, 174, .62); background: var(--green-soft); }
+.ga-gem.g-sap { border-color: rgba(143, 183, 255, .62); background: var(--cyan-soft); }
+
+.ga-bid-box {
+  margin-top: 10px;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(127, 196, 219, .34);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ga-bid-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-dim);
+}
+.ga-bid-head b {
+  font-family: var(--font-num);
+  font-size: 24px;
+  color: var(--gold-hi);
+  letter-spacing: .02em;
+}
+.ga-range {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.ga-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ga-presets .btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-family: var(--font-num);
+}
+.ga-presets .btn.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-hi);
+}
+.ga-wait-box {
+  margin-top: 10px;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line-strong);
+  background: var(--panel);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.ga-reveal {
+  margin-top: 10px;
+  padding: 13px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ga-reveal.won { border-color: rgba(87, 214, 174, .55); }
+.ga-reveal.clash { border-color: rgba(255, 125, 138, .62); }
+.ga-rev-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ga-rev-head b { font-size: 16px; color: var(--ink); }
+.ga-rev-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  background: var(--panel-3);
+  color: var(--gold-hi);
+}
+.ga-reveal.won .ga-rev-badge { background: var(--green-soft); color: var(--green); }
+.ga-reveal.clash .ga-rev-badge { background: var(--red-soft); color: var(--red); }
+.ga-rev-bids {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ga-rb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.ga-rb b { font-family: var(--font-num); color: var(--ink); }
+.ga-rb.is-win { border-color: rgba(87, 214, 174, .58); background: var(--green-soft); color: var(--ink); }
+.ga-rb.is-win b { color: var(--green); }
+.ga-rb.is-clash { border-color: rgba(255, 125, 138, .58); background: var(--red-soft); color: var(--ink); }
+.ga-rb.is-clash b { color: var(--red); }
+
+.ga-players {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ga-p {
+  padding: 9px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  border-left-width: 3px;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ga-p.ga-a { border-left-color: var(--gold); }
+.ga-p.ga-b { border-left-color: var(--cyan); }
+.ga-p.ga-c { border-left-color: var(--violet); }
+.ga-p.ga-d { border-left-color: var(--green); }
+.ga-p.ga-e { border-left-color: var(--red); }
+.ga-p.is-me { background: var(--panel-2); border-color: var(--line-strong); }
+.ga-p.is-turn { border-color: rgba(87, 214, 174, .6); box-shadow: 0 0 0 1px rgba(87, 214, 174, .22); }
+.ga-p-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.ga-p-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ga-p-name em { font-style: normal; color: var(--gold); }
+.ga-p-name i {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-hi);
+}
+.ga-p-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-family: var(--font-num);
+  color: var(--ink-dim);
+  flex: 0 0 auto;
+}
+.ga-p-meta b { color: var(--gold-hi); }
+.ga-p-meta strong { color: var(--ink); }
+.ga-st {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--panel-3);
+  color: var(--ink-mute);
+}
+.ga-st.done { background: var(--green-soft); color: var(--green); }
+.ga-p-vault {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ga-vc {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-faint);
+}
+.ga-vc.has {
+  border-color: var(--line-strong);
+  background: var(--panel-3);
+  color: var(--ink);
+}

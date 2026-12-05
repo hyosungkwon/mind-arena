@@ -43,6 +43,7 @@ import { mountSociety } from './games/society.js';
 import { mountMemento } from './games/memento.js';
 import { mountWallGo } from './games/wallgo.js';
 import { mountMinusAuction } from './games/minusauction.js';
+import { mountGemAuction } from './games/gemauction.js';
 
 const screen = $('#screen');
 let current = null;
@@ -166,6 +167,7 @@ function render() {
       else if (id === 'memento') current = mountMemento(screen, params, gameCtx);
       else if (id === 'wallgo') current = mountWallGo(screen, params, gameCtx);
       else if (id === 'minusauction') current = mountMinusAuction(screen, params, gameCtx);
+      else if (id === 'gemauction') current = mountGemAuction(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {
