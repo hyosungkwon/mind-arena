@@ -118,6 +118,7 @@ git push origin main
 - **랭킹**: `recordLeaderboard({ pid, name, win, loss, draw })` 트랜잭션. 필드 `name, wins, losses, draws, games, streak, best, updatedAt`. `.indexOn`을 추가하지 않기 위해 **클라이언트 정렬**을 유지한다(규칙 변경 최소화).
 - **좌석**: 최대 6석(A~F). 게임별 인원 옵션은 `js/views/online.js`의 `MATCH_DEFAULTS`(quattro·yut·wallgo 2~4 / society 4~6 / minority 5~6 / minusauction 3~5).
 - **공개 방·관전**: `leaderboard/__public_rooms` 목록, 관전자는 마스킹 스냅샷만 수신.
+- **게스트 체감 속도(2026-12-05 점검)**: 게스트 조작은 `sendAction` → `acts` → 호스트 처리 → `publishState`(90ms 디바운스) → `stateB` → 게스트 `paint` 로 **최소 2왕복**이다. 그래서 게스트는 **낙관적 반영**(로컬 선반영 + `paint`)과 **액션 순번 잠금**(`actSeq`↔`lastActSeq`)을 반드시 갖춘다. 스냅샷에 `busy:false`를 고정으로 싣지 않는다(중복 입력 원인). 상세·게임별 증상은 `GEMINI_NEXT_TASKS.md` 작업 0.
 - **알려진 한계**: 호스트가 나가면 판 종료(호스트 이전 없음), 호스트 클라이언트가 권한자(서버 검증 없음). 포인트 정산을 붙이기 전 `ROADMAP.md` §3.5의 검증 방안을 먼저 검토한다.
 
 ### 3.6 아바타 그래픽 규칙 — PNG 에셋 (2026-12-01 확정 · v4.7.0 적용 완료, `assets/avatar/`)
