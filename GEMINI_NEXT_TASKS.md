@@ -83,6 +83,7 @@
 .gd-box.c-black { border-color: rgba(255,255,255,.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
 ```
 - 폭은 그리드 트랙(360px에서는 42px)에 맞춰지고, 높이만 46px로 낮아진다. `aspect-ratio`를 남기고 싶으면 `min-height: 0`만 지워도 `49/1.35 = 36px`로 계산되어 넘침은 사라진다. 단, 360px에서는 30px까지 낮아져 `·`와 번호가 겹치므로 **`height:46px` 고정을 권장**.
+- **이 CSS는 라이브 390px에서 임시 주입해 검증했다(2026-12-05)** — 적용 후 상대 통 `46×46px × 7`, 행 `scrollWidth 354 = clientWidth 354`, 문서 `scrollWidth 390 = viewport 390`. 검정 통도 테두리가 생겨 4단계 색이 구분된다.
 - 같은 함정을 다시 만들지 않도록 `css/game.css`에서 **`aspect-ratio` + `min-height`(또는 `min-width`) 조합은 그리드 1fr 트랙 안에서 금지**한다(현재 위반은 이 1건, 나머지 14건은 `min-width:0`이라 안전).
 
 **검증 기준(그대로 실행)**
