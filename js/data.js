@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.12.7';
+export const APP_VERSION = '4.13.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -298,7 +298,7 @@ const RULES_MONORAIL = `
 const RULES_QUATTRO = `
 <h4>한눈에</h4>
 <p><b>2~4명</b>이 각자의 기물(<b>● 골드 · ▲ 시안 · ■ 바이올렛 · ◆ 코랄</b>)을 차례로 보드에 놓아, 가로·세로·대각선 어느 방향으로든 <b>4개를 먼저 연결</b>하면 승리하는 다인 전략 게임입니다.</p>
-<div class="kv"><span>인원</span><span>2~4인 (AI · 돌려쓰기 · 온라인)</span></div>
+<div class="kv"><span>인원</span><span>2~4인 (AI · 온라인)</span></div>
 <div class="kv"><span>보드 규칙</span><span>자유 4목 (7×7) · 중력 4목 (7×6)</span></div>
 <div class="kv"><span>빈 좌석</span><span>온라인에서 AI 봇 자동 채우기 지원</span></div>
 <div class="kv"><span>매 턴 제한시간</span><span>무제한 · 15 · 30 · 60초</span></div>
@@ -342,7 +342,7 @@ const RULES_MINORITY = `
 const RULES_YUT = `
 <h4>한눈에</h4>
 <p><b>2~4명</b>이 정통 29칸 윷판에서 윷을 던져 자신의 말 <b>2~3개를 먼저 모두 완주</b>시키면 승리하는 전략 보드게임입니다.</p>
-<div class="kv"><span>인원</span><span>2~4인 (AI · 돌려쓰기 · 온라인)</span></div>
+<div class="kv"><span>인원</span><span>2~4인 (AI · 온라인)</span></div>
 <div class="kv"><span>윷 결과</span><span>빽도(−1) · 도(+1) · 개(+2) · 걸(+3) · 윷(+4) · 모(+5)</span></div>
 <div class="kv"><span>특수 규칙</span><span>지름길 분기 · 업기 · 잡기(+1회) · 윷/모(+1회)</span></div>
 
@@ -372,7 +372,7 @@ const RULES_SOCIETY = `
 const RULES_MEMENTO = `
 <h4>한눈에</h4>
 <p>4×4 또는 5×5 보드에 잠시 빛나는 <b>기억 조각 패턴</b>을 암기한 뒤, 숨겨진 보드에서 똑같이 복원하는 기억력 퍼즐입니다.</p>
-<div class="kv"><span>인원</span><span>1인 기록 · AI 대결 · 돌려쓰기 · 온라인 1:1</span></div>
+<div class="kv"><span>인원</span><span>1인 기록 · AI 대결 · 온라인 1:1</span></div>
 <div class="kv"><span>점수</span><span>조각 적중 +20 · 오답 −10 · 완벽 복원 +40 보너스</span></div>
 <div class="kv"><span>진행</span><span>라운드마다 조각이 1개씩 증가 (4~6라운드)</span></div>
 `;

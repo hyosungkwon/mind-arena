@@ -78,8 +78,8 @@ export function mountMemento(root, params, ctx) {
   const unsubs = [];
 
   const S = {
-    mode: isOnline ? 'online' : (modeParam === 'local' ? 'local' : (modeParam === 'ai' ? 'ai' : 'solo')),
-    subMode: isOnline ? 'online' : (modeParam === 'local' ? 'local' : (modeParam === 'ai' ? 'ai' : (savedPrefs.subMode || 'solo'))),
+    mode: isOnline ? 'online' : (modeParam === 'solo' ? 'solo' : 'ai'),
+    subMode: isOnline ? 'online' : (modeParam === 'solo' ? 'solo' : (savedPrefs.subMode === 'solo' ? 'solo' : 'ai')),
     phase: isOnline ? 'memorize' : 'setup', // 'setup' | 'memorize' | 'recall' | 'reveal' | 'end'
     gridSize: Number(isOnline ? (netSet.gridSize || 4) : (savedPrefs.gridSize || 4)),
     rounds: Number(isOnline ? (netSet.rounds || 5) : (savedPrefs.rounds || 5)),
@@ -364,10 +364,9 @@ export function mountMemento(root, params, ctx) {
 
       <div class="setup-box">
         <div class="setup-k">플레이 방식</div>
-        <div class="seg seg-3">
+        <div class="seg seg-2">
           <button type="button" data-sub="solo" class="${S.subMode === 'solo' ? 'is-active gold' : ''}">1인 기록</button>
           <button type="button" data-sub="ai" class="${S.subMode === 'ai' ? 'is-active gold' : ''}">AI 대결</button>
-          <button type="button" data-sub="local" class="${S.subMode === 'local' ? 'is-active gold' : ''}">돌려쓰기</button>
         </div>
 
         <div class="setup-k">보드 크기</div>

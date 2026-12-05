@@ -452,6 +452,28 @@ svg { display: block; }
   gap: 10px;
 }
 .modal-foot .btn { flex: 1; }
+.rules-auto-modal .modal-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.rule-noshow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  cursor: pointer;
+  user-select: none;
+}
+.rule-noshow input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--gold);
+  cursor: pointer;
+  margin: 0;
+}
 
 /* ---------- 커튼(화면 넘겨주기) ---------- */
 .curtain {

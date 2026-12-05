@@ -686,9 +686,8 @@ export function mountBlackWhite(root, params, ctx) {
 
       <div class="setup-block">
         <div class="lbl">대전 방식</div>
-        <div class="seg seg-3">
-          <button type="button" data-mode="ai" class="${local ? '' : 'is-active gold'}">AI 대전</button>
-          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">돌려쓰기</button>
+        <div class="seg seg-2">
+          <button type="button" data-mode="ai" class="is-active gold">AI 대전</button>
           <button type="button" data-mode="online" class="">온라인 방</button>
         </div>
       </div>
@@ -710,7 +709,7 @@ export function mountBlackWhite(root, params, ctx) {
         <div class="seg seg-4">
           ${TIMER_OPTIONS.map((t) => `<button type="button" data-timer="${t}" class="${S.timerSec === t ? 'is-active gold' : ''}">${t > 0 ? `${t}초` : '무제한'}</button>`).join('')}
         </div>
-        <p class="seg-note">차례가 오면 카운트다운이 시작됩니다. 시간이 끝나면 남은 타일에서 자동으로 한 장 냅니다. 돌려쓰기는 상대에게 건네는 커튼을 넘긴 뒤에 시작합니다.</p>
+        <p class="seg-note">차례가 오면 카운트다운이 시작됩니다. 시간이 끝나면 남은 타일에서 자동으로 한 장 냅니다.</p>
       </div>
 
       <div class="setup-block">

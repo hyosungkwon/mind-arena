@@ -695,10 +695,9 @@ export function mountMathPuzzle(root, params, ctx) {
 
       <div class="setup-block">
         <div class="lbl">대전 방식</div>
-        <div class="seg seg-2x2">
+        <div class="seg seg-3">
           <button type="button" data-mode="solo" class="${solo ? 'is-active gold' : ''}">1인 기록</button>
           <button type="button" data-mode="ai" class="${S.mode === 'ai' ? 'is-active gold' : ''}">AI 대전</button>
-          <button type="button" data-mode="local" class="${S.mode === 'local' ? 'is-active gold' : ''}">돌려쓰기</button>
           <button type="button" data-mode="online" class="">온라인 방</button>
         </div>
       </div>
@@ -728,7 +727,7 @@ export function mountMathPuzzle(root, params, ctx) {
         <div class="seg seg-3">
           ${ROUND_OPTIONS.map((r) => `<button type="button" data-rounds="${r}" class="${S.roundsTotal === r ? 'is-active gold' : ''}">${r}라운드</button>`).join('')}
         </div>
-        <p class="seg-note">AI 대전·돌려쓰기는 라운드를 번갈아 진행합니다. 라운드 수는 짝수로 맞춰 주세요.</p>
+        <p class="seg-note">AI 대전은 라운드를 번갈아 진행합니다. 라운드 수는 짝수로 맞춰 주세요.</p>
       </div>
 
       <div class="setup-block">

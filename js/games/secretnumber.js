@@ -759,9 +759,8 @@ export function mountSecretNumber(root, params, ctx) {
 
       <div class="setup-block">
         <div class="lbl">대전 방식</div>
-        <div class="seg seg-3">
-          <button type="button" data-mode="ai" class="${local ? '' : 'is-active gold'}">AI 대전</button>
-          <button type="button" data-mode="local" class="${local ? 'is-active gold' : ''}">돌려쓰기</button>
+        <div class="seg seg-2">
+          <button type="button" data-mode="ai" class="is-active gold">AI 대전</button>
           <button type="button" data-mode="online" class="">온라인 방</button>
         </div>
       </div>

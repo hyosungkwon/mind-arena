@@ -111,7 +111,7 @@ export function renderStats(root, params) {
         </div>
         <span>${grMode === 'record'
           ? '같은 그림 찾기는 <b>최단 클리어 시간</b>, 결! 합! · 산수 퍼즐 · 메멘토는 <b>난이도별 최고 점수</b>로 순위를 겨룹니다.'
-          : '14종 모든 게임의 온라인 대전 승수 · 승률 순위를 개별적으로 확인합니다.'}</span>
+          : `${GAMES.length}종 모든 게임의 온라인 대전 승수 · 승률 순위를 개별적으로 확인합니다.`}</span>
       </div>
 
       ${grMode === 'record' ? `
@@ -279,10 +279,10 @@ export function renderStats(root, params) {
 
       <button class="btn btn-gold btn-block share-cta" id="stats-share-card" type="button">🎴 내 아레나 전적 카드 공유</button>
 
-      <div class="section-head"><h2>모드별</h2><span class="sub">vs AI · 돌려쓰기 · 온라인</span></div>
+      <div class="section-head"><h2>모드별</h2><span class="sub">vs AI · 온라인</span></div>
       <div class="split-list">
         ${splitRow('🤖', 'AI 대전', sum.ai, `승률 ${sum.ai.total ? sum.ai.winRate + '%' : '—'} · 연승 ${sum.ai.streak}`)}
-        ${splitRow('📱', '한 기기 돌려쓰기', sum.local, localExtra)}
+        ${sum.local.total ? splitRow('📱', '이전 로컬 기록', sum.local, localExtra) : ''}
         ${splitRow('🌐', '온라인 대전', sum.online, sum.online.total ? `승률 ${sum.online.winRate}% · 최고 연승 ${sum.online.best}` : '아직 기록이 없습니다')}
       </div>
 
@@ -333,21 +333,11 @@ export function renderStats(root, params) {
           </div>`
         : `<div class="empty-state"><div class="big">📋</div>기록이 없습니다.</div>`}
 
-      <div class="section-head"><h2>플레이어 이름</h2><span class="sub">AI 대전 · 돌려쓰기</span></div>
+      <div class="section-head"><h2>플레이어 이름</h2><span class="sub">AI 대전</span></div>
       <div class="name-form">
         <div class="field">
           <label for="nm-me">AI 대전에서 부를 이름</label>
           <input class="input" id="nm-me" maxlength="10" value="${esc(state.players.me)}" placeholder="나">
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="nm-p1">플레이어 1</label>
-            <input class="input" id="nm-p1" maxlength="10" value="${esc(state.players.p1)}">
-          </div>
-          <div class="field">
-            <label for="nm-p2">플레이어 2</label>
-            <input class="input" id="nm-p2" maxlength="10" value="${esc(state.players.p2)}">
-          </div>
         </div>
         <button class="btn btn-gold btn-block" id="nm-save" type="button">이름 저장</button>
       </div>
@@ -367,9 +357,7 @@ export function renderStats(root, params) {
 
     body.querySelector('#nm-save').addEventListener('click', () => {
       const me = (body.querySelector('#nm-me').value || '').trim() || '나';
-      const p1 = (body.querySelector('#nm-p1').value || '').trim() || '플레이어 1';
-      const p2 = (body.querySelector('#nm-p2').value || '').trim() || '플레이어 2';
-      setPlayers({ me, p1, p2 });
+      setPlayers({ me });
       sfx.tap();
       toast('이름을 저장했습니다');
       paint();

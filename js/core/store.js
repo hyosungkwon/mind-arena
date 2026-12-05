@@ -21,6 +21,7 @@ export const DEFAULT_STATE = {
     lastGame: 'blackwhite',
     lastPersona: 'cautious',
     match: {},
+    hiddenRules: {},
   },
 };
 
@@ -78,6 +79,7 @@ function normalize(saved, base) {
   // v4.7.0 — players.look(스킨·모자)을 1회 만든다. 기존 avatar·wardrobe 는 그대로 보존.
   out.players.look = normalizeLook(out.players.look || out.players.avatar);
   out.prefs = { ...base.prefs, ...(saved.prefs || {}) };
+  out.prefs.hiddenRules = (out.prefs.hiddenRules && typeof out.prefs.hiddenRules === 'object') ? { ...out.prefs.hiddenRules } : {};
   out.history = Array.isArray(saved.history) ? saved.history.filter(isMatch).slice(-300) : [];
   out.version = 1;
   return out;
@@ -140,6 +142,37 @@ export function setPlayers(players) {
 export function setPref(key, value) {
   return update((state) => {
     state.prefs = { ...state.prefs, [key]: value };
+    return state;
+  });
+}
+
+/* ---------- 게임 진입 자동 규칙 팝업 '다시 보지 않기' ---------- */
+export function isAutoRuleHidden(gameId) {
+  if (!gameId) return false;
+  const st = loadState();
+  return !!(st.prefs && st.prefs.hiddenRules && st.prefs.hiddenRules[gameId]);
+}
+
+export function setAutoRuleHidden(gameId, hidden = true) {
+  if (!gameId) return;
+  return update((state) => {
+    const map = { ...((state.prefs && state.prefs.hiddenRules) || {}) };
+    if (hidden) map[gameId] = true;
+    else delete map[gameId];
+    state.prefs = { ...state.prefs, hiddenRules: map };
+    return state;
+  });
+}
+
+export function hiddenAutoRuleCount() {
+  const st = loadState();
+  const map = (st.prefs && st.prefs.hiddenRules) || {};
+  return Object.keys(map).filter((k) => map[k]).length;
+}
+
+export function resetAutoRules() {
+  return update((state) => {
+    state.prefs = { ...state.prefs, hiddenRules: {} };
     return state;
   });
 }

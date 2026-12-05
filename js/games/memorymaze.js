@@ -767,8 +767,8 @@ export function mountMemoryMaze(root, params, ctx) {
         <div class="opt-group">
           <label>대전 방식</label>
           <div class="seg">
-            <button type="button" data-omode="ai" class="${S.mode === 'ai' ? 'is-active gold' : ''}">AI 대전</button>
-            <button type="button" data-omode="local" class="${S.mode === 'local' ? 'is-active gold' : ''}">돌려쓰기 (2인)</button>
+            <button type="button" data-omode="ai" class="is-active gold">AI 대전</button>
+            <button type="button" data-omode="online" class="">온라인 방</button>
           </div>
         </div>
         ${S.mode === 'ai' ? `
@@ -790,7 +790,7 @@ export function mountMemoryMaze(root, params, ctx) {
 
     host.addEventListener('click', (e) => {
       const mBtn = e.target.closest('[data-omode]');
-      if (mBtn) { sfx.tap(); S.mode = mBtn.dataset.omode; draw(); return; }
+      if (mBtn) { sfx.tap(); if (mBtn.dataset.omode === 'online') { api.close(); ctx.go('#/online?game=memorymaze'); return; } S.mode = 'ai'; draw(); return; }
       const pBtn = e.target.closest('[data-op]');
       if (pBtn) { sfx.tap(); S.persona = pBtn.dataset.op; setPref('lastPersona', S.persona); draw(); return; }
       const tBtn = e.target.closest('[data-ot]');

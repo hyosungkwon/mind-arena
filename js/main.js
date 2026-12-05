@@ -3,14 +3,14 @@
    ========================================================================== */
 
 import { $, esc, openModal, toast, icons, closeAllModals } from './core/ui.js';
-import { loadState, setPlayers, setPref } from './core/store.js';
+import { loadState, setPlayers, setPref, hiddenAutoRuleCount, resetAutoRules } from './core/store.js';
 import { setSound, soundOn, setBgm, bgmOn, sfx } from './core/sfx.js';
 import { initFx } from './core/fx.js';
 import { myAvatar, renderAvatarSVG, openAvatarModal } from './core/avatar.js';
 import { SKINS, HATS } from './core/avatar-skins.js';
 import { mountGameSocial } from './core/social.js';
 import { APP_VERSION } from './data.js';
-import { renderLobby } from './views/lobby.js';
+import { renderLobby, maybeOpenAutoRules } from './views/lobby.js';
 import { renderStats } from './views/stats.js';
 import { renderOnline, renderRoom } from './views/online.js';
 import { currentSession, resumeRoom, normalizeCode, closeSession } from './core/net.js';
@@ -113,6 +113,7 @@ function render() {
       current = renderRoom(screen, params, { go });
     } else if (route === 'game') {
       const id = segs[1];
+      if (params.get('mode') === 'local') params.set('mode', 'ai');
       if (params.get('mode') === 'online') {
         const code = normalizeCode(params.get('room') || '');
         const room = currentSession();
@@ -180,6 +181,10 @@ function render() {
         room: gameCtx.room,
         persona: (st.prefs && st.prefs.lastPersona) || 'cautious',
       });
+      // 게임 진입 시 기본 룰 자동 표시 (다시 보지 않기 미선택 게임 · ?norules=1 테스트 예외)
+      if (!new URLSearchParams(location.search).has('norules')) {
+        maybeOpenAutoRules(id);
+      }
     } else {
       current = renderLobby(screen, params, { go, room: currentSession() });
     }
@@ -283,16 +288,6 @@ function openSettings() {
           <label for="st-me">AI 대전에서 부를 이름</label>
           <input class="input" id="st-me" maxlength="10" value="${esc(state.players.me)}" placeholder="나">
         </div>
-        <div class="name-row">
-          <div class="field">
-            <label for="st-p1">돌려쓰기 · 플레이어 1</label>
-            <input class="input" id="st-p1" maxlength="10" value="${esc(state.players.p1)}">
-          </div>
-          <div class="field">
-            <label for="st-p2">돌려쓰기 · 플레이어 2</label>
-            <input class="input" id="st-p2" maxlength="10" value="${esc(state.players.p2)}">
-          </div>
-        </div>
         <div class="setup-note">
           이름은 이 기기에만 저장됩니다. 전적·연승 기록도 함께 남습니다.
         </div>
@@ -304,6 +299,7 @@ function openSettings() {
           <button class="btn btn-ghost btn-sm" id="st-install" type="button">📲 앱 설치</button>
           <button class="btn btn-ghost btn-sm" id="st-terms" type="button">이용안내 · 고지</button>
         </div>
+        ${hiddenAutoRuleCount() > 0 ? `<button class="btn btn-ghost btn-sm" id="st-reset-rules" type="button">📖 숨긴 게임 규칙 팝업 다시 켜기 (${hiddenAutoRuleCount()}종)</button>` : ''}
       </div>`,
     foot: `<button class="btn btn-ghost" data-act="close" type="button">닫기</button>
            <button class="btn btn-gold" data-act="save" type="button">저장</button>`,
@@ -339,11 +335,18 @@ function openSettings() {
     api.close();
     openTermsModal();
   });
+  const rrBtn = api.body.querySelector('#st-reset-rules');
+  if (rrBtn) {
+    rrBtn.addEventListener('click', () => {
+      sfx.tap();
+      resetAutoRules();
+      rrBtn.remove();
+      toast('게임 시작 시 규칙 팝업을 다시 표시합니다', 2000);
+    });
+  }
   api.foot.querySelector('[data-act="save"]').addEventListener('click', () => {
     const me = (api.body.querySelector('#st-me').value || '').trim() || '나';
-    const p1 = (api.body.querySelector('#st-p1').value || '').trim() || '플레이어 1';
-    const p2 = (api.body.querySelector('#st-p2').value || '').trim() || '플레이어 2';
-    setPlayers({ me, p1, p2 });
+    setPlayers({ me });
     api.close();
     toast('이름을 저장했습니다');
     sfx.tap();

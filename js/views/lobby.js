@@ -2,7 +2,7 @@
    views/lobby.js — 아케이드 로비
    ========================================================================== */
 
-import { loadState } from '../core/store.js';
+import { loadState, isAutoRuleHidden, setAutoRuleHidden } from '../core/store.js';
 import { summarize } from '../core/stats.js';
 import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame } from '../data.js';
 import { openModal, esc, toast, icons } from '../core/ui.js';
@@ -18,18 +18,34 @@ const GENRE_FILTERS = ['전체', '심리', '전략', '수싸움', '기억', '퍼
 
 export function openRules(gameId, opts = {}) {
   const g = getGame(gameId);
-  if (!g) return;
+  if (!g) return null;
+  const auto = !!opts.auto;
   const offerPlay = !!opts.offerPlay && g.playable;
+  const foot = auto
+    ? `<label class="rule-noshow">
+         <input type="checkbox" id="ma-rule-noshow">
+         <span>이 게임 규칙 다시 보지 않기</span>
+       </label>
+       <button class="btn btn-gold" data-act="close" type="button">확인 · 게임하기</button>`
+    : (offerPlay
+      ? `<button class="btn btn-ghost" data-act="close" type="button">닫기</button>
+         <button class="btn btn-gold" data-act="play" type="button">플레이</button>`
+      : `<button class="btn btn-ghost btn-block" data-act="close" type="button">닫기</button>`);
   const api = openModal({
     kicker: g.sub || 'RULEBOOK',
     title: `${g.name} 규칙`,
+    className: auto ? 'rules-auto-modal' : '',
     body: `<div class="rulebook">${g.rules}</div>`,
-    foot: offerPlay
-      ? `<button class="btn btn-ghost" data-act="close" type="button">닫기</button>
-         <button class="btn btn-gold" data-act="play" type="button">플레이</button>`
-      : `<button class="btn btn-ghost btn-block" data-act="close" type="button">닫기</button>`,
+    foot,
   });
-  api.foot.querySelector('[data-act="close"]').addEventListener('click', () => api.close());
+  if (auto) {
+    const persistChoice = () => {
+      const cb = api.foot && api.foot.querySelector('#ma-rule-noshow');
+      if (cb && cb.checked) setAutoRuleHidden(g.id, true);
+    };
+    api.setOnClose(persistChoice);
+  }
+  api.foot.querySelector('[data-act="close"]').addEventListener('click', () => { sfx.tap(); api.close(); });
   const playBtn = api.foot.querySelector('[data-act="play"]');
   if (playBtn) {
     playBtn.addEventListener('click', () => {
@@ -37,6 +53,14 @@ export function openRules(gameId, opts = {}) {
       location.hash = `#/game/${g.id}?mode=ai`;
     });
   }
+  return api;
+}
+
+/** 게임 진입 시 기본 규칙 자동 팝업 ('다시 보지 않기' 선택 시 미표시 · 기존 매뉴얼 버튼은 그대로 유지) */
+export function maybeOpenAutoRules(gameId) {
+  if (!gameId) return null;
+  if (isAutoRuleHidden(gameId)) return null;
+  return openRules(gameId, { auto: true });
 }
 
 function artFor(g) {
@@ -336,7 +360,6 @@ function playableCard(g, index) {
       </div>
       <div class="gc-actions">
         <button class="btn btn-gold" data-go="#/game/${g.id}?mode=ai" type="button">AI 대전</button>
-        <button class="btn" data-go="#/game/${g.id}?mode=local" type="button">돌려쓰기</button>
         <button class="btn btn-online" data-go="#/online?game=${g.id}" type="button">온라인</button>
         <button class="btn btn-ghost gc-rule" data-rule="${g.id}" type="button" aria-label="규칙 보기">
           ${icons.book}
