@@ -1404,3 +1404,38 @@
 .acs-c.clash { border-color: rgba(255, 125, 138, .65); background: var(--red-soft); color: var(--red); text-decoration: line-through; opacity: .7; }
 .acs-c.win { border-color: var(--violet); background: rgba(180, 155, 255, .2); color: var(--ink); transform: translateY(-4px); }
 .acs-c.win i { font-style: normal; font-size: 9.5px; color: var(--gold-hi); }
+
+.gc-art-fd::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(255, 125, 138, .30), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(127, 196, 219, .26), transparent 64%);
+}
+.art-fd {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.afd-h {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel-2);
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink-dim);
+}
+.afd-h.win { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-hi); transform: translateY(-3px); }
+.afd-tag {
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 125, 138, .65);
+  background: var(--red-soft);
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--red);
+}

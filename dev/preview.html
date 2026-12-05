@@ -199,6 +199,10 @@
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'fakederby') {
+      if (clickMatching('#screen [data-act="bet"]', /베팅/)) { await sleepMs(500); return true; }
+      return false;
+    }
     return false;
   }
 

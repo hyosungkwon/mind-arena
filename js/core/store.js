@@ -208,6 +208,7 @@ export const MATCH_DEFAULTS = {
   gemauction: { seats: 4, rounds: 8, gold: 100, fillAi: true, timer: 30 },
   auctionbingo: { seats: 4, targetLines: 2, coins: 70, fillAi: true, timer: 30 },
   constellation: { seats: 5, sets: 2, fillAi: true, timer: 25 },
+  fakederby: { seats: 5, races: 4, chips: 60, fillAi: true, timer: 35 },
 };
 
 export function matchPrefs(gameId) {

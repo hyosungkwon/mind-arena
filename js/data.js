@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '4.16.0';
+export const APP_VERSION = '4.17.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -784,6 +784,28 @@ const RULES_CONSTELLATION = `
 <p>모든 라운드 종료 후 누적 <b>별(★) 합계</b>가 가장 높은 참가자가 우승합니다. 동점 시 획득한 플러스 별자리 수로 가립니다.</p>
 `;
 
+const RULES_FAKEDERBY = `
+<h4>한눈에</h4>
+<p>4~6명이 <b>5마리 경주마(⚡번개 · 🌪질풍 · ☄혜성 · 🌿에메랄드 · 🌙팬텀)</b>의 결승 순위를 단서로 추리해 비밀 베팅하는 다인 심리 추리전입니다. 매 경주 공개되는 <b>4개 단서 중 3개는 진실, 1개는 🎭 사기 단서(거짓)</b>입니다.</p>
+<div class="kv"><span>인원</span><span>4~6인 (AI · 온라인)</span></div>
+<div class="kv"><span>경주 · 시작 칩</span><span>3 · 4(기본) · 5경주 / 40 · 60(기본) · 80칩</span></div>
+<div class="kv"><span>단서 구성</span><span>확정 오피셜 1개 + 진실 단서 3개 + 사기 단서 1개</span></div>
+<div class="kv"><span>베팅 제한시간</span><span>무제한 · 20 · 35 · 60초</span></div>
+
+<h4>배당 &amp; 정산 규칙</h4>
+<ul>
+  <li>매 경주 최소 5칩(보유 칩이 5 미만이면 전액)을 걸어 <b>우승마(1등)</b>를 선택합니다. 추가로 <b>2등마</b>까지 찍어 쌍승에 도전할 수 있습니다.</li>
+  <li><b>🥇+🥈 쌍승 적중</b> (1등과 2등 모두 정확) — 베팅금 <b>×4.0배</b></li>
+  <li><b>🥇 우승마 적중</b> (1등만 선택 적중 ×2.5배 / 2등마 함께 찍었으나 2등 빗나감 ×2.0배)</li>
+  <li><b>🥈 복승 보험</b> (우승마로 찍은 말이 2등) — 베팅금 <b>×1.2배</b></li>
+  <li><b>🎯 단독 적중 보너스</b> — 전체 참가자 중 혼자만 1등마를 맞히면 <b>+5칩</b> 추가!</li>
+  <li><b>미적중</b> — 베팅한 칩이 소멸합니다.</li>
+</ul>
+
+<h4>승부</h4>
+<p>모든 경주 종료 후 <b>보유 칩이 가장 많은 참가자</b>가 우승합니다. 동점 시 우승마 적중 횟수로 가립니다.</p>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1072,6 +1094,12 @@ export const GAMES = [
     genres: ['심리', '다인', '수싸움'], roundLabel: '1~5 카드 · 상쇄 눈치전',
     desc: '1~5 카드를 동시 제출! 같은 숫자는 상쇄되고 단독 최고 숫자만 별(★)을 차지한다. 블랙홀(-2★)과 이월 대박을 노리는 4~6인 심리전.',
     playable: true, phase: 11, accent: 'violet', icon: '🌟', rules: RULES_CONSTELLATION,
+  },
+  {
+    id: 'fakederby', name: '사기 경마', sub: 'FAKE DERBY', players: 6, playersLabel: '4~6인',
+    genres: ['추리', '심리', '다인'], roundLabel: '5마리 · 사기 단서 추리',
+    desc: '진실 단서 3개와 사기 단서 1개 사이에서 모순을 간파해 1·2등마에 비밀 베팅! 단승 2.5배·쌍승 4배·단독 보너스까지 노리는 4~6인 경마 추리전.',
+    playable: true, phase: 11, accent: 'crimson', icon: '🏇', rules: RULES_FAKEDERBY,
   },
 ];
 

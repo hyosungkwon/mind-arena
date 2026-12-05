@@ -259,6 +259,17 @@ function artFor(g) {
       <div class="art-vs">CONSTELLATION · 4~6P</div>
     </div>`;
   }
+  if (g.id === 'fakederby') {
+    return `<div class="gc-art gc-art-fd">
+      <div class="art-glow"></div>
+      <div class="art-fd">
+        <span class="afd-h win">⚡ 1st</span>
+        <span class="afd-h">🌪 2nd</span>
+        <span class="afd-tag">🎭 1 FAKE</span>
+      </div>
+      <div class="art-vs">FAKE DERBY · 4~6P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>
