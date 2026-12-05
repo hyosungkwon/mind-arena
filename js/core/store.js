@@ -210,6 +210,7 @@ export const MATCH_DEFAULTS = {
   constellation: { seats: 5, sets: 2, fillAi: true, timer: 25 },
   fakederby: { seats: 5, races: 4, chips: 60, fillAi: true, timer: 35 },
   spymafia: { seats: 6, fillAi: true, timer: 35 },
+  virusgame: { seats: 6, fillAi: true, timer: 35 },
 };
 
 export function matchPrefs(gameId) {

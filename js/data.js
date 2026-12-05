@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '5.0.0';
+export const APP_VERSION = '5.1.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -826,6 +826,29 @@ const RULES_SPYMAFIA = `
 </ul>
 `;
 
+const RULES_VIRUSGAME = `
+<h4>한눈에</h4>
+<p>5~8명이 <b>☣️ 테러리스트 · 🔬 연구원 · 📰 기자 · 🧬 시민</b> 역할을 비밀리에 나눠 갖고 4라운드 동안 <b>바이러스 확산 vs 백신 완성 &amp; 격리</b>를 겨루는 생존 추리전입니다.</p>
+<div class="kv"><span>인원</span><span>5~8인 (AI · 온라인 8석)</span></div>
+<div class="kv"><span>라운드</span><span>최대 4라운드 (동시 비밀 작전)</span></div>
+<div class="kv"><span>역할</span><span>☣️ 테러리스트(1~2) · 🔬 연구원(1) · 📰 기자(1) · 🧬 시민</span></div>
+<div class="kv"><span>제한시간</span><span>무제한 · 20 · 35 · 60초</span></div>
+
+<h4>역할별 라운드 행동</h4>
+<ul>
+  <li><b>☣️ 테러리스트</b> — 매 라운드 1명에게 바이러스를 살포합니다. (감염 여부는 본인에게만 비공개 통보)</li>
+  <li><b>🔬 연구원</b> — 1명에게 치료제를 투여해 감염 완치·면역 부여 + 백신 연구 <b>+20%</b>.</li>
+  <li><b>📰 기자</b> — 1명을 혈액 스캔해 테러리스트·감염 여부를 본인 로그에 기록합니다.</li>
+  <li><b>🧬 시민</b> — 백신 연구 <b>+12%</b> 기여 + 의심되는 1명을 격리 제보(단독 최다 2표 이상 시 즉시 격리 &amp; 정체 공개!).</li>
+</ul>
+
+<h4>승리 조건</h4>
+<ul>
+  <li><b>🧬 시민·연구원 승리</b> — 테러리스트 전원 격리, 백신 연구 <b>100%</b> 달성, 또는 4라운드 종료 시 비감염 시민 과반 유지.</li>
+  <li><b>☣️ 테러리스트 승리</b> — 활동 시민 중 <b>절반 이상 감염</b> 달성!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1128,6 +1151,12 @@ export const GAMES = [
     genres: ['심리', '추리', '다인'], roundLabel: '낮 투표 · 밤 작전',
     desc: '스파이·탐정·의사·시민이 얽힌 5~8인 역할 은닉 심리전! 좌석별 비공개 채널로 내 역할과 조사 단서를 받아 진영 승리를 이끄세요.',
     playable: true, phase: 12, accent: 'crimson', icon: '🕵️', rules: RULES_SPYMAFIA,
+  },
+  {
+    id: 'virusgame', name: '바이러스 게임', sub: 'VIRUS GAME', players: 8, playersLabel: '5~8인',
+    genres: ['심리', '추리', '다인'], roundLabel: '4라운드 · 감염/백신',
+    desc: '테러리스트의 비밀 감염을 막고 백신 100% 또는 격리 색출로 생존하라! 개별 감염 상태와 스캔 로그가 비공개 전달되는 5~8인 생존 추리전.',
+    playable: true, phase: 12, accent: 'green', icon: '☣️', rules: RULES_VIRUSGAME,
   },
 ];
 

@@ -282,6 +282,17 @@ function artFor(g) {
       <div class="art-vs">HIDDEN ROLES · 5~8P</div>
     </div>`;
   }
+  if (g.id === 'virusgame') {
+    return `<div class="gc-art gc-art-vg">
+      <div class="art-glow"></div>
+      <div class="art-vg">
+        <span class="avg-p bio">☣️ VIRUS</span>
+        <span class="avg-vs">VS</span>
+        <span class="avg-p vac">🧪 100%</span>
+      </div>
+      <div class="art-vs">VIRUS SURVIVAL · 5~8P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

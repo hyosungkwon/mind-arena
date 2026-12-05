@@ -1467,3 +1467,29 @@
 .asm-r.spy { border-color: var(--red); background: var(--red-soft); transform: translateY(-4px); }
 .asm-r.det { border-color: var(--gold); background: var(--gold-soft); }
 .asm-r.doc { border-color: var(--green); background: var(--green-soft); }
+
+.gc-art-vg::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(87, 214, 174, .30), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(255, 125, 138, .28), transparent 64%);
+}
+.art-vg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.avg-p {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line-strong);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 900;
+}
+.avg-p.bio { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+.avg-p.vac { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.avg-vs { font-size: 11px; font-weight: 900; color: var(--ink-mute); }
