@@ -12,8 +12,8 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
-import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn } from '../core/netplay.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
+import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync } from '../core/netplay.js';
 
 const SIZE = 6;
 const POOL_TOTAL = 16;
@@ -262,6 +262,7 @@ export function mountMonorail(root, params, ctx) {
   const mode = modeParam === 'local' ? 'local' : online ? 'online' : 'ai';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('monorail');
 
   const S = {
@@ -320,6 +321,7 @@ export function mountMonorail(root, params, ctx) {
 
   function canActNow(viewer) {
     if (dead || S.screen !== 'play' || S.busy || S.thinking) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     return viewer === S.turn;
   }
 
@@ -390,7 +392,7 @@ export function mountMonorail(root, params, ctx) {
       const st = move.steps[0];
       placeOne(S.viewer, st.r, st.c, st.shape);
       if (online && !isHost) {
-        sendAction({ t: 'commit' });
+        sendAction({ t: 'commit', seq: actSync.nextSeq() });
       } else if (S.screen === 'play' && S.pending.length) {
         commitTurn(S.viewer);
       }
@@ -441,6 +443,7 @@ export function mountMonorail(root, params, ctx) {
     S.finalWinner = null;
     S.winReason = '';
     S.screen = 'play';
+    actSync.clearRejectHost();
     feed(`경기 시작 — ${nameOf(S.turn)} 선공 · 공용 타일 ${POOL_TOTAL}장`, 'hl');
 
     if (S.mode === 'local') {
@@ -465,6 +468,7 @@ export function mountMonorail(root, params, ctx) {
 
   function placeOne(actor, r, c, shape) {
     if (dead || S.screen !== 'play' || S.turn !== actor || S.busy) return false;
+    if (online && !isHost && actSync.isLocked()) return false;
     if (S.tilesLeft <= 0) return false;
     const isProve = S.phase === 'prove';
     if (!isProve && !isCellAllowedInTurn(S.board, S.pending, r, c)) return false;
@@ -472,8 +476,13 @@ export function mountMonorail(root, params, ctx) {
 
     if (online && !isHost) {
       if (actor !== seat) return false;
+      S.board[r][c] = { shape, by: actor, pending: true, local: true };
+      S.tilesLeft -= 1;
+      S.pending.push({ r, c, shape, local: true });
+      const seq = actSync.nextSeq();
       sfx.place();
-      sendAction({ t: 'place', d: { r, c, shape } });
+      sendAction({ t: 'place', d: { r, c, shape }, seq });
+      paint(false);
       return true;
     }
 
@@ -508,27 +517,44 @@ export function mountMonorail(root, params, ctx) {
   }
 
   function undoPending(actor) {
-    if (dead || S.screen !== 'play' || S.turn !== actor || !S.pending.length) return;
+    if (dead || S.screen !== 'play' || S.turn !== actor || !S.pending.length) return false;
     if (online && !isHost) {
-      if (actor !== seat) return;
+      if (actor !== seat || actSync.isLocked()) return false;
+      const last = S.pending.pop();
+      if (last && S.board[last.r]) S.board[last.r][last.c] = null;
+      S.tilesLeft += 1;
+      const seq = actSync.nextSeq();
       sfx.tap();
-      sendAction({ t: 'undo' });
-      return;
+      sendAction({ t: 'undo', seq });
+      paint(false);
+      return true;
     }
     const last = S.pending.pop();
     S.board[last.r][last.c] = null;
     S.tilesLeft += 1;
     sfx.tap();
     paint();
+    return true;
   }
 
-  async function commitTurn(actor) {
-    if (dead || S.screen !== 'play' || S.phase !== 'play' || S.turn !== actor || !S.pending.length) return;
+  function commitTurn(actor) {
+    if (dead || S.screen !== 'play' || S.phase !== 'play' || S.turn !== actor || !S.pending.length) return false;
     if (online && !isHost) {
-      if (actor !== seat) return;
+      if (actor !== seat || actSync.isLocked()) return false;
+      S.pending.forEach((p) => {
+        if (S.board[p.r] && S.board[p.r][p.c]) {
+          S.board[p.r][p.c].pending = false;
+          S.board[p.r][p.c].local = false;
+        }
+      });
+      S.pending = [];
+      S.turnCount += 1;
+      S.turn = other(actor);
+      const seq = actSync.nextSeq();
       sfx.tap();
-      sendAction({ t: 'commit' });
-      return;
+      sendAction({ t: 'commit', seq });
+      paint(false);
+      return true;
     }
     timer.stop();
     const count = S.pending.length;
@@ -543,30 +569,39 @@ export function mountMonorail(root, params, ctx) {
     if (S.mode === 'local') {
       S.busy = true;
       paint();
-      await showCurtain({
-        name: nameOf(next),
-        tag: `TURN ${S.turnCount + 1} · 차례 교대`,
-        text: `남은 공용 타일 <b>${S.tilesLeft}장</b>.<br>1~3장을 일렬로 놓거나, 완성이 불가하면 <b>불가능</b>을 선언하세요.`,
-        hint: '화면을 터치해 계속하세요',
-      });
-      if (dead) return;
-      S.viewer = next;
-      S.busy = false;
-      paint();
-      return;
+      (async () => {
+        await showCurtain({
+          name: nameOf(next),
+          tag: `TURN ${S.turnCount + 1} · 차례 교대`,
+          text: `남은 공용 타일 <b>${S.tilesLeft}장</b>.<br>1~3장을 일렬로 놓거나, 완성이 불가하면 <b>불가능</b>을 선언하세요.`,
+          hint: '화면을 터치해 계속하세요',
+        });
+        if (dead) return;
+        S.viewer = next;
+        S.busy = false;
+        paint();
+      })();
+      return true;
     }
 
     paint();
     if (S.mode === 'ai' && next === 'B') aiTurn();
+    return true;
   }
 
-  async function declareImpossible(actor) {
-    if (dead || S.screen !== 'play' || S.phase !== 'play' || S.turn !== actor || S.pending.length) return;
+  function declareImpossible(actor) {
+    if (dead || S.screen !== 'play' || S.phase !== 'play' || S.turn !== actor || S.pending.length || S.turnCount < 1) return false;
     if (online && !isHost) {
-      if (actor !== seat) return;
-      sfx.promote ? sfx.promote() : sfx.tap();
-      sendAction({ t: 'impossible' });
-      return;
+      if (actor !== seat || actSync.isLocked()) return false;
+      S.challenger = actor;
+      S.phase = 'prove';
+      S.turn = other(actor);
+      S.pending = [];
+      const seq = actSync.nextSeq();
+      if (sfx.promote) sfx.promote(); else sfx.tap();
+      sendAction({ t: 'impossible', seq });
+      paint(false);
+      return true;
     }
     timer.stop();
     const prover = other(actor);
@@ -580,32 +615,38 @@ export function mountMonorail(root, params, ctx) {
     if (S.mode === 'local') {
       S.busy = true;
       paint();
-      await showCurtain({
-        name: nameOf(prover),
-        tag: '불가능 선언 · 완성 증명',
-        text: `${esc(nameOf(actor))}님이 불가능을 선언했습니다!<br>남은 타일로 <b>순환선을 완성하면 승리</b>, 못하면 패배합니다.`,
-        hint: '화면을 터치해 증명을 시작하세요',
-      });
-      if (dead) return;
-      S.viewer = prover;
-      S.busy = false;
-      paint();
-      return;
+      (async () => {
+        await showCurtain({
+          name: nameOf(prover),
+          tag: '불가능 선언 · 완성 증명',
+          text: `${esc(nameOf(actor))}님이 불가능을 선언했습니다!<br>남은 타일로 <b>순환선을 완성하면 승리</b>, 못하면 패배합니다.`,
+          hint: '화면을 터치해 증명을 시작하세요',
+        });
+        if (dead) return;
+        S.viewer = prover;
+        S.busy = false;
+        paint();
+      })();
+      return true;
     }
 
     paint();
     if (S.mode === 'ai' && prover === 'B') aiProve();
+    return true;
   }
 
   function giveUpProve(actor) {
-    if (dead || S.screen !== 'play' || S.phase !== 'prove' || S.turn !== actor) return;
+    if (dead || S.screen !== 'play' || S.phase !== 'prove' || S.turn !== actor) return false;
     if (online && !isHost) {
-      if (actor !== seat) return;
-      sendAction({ t: 'giveup' });
-      return;
+      if (actor !== seat || actSync.isLocked()) return false;
+      const seq = actSync.nextSeq();
+      sendAction({ t: 'giveup', seq });
+      paint(false);
+      return true;
     }
     feed(`${nameOf(actor)}: 증명 포기`, 'red');
     endGame(S.challenger, '불가능 선언 적중 · 상대 증명 포기');
+    return true;
   }
 
   async function aiTurn() {
@@ -712,18 +753,21 @@ export function mountMonorail(root, params, ctx) {
       pending: S.pending.slice(),
       turnCount: S.turnCount,
       feed: S.feed.slice(),
-      busy: false,
-      thinking: false,
+      busy: !!S.busy,
+      thinking: !!S.thinking,
       finalWinner: S.finalWinner,
       winReason: S.winReason,
       timerSec: S.timerSec,
       names: { ...S.names },
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'monorail') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
     const wasResult = S.screen === 'result';
     const keepShape = S.pickedShape;
     Object.assign(S, snap);
@@ -749,13 +793,17 @@ export function mountMonorail(root, params, ctx) {
       else if (snap.finalWinner === 'A') sfx.lose();
       else sfx.draw();
     }
-    paint();
+    if (rejected) {
+      sfx.error();
+      toast(rejected.reason || '지금은 놓을 수 없습니다 — 판이 갱신되었습니다', 2200);
+    }
+    paint(false);
   }
 
   /* ======================================================================
      렌더
      ====================================================================== */
-  function paint() {
+  function paint(publish = true) {
     if (dead) return;
     if (S.screen === 'wait') {
       renderConnecting(root, `${nameOf('A')}님과 연결 중`, '경기가 시작되면 보드가 열립니다');
@@ -766,7 +814,7 @@ export function mountMonorail(root, params, ctx) {
     else renderGame();
     syncTimer();
     paintTimer();
-    if (online && isHost) publishState(guestSnapshot());
+    if (publish && online && isHost) publishState(guestSnapshot());
   }
 
   function shell(inner) {
@@ -921,6 +969,7 @@ export function mountMonorail(root, params, ctx) {
 
   function boardHTML() {
     const v = S.viewer;
+    const locked = online && !isHost && actSync.isLocked();
     const can = canActNow(v) && S.tilesLeft > 0;
     const isProve = S.phase === 'prove';
     const cells = [];
@@ -934,16 +983,17 @@ export function mountMonorail(root, params, ctx) {
           cell ? 'is-filled' : '',
           cell && cell.station ? 'is-station' : '',
           cell && cell.pending ? 'is-pending' : '',
+          cell && cell.local ? 'is-local' : '',
           canPlaceSelected ? 'is-valid' : (canPlaceAny ? 'is-maybe' : ''),
         ].filter(Boolean).join(' ');
         const svg = cell ? `<svg class="mr-svg" viewBox="0 0 48 48" aria-hidden="true">${TILE_MAP[cell.shape].svg}</svg>` : '';
-        cells.push(`<button class="${cls}" type="button" data-cell="${r},${c}" aria-label="${r + 1}행 ${c + 1}열">
+        cells.push(`<button class="${cls}" type="button" data-cell="${r},${c}" ${locked ? 'aria-disabled="true"' : ''} aria-label="${r + 1}행 ${c + 1}열">
           ${svg}
           ${cell && cell.station ? '<span class="mr-st">역</span>' : ''}
         </button>`);
       }
     }
-    return `<div class="mr-board-wrap"><div class="mr-board">${cells.join('')}</div></div>`;
+    return `<div class="mr-board-wrap"><div class="mr-board ${locked ? 'is-act-locked' : ''}" ${locked ? 'aria-disabled="true"' : ''}>${cells.join('')}</div></div>`;
   }
 
   function paletteHTML() {
@@ -951,14 +1001,17 @@ export function mountMonorail(root, params, ctx) {
     if (S.thinking) {
       return `<div class="ip-controls"><div class="feed-empty">상대가 레일을 구상 중입니다…</div></div>`;
     }
-    if (!canActNow(v)) {
+    const locked = online && !isHost && actSync.isLocked();
+    const isMyTurn = S.screen === 'play' && !S.busy && v === S.turn;
+    if (!isMyTurn) {
       return `<div class="ip-controls"><div class="feed-empty">${esc(nameOf(S.turn))}님의 차례입니다…</div></div>`;
     }
     const isProve = S.phase === 'prove';
-    return `<div class="ip-controls mr-controls">
+    const lockAttr = locked ? 'aria-disabled="true" disabled' : '';
+    return `<div class="ip-controls mr-controls ${locked ? 'is-act-locked' : ''}">
       <div class="ip-ctl-head">
         <span>${isProve ? `${esc(nameOf(v))} · 순환선 완성 증명` : `${esc(nameOf(v))} · 레일 모양 선택`}</span>
-        <span class="to-call">${isProve ? `남은 ${S.tilesLeft}장` : `이번 턴 ${S.pending.length}/3장`}</span>
+        <span class="to-call">${locked ? '반영 중…' : (isProve ? `남은 ${S.tilesLeft}장` : `이번 턴 ${S.pending.length}/3장`)}</span>
       </div>
       <div class="mr-palette">
         ${TILES.map((t) => `<button type="button" data-shape="${t.id}" class="mr-shape-btn ${S.pickedShape === t.id ? 'is-active' : ''}" aria-label="${t.label}">
@@ -969,12 +1022,12 @@ export function mountMonorail(root, params, ctx) {
         ? '남은 타일로 순환선을 완성하면 승리합니다. 초록 테두리 칸에 선택한 모양을 놓을 수 있고, 노란 점선 칸을 누르면 맞는 모양으로 자동 배치됩니다.'
         : '초록 테두리 칸에 선택한 모양을 놓거나, 노란 점선 칸을 눌러 맞는 모양을 바로 놓으세요. (일렬 1~3장)'}</p>
       <div class="mr-btns">
-        <button class="btn btn-ghost btn-sm" data-act="undo" type="button" ${S.pending.length ? '' : 'disabled'}>되돌리기</button>
+        <button class="btn btn-ghost btn-sm" data-act="undo" type="button" ${(!S.pending.length || locked) ? 'disabled' : ''}>되돌리기</button>
         ${isProve
-          ? `<button class="btn btn-fold btn-sm" data-act="giveup" type="button">증명 포기</button>`
+          ? `<button class="btn btn-fold btn-sm" data-act="giveup" type="button" ${lockAttr}>증명 포기</button>`
           : (S.pending.length
-            ? `<button class="btn btn-gold" data-act="commit" type="button">${S.pending.length}장 배치 · 턴 넘기기</button>`
-            : `<button class="btn btn-danger btn-sm" data-act="impossible" type="button" ${S.turnCount >= 1 ? '' : 'disabled'}>불가능 선언!</button>`)}
+            ? `<button class="btn btn-gold" data-act="commit" type="button" ${lockAttr}>${S.pending.length}장 배치 · 턴 넘기기</button>`
+            : `<button class="btn btn-danger btn-sm" data-act="impossible" type="button" ${(S.turnCount < 1 || locked) ? 'disabled' : ''}>불가능 선언!</button>`)}
       </div>
     </div>`;
   }
@@ -1105,7 +1158,12 @@ export function mountMonorail(root, params, ctx) {
     if (a === 'giveup') { giveUpProve(S.viewer); return; }
     if (a === 'rematch') {
       sfx.tap();
-      if (online && !isHost) { sendAction({ t: 'rematch' }); return; }
+      if (online && !isHost) {
+        if (actSync.isLocked()) return;
+        sendAction({ t: 'rematch', seq: actSync.nextSeq() });
+        paint(false);
+        return;
+      }
       newGame();
       return;
     }
@@ -1134,12 +1192,20 @@ export function mountMonorail(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
-        if (a.t === 'place') placeOne('B', Number(a.d && a.d.r), Number(a.d && a.d.c), a.d && a.d.shape);
-        else if (a.t === 'undo') undoPending('B');
-        else if (a.t === 'commit') commitTurn('B');
-        else if (a.t === 'impossible') declareImpossible('B');
-        else if (a.t === 'giveup') giveUpProve('B');
-        else if (a.t === 'rematch' && S.screen === 'result') newGame();
+        actSync.ackHost(a);
+        let ok = true;
+        if (a.t === 'place') ok = placeOne('B', Number(a.d && a.d.r), Number(a.d && a.d.c), a.d && a.d.shape);
+        else if (a.t === 'undo') ok = undoPending('B');
+        else if (a.t === 'commit') ok = commitTurn('B');
+        else if (a.t === 'impossible') ok = declareImpossible('B');
+        else if (a.t === 'giveup') ok = giveUpProve('B');
+        else if (a.t === 'rematch' && S.screen === 'result') { newGame(); ok = true; }
+        else return;
+        if (!ok) {
+          actSync.rejectHost(a, '지금은 놓을 수 없습니다 — 판이 갱신되었습니다');
+          publishState(guestSnapshot());
+        }
+        flushPublish();
       }));
       newGame();
     } else {

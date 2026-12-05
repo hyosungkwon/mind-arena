@@ -780,13 +780,20 @@ export function publishState(snapshot) {
   }, wait);
 }
 
-export function flushPublish() {
-  if (!publishTimer || !pendingPublish) return;
-  window.clearTimeout(publishTimer);
-  publishTimer = 0;
+export function flushPublish(snapshot) {
+  if (!session || !session.isHost) return;
+  if (snapshot) {
+    lastSnapshot = snapshot;
+    pendingPublish = snapshot;
+  }
+  if (!pendingPublish) return;
+  if (publishTimer) {
+    window.clearTimeout(publishTimer);
+    publishTimer = 0;
+  }
   const data = pendingPublish;
   pendingPublish = null;
-  if (!session || !data) return;
+  lastPublish = Date.now();
   firebase().then(({ db, dbApi }) => {
     dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/stateB`), { d: JSON.stringify(data), t: Date.now() }).catch(() => {});
   });

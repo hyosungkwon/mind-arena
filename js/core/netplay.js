@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import { addMatch } from './store.js';
-import { publishState, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession, closeSession } from './net.js';
+import { publishState, flushPublish, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession, closeSession } from './net.js';
 import { settleOnlinePoints, settleMultiOnlinePoints, loadWallet, formatPoints } from './wallet.js';
 import { loadCurrentSeason, loadMySeason, recordSeasonMatch } from './season.js';
 import { recordGameWin } from './records.js';
@@ -87,6 +87,109 @@ export function pushAction(type, data = {}) {
 /** 호스트 → 게스트 스냅샷 (디바운스 됨) */
 export function pushSnapshot(snap) {
   publishState(snap);
+}
+
+/** 호스트 → 게스트 스냅샷 즉시 발행 (액션 처리 직후 지연 제거) */
+export function flushSnapshot(snap) {
+  flushPublish(snap);
+}
+
+/**
+ * 온라인 게스트 액션 순번 잠금 + 호스트 응답/거절 동기화 헬퍼 (P0-2 / P1-2)
+ * - 게스트: nextSeq()로 순번 발급·잠금 → sendAction({ ..., seq })
+ * - 호스트: onAction에서 ackHost(a) 또는 rejectHost(a, reason) → 스냅샷에 snapFields() 포함 → flushPublish()
+ * - 게스트: onSnapshot(snap)이 lastActSeq >= actPending일 때만 잠금 해제 + lastReject 시 1회 토스트
+ */
+export function createActSync({ seat = 'B', isHost = false } = {}) {
+  let actSeq = 0;
+  let actPending = 0;
+  let actPendingAt = 0;
+  let lastActSeq = 0;
+  const lastActSeqBySeat = {};
+  let lastReject = null;
+  let seenRejectTs = 0;
+  const LOCK_TIMEOUT_MS = 6000;
+
+  return {
+    isLocked() {
+      if (isHost) return false;
+      if (actPending <= 0) return false;
+      if (actPendingAt && Date.now() - actPendingAt > LOCK_TIMEOUT_MS) {
+        actPending = 0;
+        actPendingAt = 0;
+        return false;
+      }
+      return true;
+    },
+    pendingSeq() {
+      return actPending;
+    },
+    nextSeq() {
+      actSeq += 1;
+      actPending = actSeq;
+      actPendingAt = Date.now();
+      return actSeq;
+    },
+    reset() {
+      actPending = 0;
+      actPendingAt = 0;
+    },
+    ackHost(action) {
+      if (!action) return;
+      const seq = Number(action.seq);
+      const s = action.seat || 'B';
+      if (Number.isFinite(seq) && seq > 0) {
+        if (!lastActSeqBySeat[s] || seq > lastActSeqBySeat[s]) lastActSeqBySeat[s] = seq;
+        if (s === 'B' && seq > lastActSeq) lastActSeq = seq;
+      }
+    },
+    rejectHost(action, reason = '지금은 놓을 수 없습니다 — 판이 갱신되었습니다') {
+      this.ackHost(action);
+      lastReject = {
+        t: (action && action.t) || '',
+        seat: (action && action.seat) || 'B',
+        seq: Number(action && action.seq) || 0,
+        reason,
+        ts: Date.now(),
+      };
+    },
+    clearRejectHost() {
+      lastReject = null;
+    },
+    snapFields() {
+      return {
+        lastActSeq,
+        lastActSeqBySeat: { ...lastActSeqBySeat },
+        lastReject,
+      };
+    },
+    onSnapshot(snap) {
+      if (!snap) return { apply: false, rejected: null };
+      const bySeat = snap.lastActSeqBySeat && typeof snap.lastActSeqBySeat === 'object' ? snap.lastActSeqBySeat : null;
+      const acked = Number(
+        (bySeat && bySeat[seat] != null ? bySeat[seat] : (seat === 'B' ? snap.lastActSeq : 0)) || 0,
+      );
+      const isTerminal = snap.screen === 'result' || snap.phase === 'result' || snap.phase === 'over';
+      const timedOut = actPending > 0 && actPendingAt && (Date.now() - actPendingAt > LOCK_TIMEOUT_MS);
+
+      if (actPending > 0) {
+        if (acked >= actPending || isTerminal || timedOut) {
+          actPending = 0;
+          actPendingAt = 0;
+        } else {
+          return { apply: false, rejected: null };
+        }
+      }
+
+      let rejected = null;
+      const rej = snap.lastReject;
+      if (rej && rej.ts && rej.ts > seenRejectTs && (!rej.seat || rej.seat === seat)) {
+        seenRejectTs = rej.ts;
+        rejected = rej;
+      }
+      return { apply: true, rejected };
+    },
+  };
 }
 
 const recorded = new WeakSet();

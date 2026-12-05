@@ -1994,6 +1994,18 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
   border-color: var(--green);
   box-shadow: 0 0 0 1.5px rgba(63, 224, 161, .45);
 }
+.mr-cell.is-local {
+  opacity: .65;
+  border-style: dashed;
+  border-color: var(--cyan);
+}
+.is-act-locked {
+  cursor: progress;
+}
+.is-act-locked button,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
 .mr-cell.is-valid {
   border-color: rgba(63, 224, 161, .75);
   background: rgba(63, 224, 161, .12);
