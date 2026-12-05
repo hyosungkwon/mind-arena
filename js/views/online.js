@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction', 'auctionbingo', 'constellation', 'fakederby', 'spymafia', 'virusgame', 'rulerace'];
+const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction', 'auctionbingo', 'constellation', 'fakederby', 'spymafia', 'virusgame', 'rulerace', 'corruptcops'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢', G: '✦', H: '❖' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타', G: 'AI 에타', H: 'AI 세타' };
@@ -188,6 +188,11 @@ export const SETTING_SCHEMA = {
     { k: 'goal', label: '결승선 거리', opts: [[20, '20칸'], [24, '24칸'], [30, '30칸']] },
     { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
     { k: 'timer', label: '선택 제한시간', opts: [[0, '무제한'], [15, '15초'], [25, '25초'], [45, '45초']] },
+  ],
+  corruptcops: [
+    { k: 'seats', label: '참여 인원', opts: [[5, '5인'], [6, '6인'], [7, '7인'], [8, '8인']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '작전 제한시간', opts: [[0, '무제한'], [20, '20초'], [35, '35초'], [60, '60초']] },
   ],
 };
 
@@ -660,14 +665,14 @@ export function renderRoom(root, params, ctx) {
     stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
 
     function isMultiGameId(id) {
-      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society' || id === 'wallgo' || id === 'minusauction' || id === 'gemauction' || id === 'auctionbingo' || id === 'constellation' || id === 'fakederby' || id === 'spymafia' || id === 'virusgame' || id === 'rulerace';
+      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society' || id === 'wallgo' || id === 'minusauction' || id === 'gemauction' || id === 'auctionbingo' || id === 'constellation' || id === 'fakederby' || id === 'spymafia' || id === 'virusgame' || id === 'rulerace' || id === 'corruptcops';
     }
 
     function maxSeatsOf() {
       if (pickedGame === 'rulerace') {
         return Math.max(4, Math.min(8, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 5));
       }
-      if (pickedGame === 'spymafia' || pickedGame === 'virusgame') {
+      if (pickedGame === 'spymafia' || pickedGame === 'virusgame' || pickedGame === 'corruptcops') {
         return Math.max(5, Math.min(8, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 6));
       }
       if (pickedGame === 'minority') {

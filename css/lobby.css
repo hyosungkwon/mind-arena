@@ -1529,3 +1529,28 @@
   font-weight: 900;
   color: var(--gold-hi);
 }
+
+.gc-art-cc::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(143, 183, 255, .32), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(255, 125, 138, .28), transparent 64%);
+}
+.art-cc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+.acc-b {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line-strong);
+  font-family: var(--font-num);
+  font-size: 12.5px;
+  font-weight: 900;
+}
+.acc-b.clean { border-color: var(--cyan); background: var(--cyan-soft); color: var(--ink); }
+.acc-b.corr { border-color: var(--red); background: var(--red-soft); color: var(--red); }

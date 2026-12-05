@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '5.2.0';
+export const APP_VERSION = '5.3.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -866,6 +866,23 @@ const RULES_RULERACE = `
 <p>매 라운드 동시 주사위 굴림 후 결승선(목표 칸) 이상에 도달한 참가자가 나오면 경기 종료! 가장 멀리 전진한 참가자가 우승합니다.</p>
 `;
 
+const RULES_CORRUPTCOPS = `
+<h4>한눈에</h4>
+<p>5~8명이 <b>🚓 청렴 경찰</b>과 숨은 <b>🕶 부패 경찰(5~7인 2명 / 8인 3명)</b>으로 나뉘어 5번의 수사 작전 중 <b>3승 선취</b>를 겨루는 팀 추리 심리전입니다.</p>
+<div class="kv"><span>인원</span><span>5~8인 (AI · 온라인 8석)</span></div>
+<div class="kv"><span>목표</span><span>5작전 중 먼저 3승 달성 진영 승리</span></div>
+<div class="kv"><span>역할</span><span>🕶 부패 경찰(2~3명 · 동료 인지) vs 🚓 청렴 경찰</span></div>
+<div class="kv"><span>제한시간</span><span>무제한 · 20 · 35 · 60초</span></div>
+
+<h4>작전 &amp; 감시 규칙</h4>
+<ul>
+  <li>매 라운드 2~3명의 <b>파견 수사팀</b>이 편성됩니다.</li>
+  <li><b>수사팀원</b> — 비밀리에 <b>[🚓 작전 성공]</b> 또는(부패 경찰만 선택 가능) <b>[🕶 비밀 방해!]</b> 카드를 제출합니다.</li>
+  <li><b>비팀원 (대기 경찰)</b> — 과거 작전 기록을 대조해 의심되는 부패 경찰 1명을 <b>감시 지목</b>합니다. 단독 최다 지목자는 다음 라운드 수사팀 파견에서 배제됩니다.</li>
+  <li><b>개찰</b> — 제출 카드는 익명으로 섞여 공개됩니다. <b>방해 카드가 1장이라도 나오면 작전 실패(부패 +1승)</b>, 전원 성공이면 <b>작전 성공(청렴 +1승)</b>!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1180,6 +1197,12 @@ export const GAMES = [
     genres: ['전략', '다인', '파티'], roundLabel: '개인+공동 규칙 · 주사위',
     desc: '내 개인 규칙과 매 라운드 바뀌는 공동 규칙의 시너지를 계산해 일반·하이·로우 주사위로 결승선까지 질주하는 4~8인 전략 레이스.',
     playable: true, phase: 12, accent: 'gold', icon: '🏁', rules: RULES_RULERACE,
+  },
+  {
+    id: 'corruptcops', name: '부패 경찰', sub: 'CORRUPT COPS', players: 8, playersLabel: '5~8인',
+    genres: ['추리', '심리', '다인'], roundLabel: '5작전 3선승 · 비밀 방해',
+    desc: '수사팀 속에 숨은 부패 경찰의 비밀 방해를 간파하라! 5번의 작전 중 3승 선취, 감시 배제로 내부 방해자를 몰아내는 5~8인 추리 심리전.',
+    playable: true, phase: 12, accent: 'cyan', icon: '🚓', rules: RULES_CORRUPTCOPS,
   },
 ];
 

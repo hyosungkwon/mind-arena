@@ -203,8 +203,8 @@
       if (clickMatching('#screen [data-act="bet"]', /베팅/)) { await sleepMs(500); return true; }
       return false;
     }
-    if (id === 'spymafia' || id === 'virusgame' || id === 'rulerace') {
-      if (clickMatching('#screen [data-act="submit"]', /제출|확정|실행|완료|연구|살포|투여|스캔|굴리기/)) { await sleepMs(500); return true; }
+    if (id === 'spymafia' || id === 'virusgame' || id === 'rulerace' || id === 'corruptcops') {
+      if (clickMatching('#screen [data-act="submit"]', /제출|확정|실행|완료|연구|살포|투여|스캔|굴리기|지목/)) { await sleepMs(500); return true; }
       return false;
     }
     return false;

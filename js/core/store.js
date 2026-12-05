@@ -212,6 +212,7 @@ export const MATCH_DEFAULTS = {
   spymafia: { seats: 6, fillAi: true, timer: 35 },
   virusgame: { seats: 6, fillAi: true, timer: 35 },
   rulerace: { seats: 5, goal: 24, fillAi: true, timer: 25 },
+  corruptcops: { seats: 6, fillAi: true, timer: 35 },
 };
 
 export function matchPrefs(gameId) {
