@@ -11,7 +11,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 버전 | `js/data.js` `APP_VERSION = '4.12.2'` |
+| 버전 | `js/data.js` `APP_VERSION = '4.12.7'` |
 | 카탈로그 | **26종** — 흑과 백 · 흑과 백 II · 시크릿 넘버 · 인디언 홀덤 · 그라데이션 · 수식 신호등 · 기억의 미로 · 더블스 플랜 · 망각의 지뢰 · 러브 윈즈 올 · 컬러 링크 · 인디언 포커 · 양면 포커 · 결! 합! · 같은 그림 찾기 · 산수 퍼즐 · 십이장기 · 예측 가위바위보 · 모노레일 · 콰트로 · 서바이벌 윷놀이 · 마이너리티 게임 · 게임 오브 소사이어티 · 메멘토 · 벽바둑 · 마이너스 경매 |
 | 아바타 | 2등신 SD PNG 스킨 10종 · 모자 4종(`js/core/avatar-skins.js`) |
 | 온라인 | `mind_arena/rooms` · 랭킹 `mind_arena/leaderboard` (Firebase 익명 로그인) |
@@ -34,7 +34,14 @@
 
 ---
 
-## 작업 0. 온라인 '상대방(게스트) 화면' 전수 점검 — P0 (2026-12-05 사용자 제보)
+## 작업 0. 온라인 '상대방(게스트) 화면' 전수 점검 — P0 (2026-12-05 · ✅ v4.12.3~v4.12.7 구현 완료)
+
+> **구현 완료 요약 (2026-12-05)**:
+> - **v4.12.3 (`c87da36`)** P0-1 · P1-4: 그라데이션 상대 통 `aspect-ratio:auto; min-height:0; height:46px` + `repeat(7, minmax(0, 1fr))` + `.gd-box.c-black` 대비 보강 (390/360px `scrollWidth === viewport`, 상대 통 7칸 동일 폭).
+> - **v4.12.4 (`217db3c`)** P0-2: `js/core/netplay.js` `createActSync` + `js/core/net.js` `flushPublish` + 모노레일 낙관 반영·`actSeq`/`lastActSeq` 잠금·`lastReject` 토스트·`busy:false` 제거 (2탭 실측 탭→표시 **5.9ms**, 확정 **429ms**, 되돌리기 **1.6ms**, 턴 넘기기 **5.4ms**).
+> - **v4.12.5 (`5f4fc57`)** P0-3: 모노레일 증명 일괄 계산·단일 스냅샷·110ms stagger·탐색 전 대기 300ms·진행 바·비동기 `solveLoop`(`nodeBudget` 1200/4500)·비활성 `불가능 선언!` 안내 (390/360px 증명 완료 **333~345ms**).
+> - **v4.12.6 (`28c7446`)** P1-1 · P1-2 · P1-3: 그라데이션 확정 대기 유지(2탭 실전 확인), 14종+α `createActSync` 잠금·`flushPublish`·`busy:false` 제거, 메멘토 `recall` 중 `pattern:null`(+호스트 채점 결과 반환)·마이너스 경매 `chipsBySeat` 본인 좌석만 마스킹.
+> - **v4.12.7** 0-10: `dev/preview.html` 배치/제출 후 `play` 단계 측정 + `#screen *` 전수 넘침 판정 + `aspect-ratio`+`min-height|min-width` 경고 + `phase` 리포트 보강.
 
 ### 0-1. 제보 · 재현
 

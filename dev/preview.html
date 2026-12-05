@@ -55,6 +55,14 @@
 
   const h = q.get('h');
   window.__maErrs = [];
+  function elSelector(el) {
+    const tag = el.tagName.toLowerCase();
+    const id = el.id ? `#${el.id}` : '';
+    const cls = typeof el.className === 'string' && el.className.trim()
+      ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.')
+      : '';
+    return `${tag}${id}${cls}`;
+  }
   window.__maMeasure = () => {
     const f = document.getElementById('f');
     const d = f.contentDocument, w = f.contentWindow;
@@ -62,16 +70,46 @@
     const vw = w.innerWidth;
     const sc = d.querySelector('#screen') || d.body;
     const wide = [];
-    d.querySelectorAll('#screen button, #screen .btn, #screen input, #screen .grid, #screen .board').forEach((el) => {
+    const aspectWarnings = [];
+    let maxElemOverflow = 0;
+
+    d.querySelectorAll('#screen *').forEach((el) => {
+      const cs = w.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return;
       const r = el.getBoundingClientRect();
-      if (r.width && (r.right > vw + 1 || r.left < -1)) wide.push((el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 22));
+      if (!r.width && !r.height) return;
+      const sel = elSelector(el);
+
+      // ① 뷰포트 밖으로 튀어나온 요소
+      if (r.right > vw + 1 || r.left < -1) {
+        wide.push(`${sel}(x:${Math.round(r.left)}..${Math.round(r.right)})`);
+      }
+      // ② 요소 자체 가로 넘침 (의도적 스크롤·말줄임 제외)
+      const isScrollable = cs.overflowX === 'auto' || cs.overflowX === 'scroll';
+      const isEllipsis = cs.textOverflow === 'ellipsis' && cs.overflowX === 'hidden';
+      if (!isScrollable && !isEllipsis && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) {
+        const diff = el.scrollWidth - el.clientWidth;
+        if (diff > maxElemOverflow) maxElemOverflow = diff;
+        wide.push(`${sel}(${el.scrollWidth}>${el.clientWidth})`);
+      }
+      // ③ aspect-ratio + min-height|min-width(>0) 조합 경고 (1fr 그리드 넘침 함정)
+      if (cs.aspectRatio && cs.aspectRatio !== 'auto') {
+        const mh = parseFloat(cs.minHeight) || 0;
+        const mw = parseFloat(cs.minWidth) || 0;
+        if (mh > 0 || mw > 0) {
+          aspectWarnings.push(`${sel}(ar:${cs.aspectRatio},minH:${mh},minW:${mw})`);
+        }
+      }
     });
+
     return {
       hash: w.location.hash.slice(0, 48),
       vw,
-      overflowX: Math.max(de.scrollWidth - vw, sc.scrollWidth - sc.clientWidth),
+      docScrollW: de.scrollWidth,
+      overflowX: Math.max(de.scrollWidth - vw, sc.scrollWidth - sc.clientWidth, maxElemOverflow),
       overflowY: Math.max(de.scrollHeight - de.clientHeight, sc.scrollHeight - sc.clientHeight),
-      clipped: [...new Set(wide)].slice(0, 6),
+      clipped: [...new Set(wide)].slice(0, 10),
+      aspectWarnings: [...new Set(aspectWarnings)].slice(0, 8),
       modal: !!d.querySelector('#layer .modal, #layer .modal-back'),
       errs: window.__maErrs.slice(0, 6),
       version: (d.querySelector('.ver') || {}).textContent || '',
@@ -100,6 +138,61 @@
     return false;
   }
   const flat = (s) => String(s || '').replace(/\s+/g, '');
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /** 입력·배치·선발을 확정해야 실제 플레이 화면이 나오는 게임을 play 단계까지 진행 */
+  async function advanceToPlay(id, doc) {
+    const clickMatching = (sel, textRe) => {
+      const dd = doc();
+      if (!dd) return false;
+      const bySel = sel ? dd.querySelector(sel) : null;
+      if (bySel && !bySel.disabled) { bySel.click(); return true; }
+      if (textRe) {
+        const btn = [...dd.querySelectorAll('#screen button')].find((b) => !b.disabled && textRe.test(flat(b.textContent)));
+        if (btn) { btn.click(); return true; }
+      }
+      return false;
+    };
+
+    if (id === 'gradation') {
+      if (clickMatching('#screen [data-act="auto"]', /자동배치/)) await sleepMs(250);
+      if (clickMatching('#screen [data-act="ready"]', /배치확정/)) { await sleepMs(600); return true; }
+      return false;
+    }
+    if (id === 'doubleplan') {
+      if (clickMatching('#screen [data-act="auto-draft"], #screen [data-act="random"]', /자동|랜덤/)) await sleepMs(250);
+      if (clickMatching('#screen [data-act="confirm-draft"], #screen [data-act="confirm"]', /선발확정|확정/)) { await sleepMs(600); return true; }
+      return false;
+    }
+    if (id === 'formula') {
+      if (clickMatching('#screen [data-act="sample"], #screen [data-act="random"], #screen [data-act="auto"]', /추천수식|랜덤|자동/)) await sleepMs(250);
+      if (clickMatching('#screen [data-act="submit"]', /제출|확정/)) { await sleepMs(600); return true; }
+      return false;
+    }
+    if (id === 'mineforget') {
+      if (clickMatching('#screen [data-act="auto"], #screen [data-act="random"]', /자동|랜덤/)) await sleepMs(250);
+      if (clickMatching('#screen [data-act="confirm"], #screen [data-act="done"]', /매설완료|확정|시작/)) { await sleepMs(600); return true; }
+      return false;
+    }
+    if (id === 'secretnumber') {
+      if (clickMatching('#screen [data-ticket]:not([disabled])', null)) { await sleepMs(600); return true; }
+      return false;
+    }
+    if (id === 'lovewins') {
+      if (clickMatching('#screen [data-act="check"], #screen [data-act="call"], #screen [data-act="bet"]', /체크|콜|승부/)) { await sleepMs(600); return true; }
+      return false;
+    }
+    if (id === 'monorail') {
+      if (clickMatching('#screen .mr-cell.is-valid, #screen .mr-cell.is-maybe', null)) {
+        await sleepMs(200);
+        clickMatching('#screen [data-act="commit"]', /턴넘기기/);
+        await sleepMs(600);
+        return true;
+      }
+      return false;
+    }
+    return false;
+  }
 
   async function bench() {
     const report = [];
@@ -123,40 +216,61 @@
         return flat(scr.innerText).includes(flat(g.name)) && (!!title || !!scr.querySelector('.game-shell, .setup, .ms-card'));
       }, 4000);
       if (!arrived) {
-        report.push({ id: g.id, name: g.name, arrived: false, started: false, taps: 0, note: '화면 진입 실패', errs: window.__maErrs.slice(0, 5) });
+        report.push({ id: g.id, name: g.name, phase: 'start', arrived: false, started: false, taps: 0, note: '화면 진입 실패', errs: window.__maErrs.slice(0, 5) });
         continue;
       }
       await waitFor(() => { const dd = doc(); return !!dd && !!dd.querySelector('#screen [data-act="start"], #screen .setup'); }, 1500);
       const dd0 = doc();
       const startBtn = dd0.querySelector('#screen [data-act="start"]')
-        || [...dd0.querySelectorAll('#screen button')].find((b) => /^(바로시작|대전시작|대결시작|시작하기|시작)$/.test(flat(b.textContent)) && b.getClientRects().length);
+        || [...dd0.querySelectorAll('#screen button')].find((b) => /^(바로시작|대전시작|대결시작|시작하기|시작|경매시작|게임시작)$/.test(flat(b.textContent)) && b.getClientRects().length);
       let started = false;
       if (startBtn) { startBtn.click(); started = true; }
-      await new Promise((r) => setTimeout(r, 2200));
+      await sleepMs(1600);
       const afterStart = window.__maErrs.length;
 
-      /* 보드 칸을 최대 3번 눌러 첫 수 이후 렌더·핸들러까지 확인한다 */
-      let taps = 0;
-      for (let i = 0; i < 3; i += 1) {
-        const dd = doc();
-        const cell = dd && dd.querySelector('#screen [data-rc]:not([disabled]), #screen [data-cell]:not([disabled]), #screen [data-idx]:not([disabled]), #screen .cell:not([disabled])');
-        if (!cell) break;
-        cell.click();
-        taps += 1;
-        await new Promise((r) => setTimeout(r, 600));
-      }
-      const m = window.__maMeasure();
-      const ddEnd = doc();
+      // ① start 단계 측정
+      const mStart = window.__maMeasure();
+      const ddStart = doc();
       report.push({
         id: g.id,
         name: g.name,
+        phase: 'start',
         arrived,
         started,
-        taps,
+        taps: 0,
         startErrs: afterStart,
-        screen: flat((ddEnd.querySelector('#screen') || {}).innerText || '').slice(0, 30),
-        ...m,
+        screen: flat((ddStart.querySelector('#screen') || {}).innerText || '').slice(0, 30),
+        ...mStart,
       });
+
+      // ② 배치/제출 진행 또는 보드 최대 3탭 후 play 단계 측정
+      const advanced = await advanceToPlay(g.id, doc);
+      let taps = advanced ? 1 : 0;
+      if (!advanced) {
+        for (let i = 0; i < 3; i += 1) {
+          const dd = doc();
+          const cell = dd && dd.querySelector('#screen [data-rc]:not([disabled]), #screen [data-cell]:not([disabled]), #screen [data-idx]:not([disabled]), #screen .cell:not([disabled])');
+          if (!cell) break;
+          cell.click();
+          taps += 1;
+          await sleepMs(450);
+        }
+      }
+      if (advanced || taps > 0) {
+        const mPlay = window.__maMeasure();
+        const ddEnd = doc();
+        report.push({
+          id: g.id,
+          name: g.name,
+          phase: 'play',
+          arrived,
+          started,
+          taps,
+          startErrs: afterStart,
+          screen: flat((ddEnd.querySelector('#screen') || {}).innerText || '').slice(0, 30),
+          ...mPlay,
+        });
+      }
     }
     window.__maDone = true;
     try { win().location.hash = '#/lobby'; } catch { /* noop */ }
