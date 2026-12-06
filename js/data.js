@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.6.0';
+export const APP_VERSION = '6.7.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1060,6 +1060,20 @@ const RULES_INVEST = `
 </ul>
 `;
 
+const RULES_ZOMBIE = `
+<h4>한눈에</h4>
+<p>1~2명의 <b>🧟 숙주 좀비</b>가 정체를 숨긴 채 잠복해 있는 5~8인 접촉 감염 생존전입니다. 누가 좀비인지는 <code>priv/{seat}</code> 비공개 채널로 본인에게만 전달됩니다.</p>
+<div class="kv"><span>인원</span><span>5~8인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>라운드 · 도구</span><span>3 · 4라운드 / 인간 💉치료제 1개</span></div>
+
+<h4>접촉 &amp; 승부 규칙</h4>
+<ul>
+  <li><b>🤝 라운드 접촉</b> — 매 라운드 접촉할 상대 1명을 선택합니다. 인간↔인간 접촉은 각 <b>+1점</b>!</li>
+  <li><b>🧟 감염 &amp; 💉 치료제</b> — 좀비와 접촉한 인간은 감염되어 다음 라운드부터 좀비가 됩니다(좀비 +2점). 인간은 <b>💉 치료제 방어막</b>으로 1회 감염을 완벽 차단할 수 있습니다.</li>
+  <li><b>승부</b> — 종료 시 생존 인간이 있으면 인간 최다 점수 우승, 전원 감염 시 좀비 최다 점수 우승!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1458,6 +1472,14 @@ export const GAMES = [
     genres: ['심리', '경매', '다인'], roundLabel: '대주주(+2) vs 수전노(-2)',
     desc: '매 라운드 10G를 투자와 기부로 비밀 분배! 최다 투자는 🏢대주주(+2), 최저 기부는 💸수전노(-2)를 떠안는 4~8인 심리전.',
     playable: true, phase: 15, accent: 'gold', icon: '🏢', rules: RULES_INVEST,
+  },
+
+  /* ---------- Phase 16 (5~8인 대형 정치·생존 · 50종 마일스톤) ---------- */
+  {
+    id: 'zombietag', name: '좀비 게임', sub: 'ZOMBIE TAG', players: 8, playersLabel: '5~8인',
+    genres: ['심리', '생존', '다인'], roundLabel: '접촉 감염 · 치료제 방어',
+    desc: '숨은 숙주 좀비를 피해 인간끼리 접촉해 점수를 쌓아라! 💉치료제 1개와 접촉 추리로 끝까지 살아남는 5~8인 생존전.',
+    playable: true, phase: 16, accent: 'crimson', icon: '🧟', rules: RULES_ZOMBIE,
   },
 ];
 

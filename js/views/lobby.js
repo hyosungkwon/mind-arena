@@ -434,6 +434,15 @@ function artFor(g) {
       <div class="art-vs">INVEST &amp; DONATE · 4~8P</div>
     </div>`;
   }
+  if (g.id === 'zombietag') {
+    return `<div class="gc-art gc-art-zt">
+      <div class="art-glow"></div>
+      <div class="art-ms">
+        <span class="ams-i">🧟</span><span class="ams-i">🤝</span><span class="ams-i">💉</span>
+      </div>
+      <div class="art-vs">ZOMBIE TAG · 5~8P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

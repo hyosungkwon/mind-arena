@@ -266,6 +266,7 @@ export const MATCH_DEFAULTS = {
   minershare: { seats: 5, rounds: 6, fillAi: true, timer: 30 },
   feastfamine: { seats: 6, rounds: 6, fillAi: true, timer: 30 },
   investdonate: { seats: 6, rounds: 6, fillAi: true, timer: 30 },
+  zombietag: { seats: 6, rounds: 3, fillAi: true, timer: 30 },
 };
 
 export function matchPrefs(gameId) {

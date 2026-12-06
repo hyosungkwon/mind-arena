@@ -1941,3 +1941,8 @@
     radial-gradient(80% 110% at 22% 0%, rgba(232, 198, 122, .30), transparent 64%),
     radial-gradient(80% 110% at 84% 115%, rgba(239, 108, 108, .22), transparent 64%);
 }
+.gc-art-zt::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(239, 108, 108, .32), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(87, 214, 174, .22), transparent 64%);
+}
