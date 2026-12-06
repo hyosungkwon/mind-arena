@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction', 'auctionbingo', 'constellation', 'fakederby', 'spymafia', 'virusgame', 'rulerace', 'corruptcops', 'pointgomoku', 'cardjangki', 'yuttactics', 'betblackwhite', 'secretprop', 'formulahighlow'];
+const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction', 'auctionbingo', 'constellation', 'fakederby', 'spymafia', 'virusgame', 'rulerace', 'corruptcops', 'pointgomoku', 'cardjangki', 'yuttactics', 'betblackwhite', 'secretprop', 'formulahighlow', 'russianroulette'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢', G: '✦', H: '❖' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타', G: 'AI 에타', H: 'AI 세타' };
@@ -220,6 +220,12 @@ export const SETTING_SCHEMA = {
     { k: 'chips', label: '시작 칩', opts: [[30, '30칩'], [40, '40칩'], [50, '50칩']] },
     { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
     { k: 'timer', label: '제한시간', opts: [[0, '무제한'], [25, '25초'], [40, '40초'], [60, '60초']] },
+  ],
+  russianroulette: [
+    { k: 'seats', label: '참가 인원', opts: [[2, '2인'], [3, '3인'], [4, '4인'], [5, '5인']] },
+    { k: 'lives', label: '시작 라이프', opts: [[2, '2칸'], [3, '3칸']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '턴 제한시간', opts: [[0, '무제한'], [15, '15초'], [25, '25초'], [40, '40초']] },
   ],
 };
 

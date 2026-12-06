@@ -57,6 +57,7 @@ import { mountYutTactics } from './games/yuttactics.js';
 import { mountBetBlackWhite } from './games/betblackwhite.js';
 import { mountSecretProp } from './games/secretprop.js';
 import { mountFormulaHighLow } from './games/formulahighlow.js';
+import { mountRussianRoulette } from './games/russianroulette.js';
 
 const screen = $('#screen');
 let current = null;
@@ -206,6 +207,7 @@ function render() {
       else if (id === 'betblackwhite') current = mountBetBlackWhite(screen, params, gameCtx);
       else if (id === 'secretprop') current = mountSecretProp(screen, params, gameCtx);
       else if (id === 'formulahighlow') current = mountFormulaHighLow(screen, params, gameCtx);
+      else if (id === 'russianroulette') current = mountRussianRoulette(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {

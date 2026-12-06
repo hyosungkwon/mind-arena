@@ -6511,3 +6511,50 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .fhl-erow.is-win { border: 1px solid rgba(87, 214, 174, .5); background: var(--green-soft); color: var(--ink); }
 .fhl-erow b { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fhl-erow small { font-family: var(--font-num); font-weight: 900; color: var(--gold-hi); }
+
+/* ==========================================================================
+   v6.1.0 — 러시안 룰렛 (RUSSIAN ROULETTE)
+   ========================================================================== */
+.rr-dead { opacity: .38; }
+.rr-cyl, .rr-acts {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rr-cmeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.rr-cmeta b { color: var(--crimson); font-family: var(--font-num); }
+.rr-slots { display: flex; justify-content: center; gap: 10px; padding: 4px 0; }
+.rr-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: var(--panel);
+}
+.rr-dot.is-in { background: rgba(232, 198, 122, .18); border-color: var(--gold); }
+.rr-dot.is-next { box-shadow: 0 0 0 3px rgba(239, 108, 108, .35); border-color: var(--crimson); }
+.rr-dot.is-spent { opacity: .22; }
+.rr-peek {
+  padding: 7px 9px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  text-align: center;
+  border: 1px solid var(--line-strong);
+}
+.rr-peek.is-live { border-color: var(--crimson); background: rgba(239, 108, 108, .15); color: var(--ink); }
+.rr-peek.is-blank { border-color: var(--green); background: var(--green-soft); color: var(--ink); }
+.rr-ev { font-size: 12px; color: var(--gold-hi); text-align: center; font-weight: 800; }
+.rr-tools { display: flex; gap: 6px; }
+.rr-tools .btn { flex: 1; }
+.rr-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }

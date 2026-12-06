@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.0.0';
+export const APP_VERSION = '6.1.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -975,6 +975,21 @@ const RULES_FHL = `
 </ul>
 `;
 
+const RULES_RR = `
+<h4>한눈에</h4>
+<p>6칸 리볼버 실린더에 실탄과 공포탄을 섞어 장전하고, <b>확률·약실 스캔·실린더 회전</b>을 활용해 최후의 생존자 1인이 남을 때까지 겨루는 2~5인 심리 생존전입니다.</p>
+<div class="kv"><span>인원</span><span>2~5인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>라이프 · 도구</span><span>❤️ 2~3칸 / 약실 스캔 2회 · 턴당 회전 1회</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>🔫 나에게 쏘기</b> — 공포탄이면 <b>생존 + 보너스 연속 턴!</b> 실탄이면 내 라이프 -1.</li>
+  <li><b>🎯 상대 겨냥</b> — 실탄이면 상대 라이프 -1, 공포탄이면 턴이 넘어갑니다.</li>
+  <li><b>🔍 약실 스캔</b> — 판당 2회, 다음 약실이 실탄인지 공포탄인지 <b>나에게만 비밀 공개</b>됩니다.</li>
+  <li><b>🔄 실린더 회전</b> — 남은 탄창을 무작위로 다시 섞습니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1335,6 +1350,12 @@ export const GAMES = [
     genres: ['수싸움', '퍼즐', '다인'], roundLabel: '하이(20) · 로우(1) 포커',
     desc: '숫자 3장과 연산자 2장으로 수식을 만들어 하이(20 근접) 또는 로우(1 근접) 팟을 노리는 2~5인 수식 심리 포커!',
     playable: true, phase: 14, accent: 'gold', icon: '🧮', rules: RULES_FHL,
+  },
+  {
+    id: 'russianroulette', name: '러시안 룰렛', sub: 'RUSSIAN ROULETTE', players: 5, playersLabel: '2~5인',
+    genres: ['심리', '생존', '다인'], roundLabel: '6칸 리볼버 · 스캔/회전',
+    desc: '6칸 리볼버의 실탄 확률을 계산하고 약실 스캔·실린더 회전으로 최후의 생존자가 되는 2~5인 심리 생존전!',
+    playable: true, phase: 14, accent: 'crimson', icon: '🎯', rules: RULES_RR,
   },
 ];
 

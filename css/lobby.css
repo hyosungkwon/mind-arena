@@ -1840,3 +1840,26 @@
   font-weight: 900;
   color: var(--ink);
 }
+
+.gc-art-rr::before {
+  background:
+    radial-gradient(80% 110% at 24% 0%, rgba(239, 108, 108, .32), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(232, 198, 122, .20), transparent 64%);
+}
+.art-rr {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.arr-d {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel-2);
+}
+.arr-d.is-live { background: var(--crimson); border-color: #ffd166; }

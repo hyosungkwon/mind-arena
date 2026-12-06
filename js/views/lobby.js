@@ -376,6 +376,16 @@ function artFor(g) {
       <div class="art-vs">FORMULA HIGH-LOW · 2~5P</div>
     </div>`;
   }
+  if (g.id === 'russianroulette') {
+    return `<div class="gc-art gc-art-rr">
+      <div class="art-glow"></div>
+      <div class="art-rr">
+        <span class="arr-d is-live"></span><span class="arr-d"></span><span class="arr-d"></span>
+        <span class="arr-d is-live"></span><span class="arr-d"></span><span class="arr-d"></span>
+      </div>
+      <div class="art-vs">RUSSIAN ROULETTE · 2~5P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>
