@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '5.7.0';
+export const APP_VERSION = '5.8.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -930,6 +930,22 @@ const RULES_YUTTACTICS = `
 </ul>
 `;
 
+const RULES_BETBW = `
+<h4>한눈에</h4>
+<p><b>0~8 숫자 타일 9장</b>의 1R~9R 순서를 먼저 비공개 배치한 뒤, 상대 타일의 <b>색(짝수 흑 · 홀수 백)</b>만 보고 포커식 베팅으로 겨루는 1:1 결승 심리전입니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1 · AI / 온라인)</span></div>
+<div class="kv"><span>타일 · 칩</span><span>0~8 (9라운드) · 시작 20/30/40칩</span></div>
+<div class="kv"><span>턴 제한시간</span><span>무제한 · 20 · 30 · 45초</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>9라운드 사전 배치</b> — 게임 시작 전 1R~9R 순서를 전부 비공개 배치합니다. 확정 후 상대에게는 <b>색(흑/백)만 공개</b>됩니다.</li>
+  <li><b>포커식 베팅</b> — 매 라운드 앤티 1칩 후 체크·베팅·콜·레이즈·다이로 팟을 키웁니다.</li>
+  <li><b>비공개 쇼다운</b> — 숫자는 경기 종료까지 절대 공개되지 않습니다! 더 큰 숫자 쪽이 팟을 가져가고, 무승부면 다음 라운드로 이월됩니다.</li>
+  <li><b>승부</b> — 상대 칩을 모두 빼앗거나 9라운드 종료 시 최다 칩 보유자가 승리합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1270,6 +1286,12 @@ export const GAMES = [
     genres: ['전략', '심리', '보드'], roundLabel: '6종 패 · 충돌 상쇄',
     desc: '윷을 던지지 않고 6종 전략 카드를 동시 선택! 같은 패는 💥충돌 상쇄, 작은 패가 선공 이동하는 운 0% 심리 윷놀이.',
     playable: true, phase: 13, accent: 'green', icon: '🎯', rules: RULES_YUTTACTICS,
+  },
+  {
+    id: 'betblackwhite', name: '베팅 흑과 백', sub: 'BET BLACK & WHITE', players: 2, playersLabel: '2인 (1:1)',
+    genres: ['심리', '수싸움', '추리'], roundLabel: '9R 사전배치 · 칩 베팅',
+    desc: '0~8 타일 9장의 순서를 미리 비공개 배치하고, 상대 타일의 색(흑·백)만 보고 포커식 베팅으로 겨루는 결승 심리전!',
+    playable: true, phase: 13, accent: 'gold', icon: '🪙', rules: RULES_BETBW,
   },
 ];
 

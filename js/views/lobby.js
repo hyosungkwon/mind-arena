@@ -345,6 +345,15 @@ function artFor(g) {
       <div class="art-vs">YUT TACTICS · ZERO LUCK</div>
     </div>`;
   }
+  if (g.id === 'betblackwhite') {
+    return `<div class="gc-art gc-art-bbw">
+      <div class="art-glow"></div>
+      <div class="art-bbw">
+        <span class="abbw-t is-b">8</span><span class="abbw-t is-w">5</span><span class="abbw-t is-b">0</span><span class="abbw-chip">🪙30</span>
+      </div>
+      <div class="art-vs">BET BLACK &amp; WHITE · 9R</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

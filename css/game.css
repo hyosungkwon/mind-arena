@@ -6254,3 +6254,61 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 }
 .ytt-mhead { font-size: 12px; font-weight: 800; color: var(--ink); }
 .ytt-toks { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ==========================================================================
+   v5.8.0 — 베팅 흑과 백 (BET BLACK & WHITE)
+   ========================================================================== */
+.bbw-arr, .bbw-act-box {
+  margin-top: 9px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bbw-ahead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-dim);
+}
+.bbw-row {
+  margin-top: 7px;
+  padding: 8px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.bbw-rlabel { font-size: 11px; font-weight: 800; color: var(--ink-dim); margin-bottom: 5px; }
+.bbw-strip {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 3px;
+}
+.bbw-tile {
+  min-width: 0;
+  padding: 6px 1px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.bbw-tile.is-B { background: #141923; color: #f1f5f9; border-color: rgba(255, 255, 255, .24); }
+.bbw-tile.is-W { background: #eef3fa; color: #111827; border-color: rgba(255, 255, 255, .8); }
+.bbw-tile.is-sel { outline: 2px solid var(--gold); transform: translateY(-2px); }
+.bbw-tile.is-cur { outline: 2px solid var(--green); box-shadow: 0 0 0 2px var(--green-soft); }
+.bbw-tile.is-done { opacity: .38; }
+.bbw-tile small { font-size: 8.5px; font-weight: 800; opacity: .7; line-height: 1; }
+.bbw-tile b { font-family: var(--font-num); font-size: 13px; font-weight: 900; line-height: 1.1; }
+.bbw-pot-line { font-size: 12.5px; color: var(--ink-dim); text-align: center; }
+.bbw-pot-line b { color: var(--gold-hi); font-family: var(--font-num); }
+.bbw-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.bbw-btns .btn { flex: 1 1 88px; }

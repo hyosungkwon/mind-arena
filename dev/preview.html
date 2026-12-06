@@ -210,6 +210,10 @@
       if (c) { c.click(); await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'betblackwhite') {
+      if (clickMatching('#screen [data-act="confirm-order"]', /배치확정/)) { await sleepMs(500); return true; }
+      return false;
+    }
     if (id === 'constellation') {
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;
