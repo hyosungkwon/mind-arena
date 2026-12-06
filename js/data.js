@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.5.0';
+export const APP_VERSION = '6.6.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1046,6 +1046,20 @@ const RULES_FEAST = `
 </ul>
 `;
 
+const RULES_INVEST = `
+<h4>한눈에</h4>
+<p>매 라운드 주어지는 <b>10G</b>를 <b>🏢 기업 투자</b>와 <b>💝 사회 기부</b>로 비밀 분배해, 대주주 표식은 모으고 수전노 표식은 피하는 4~8인 심리전입니다.</p>
+<div class="kv"><span>인원</span><span>4~8인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>라운드 · 예산</span><span>5 · 6(기본) · 8라운드 / 매 라운드 10G</span></div>
+
+<h4>표식 &amp; 점수 규칙</h4>
+<ul>
+  <li><b>🏢 대주주 표식 (+2점)</b> — 라운드 최다 투자자(과반 동률 시 무효)에게 지급됩니다.</li>
+  <li><b>💸 수전노 표식 (-2점)</b> — 라운드 최저 기부자에게 지급됩니다.</li>
+  <li><b>최다 수전노 페널티 (-2점)</b> — 게임 종료 시 수전노 표식이 가장 많은 플레이어는 추가 감점을 받습니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1438,6 +1452,12 @@ export const GAMES = [
     genres: ['심리', '생존', '다인'], roundLabel: '풍요 vs 기근 · 약탈 ×2',
     desc: '풍요의 땅에 절반 초과가 몰리면 폭락! 기근의 땅 소수 보너스와 단독 ⚔️2배 약탈로 식량을 불리는 4~8인 눈치 게임.',
     playable: true, phase: 15, accent: 'green', icon: '🌾', rules: RULES_FEAST,
+  },
+  {
+    id: 'investdonate', name: '투자와 기부', sub: 'INVEST & DONATE', players: 8, playersLabel: '4~8인',
+    genres: ['심리', '경매', '다인'], roundLabel: '대주주(+2) vs 수전노(-2)',
+    desc: '매 라운드 10G를 투자와 기부로 비밀 분배! 최다 투자는 🏢대주주(+2), 최저 기부는 💸수전노(-2)를 떠안는 4~8인 심리전.',
+    playable: true, phase: 15, accent: 'gold', icon: '🏢', rules: RULES_INVEST,
   },
 ];
 

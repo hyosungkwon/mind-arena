@@ -62,6 +62,7 @@ import { mountHeavy13 } from './games/heavy13.js';
 import { mountStormMarket } from './games/stormmarket.js';
 import { mountMinerShare } from './games/minershare.js';
 import { mountFeastFamine } from './games/feastfamine.js';
+import { mountInvestDonate } from './games/investdonate.js';
 
 const screen = $('#screen');
 let current = null;
@@ -216,6 +217,7 @@ function render() {
       else if (id === 'stormmarket') current = mountStormMarket(screen, params, gameCtx);
       else if (id === 'minershare') current = mountMinerShare(screen, params, gameCtx);
       else if (id === 'feastfamine') current = mountFeastFamine(screen, params, gameCtx);
+      else if (id === 'investdonate') current = mountInvestDonate(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {
