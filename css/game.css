@@ -6638,3 +6638,57 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .sm-sub i.is-dn { color: var(--crimson); }
 .sm-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .sm-go { margin-top: 8px; }
+
+/* ==========================================================================
+   v7.0.0 — 호러 레이스 (MONSTER RACE · 50종 마일스톤)
+   ========================================================================== */
+.mr-tracks {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mr-lane {
+  padding: 7px 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mr-lhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink);
+}
+.mr-lhead small { font-family: var(--font-num); color: var(--gold-hi); font-weight: 900; }
+.mr-my {
+  font-style: normal;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  color: var(--gold-hi);
+  font-size: 10px;
+  font-weight: 900;
+}
+.mr-bar { height: 8px; border-radius: 999px; background: var(--bg-elev); overflow: hidden; }
+.mr-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); transition: width .25s ease; }
+.mr-ab { font-size: 10px; color: var(--ink-mute); }
+.mr-brow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--ink);
+}
+.mr-bctrl { display: flex; align-items: center; gap: 6px; }
+.mr-bctrl b { font-family: var(--font-num); min-width: 18px; text-align: center; color: var(--gold-hi); }

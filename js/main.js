@@ -66,6 +66,7 @@ import { mountInvestDonate } from './games/investdonate.js';
 import { mountZombieTag } from './games/zombietag.js';
 import { mountIdentitySwap } from './games/identityswap.js';
 import { mountLoyalists } from './games/loyalists.js';
+import { mountMonsterRace } from './games/monsterrace.js';
 
 const screen = $('#screen');
 let current = null;
@@ -224,6 +225,7 @@ function render() {
       else if (id === 'zombietag') current = mountZombieTag(screen, params, gameCtx);
       else if (id === 'identityswap') current = mountIdentitySwap(screen, params, gameCtx);
       else if (id === 'loyalists') current = mountLoyalists(screen, params, gameCtx);
+      else if (id === 'monsterrace') current = mountMonsterRace(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {

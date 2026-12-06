@@ -461,6 +461,15 @@ function artFor(g) {
       <div class="art-vs">LOYALISTS &amp; REBELS · 5~8P</div>
     </div>`;
   }
+  if (g.id === 'monsterrace') {
+    return `<div class="gc-art gc-art-mr">
+      <div class="art-glow"></div>
+      <div class="art-ms">
+        <span class="ams-i">🧛</span><span class="ams-i">🐺</span><span class="ams-i">🎃</span>
+      </div>
+      <div class="art-vs">MONSTER RACE · 4~8P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

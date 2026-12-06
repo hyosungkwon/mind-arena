@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.9.0';
+export const APP_VERSION = '7.0.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1102,6 +1102,20 @@ const RULES_LOYAL = `
 </ul>
 `;
 
+const RULES_MONSTER = `
+<h4>한눈에</h4>
+<p>5종 몬스터(🧟좀비 · 🧛뱀파이어 · 🐺늑대인간 · 👻유령 · 🎃호박)의 15칸 레이스에 <b>코인 3개를 비밀 투자</b>하고, 매 라운드 <b>부스트/견제</b>로 우승마를 조종하는 4~8인 심리 레이스입니다.</p>
+<div class="kv"><span>인원</span><span>4~8인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>배당 · 결승</span><span>1등 ×5 · 2등 ×3 · 3등 ×1 / 결승 15칸 · 최대 6R</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>🪙 코인 3개 비밀 투자</b> — 레이스 시작 전 5종 몬스터 중 원하는 곳에 코인 3개를 분산/집중 투자합니다.</li>
+  <li><b>🚀 부스트 / ⛓️ 견제</b> — 매 라운드 몬스터 1마리에게 +1 부스트 또는 -1 견제를 비밀 투표합니다.</li>
+  <li><b>고유 몬스터 능력</b> — 좀비(최다 부스트 +1), 뱀파이어(1등 흡혈), 늑대인간(+1~4 폭발), 유령(꼴찌 +2), 호박(부스트 시 +3)의 시너지를 읽고 우승 배당을 독차지하세요!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1520,6 +1534,12 @@ export const GAMES = [
     genres: ['추리', '정치', '다인'], roundLabel: '왕국 게이지 +12 vs -8',
     desc: '사절단 익명 타일 속에 숨은 역적의 반역을 간파하라! 사절단 배제와 최후 탄핵 투표로 진영 승리를 가리는 5~8인 정치 추리전.',
     playable: true, phase: 16, accent: 'crimson', icon: '🛡️', rules: RULES_LOYAL,
+  },
+  {
+    id: 'monsterrace', name: '호러 레이스', sub: 'MONSTER RACE', players: 8, playersLabel: '4~8인',
+    genres: ['전략', '심리', '다인'], roundLabel: '5몬스터 · 비밀 투자/견제',
+    desc: '코인 3개를 5종 몬스터에게 비밀 투자하고 매 라운드 부스트(+1)·견제(-1)로 15칸 결승 레이스를 조종하는 4~8인 심리전!',
+    playable: true, phase: 16, accent: 'gold', icon: '🎃', rules: RULES_MONSTER,
   },
 ];
 
