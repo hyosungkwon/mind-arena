@@ -4,6 +4,7 @@
 > **먼저 읽을 것**: `AGENTS.md` → `GEMINI.md`(§7 작업 순서, §9 하지 말 것) → `ROADMAP.md`(§7 게임 색인, §8 Phase, §10 열린 질문, §11 아바타) → 이 문서.
 > **작성 기준**: 2026-12-07 01:10 KST · `main` = `5440096` (`v7.0.1`) · 라이브 <https://hyosungkwon.github.io/mind-arena/> · **배포 50종 · 50종 전수 390/360px QA ALL-PASS** *(디지털 관리 대상 124종 중 52건 = 42% · 신체/현장 40종 제외)*
 > **작업 순서**: 작업 0~7 **전부 완료**(Phase 16 = 50종 마일스톤 · v7.0.1) → **작업 8(운영 2단계·온라인 안정화·상점/랭킹 다듬기)** 진행. 각 작업 끝에 `APP_VERSION`·`sw.js` `VERSION`·`ROADMAP.md`를 함께 갱신한다(`GEMINI.md` §7).
+> **PC에서 붙여넣을 한 줄**: `E:\project\2027\mind-arena 폴더에서 git pull 후 GEMINI_NEXT_TASKS.md의 작업 8-2(시즌 2 무배포 전환)·8-3(시즌 2 PNG 매니페스트 반영)을 순서대로 구현하고 dev/preview.html?bench=1&w=360 50종 QA 실패 0 확인 후 push해줘`
 
 ---
 
