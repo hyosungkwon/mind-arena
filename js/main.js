@@ -64,6 +64,7 @@ import { mountMinerShare } from './games/minershare.js';
 import { mountFeastFamine } from './games/feastfamine.js';
 import { mountInvestDonate } from './games/investdonate.js';
 import { mountZombieTag } from './games/zombietag.js';
+import { mountIdentitySwap } from './games/identityswap.js';
 
 const screen = $('#screen');
 let current = null;
@@ -220,6 +221,7 @@ function render() {
       else if (id === 'feastfamine') current = mountFeastFamine(screen, params, gameCtx);
       else if (id === 'investdonate') current = mountInvestDonate(screen, params, gameCtx);
       else if (id === 'zombietag') current = mountZombieTag(screen, params, gameCtx);
+      else if (id === 'identityswap') current = mountIdentitySwap(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {

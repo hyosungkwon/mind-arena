@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.7.0';
+export const APP_VERSION = '6.8.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1074,6 +1074,20 @@ const RULES_ZOMBIE = `
 </ul>
 `;
 
+const RULES_IDSWAP = `
+<h4>한눈에</h4>
+<p>각자 비밀 신분 카드(<b>👑귀족 +5 · 🎭밀정 +3 · 👤시민 +2 · ⛓️사형수 -4</b>)를 받아 매 라운드 교환과 잠금으로 최고 신분을 차지하는 5~8인 심리전입니다.</p>
+<div class="kv"><span>인원</span><span>5~8인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>라운드 · 잠금</span><span>3 · 4(기본) · 5라운드 / 신분 잠금 🔒 1회</span></div>
+
+<h4>교환 &amp; 승부 규칙</h4>
+<ul>
+  <li><b>🔄 지목 교환</b> — 매 라운드 상대를 지목해 신분 카드를 비밀 교환합니다(상호 지목 우선 성사).</li>
+  <li><b>🔒 신분 잠금</b> — 판당 1회, 이번 라운드 모든 교환 시도를 거부하고 내 신분을 지킬 수 있습니다.</li>
+  <li><b>👑 귀족 보너스</b> — 라운드 종료 시 귀족 카드를 보유 중이면 매 라운드 +1 보너스 승점!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1480,6 +1494,12 @@ export const GAMES = [
     genres: ['심리', '생존', '다인'], roundLabel: '접촉 감염 · 치료제 방어',
     desc: '숨은 숙주 좀비를 피해 인간끼리 접촉해 점수를 쌓아라! 💉치료제 1개와 접촉 추리로 끝까지 살아남는 5~8인 생존전.',
     playable: true, phase: 16, accent: 'crimson', icon: '🧟', rules: RULES_ZOMBIE,
+  },
+  {
+    id: 'identityswap', name: '신분교환', sub: 'IDENTITY SWAP', players: 8, playersLabel: '5~8인',
+    genres: ['심리', '정치', '다인'], roundLabel: '귀족(+5) vs 사형수(-4)',
+    desc: '귀족은 잠그고 사형수는 떠넘겨라! `priv/{seat}` 비밀 신분 카드를 매 라운드 교환하며 최고 신분을 차지하는 5~8인 심리전.',
+    playable: true, phase: 16, accent: 'gold', icon: '👑', rules: RULES_IDSWAP,
   },
 ];
 

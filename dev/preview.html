@@ -256,6 +256,11 @@
       if (t) { t.click(); await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'identityswap') {
+      const s = doc().querySelector('#screen [data-swap-to]');
+      if (s) { s.click(); await sleepMs(500); return true; }
+      return false;
+    }
     if (id === 'constellation') {
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;
