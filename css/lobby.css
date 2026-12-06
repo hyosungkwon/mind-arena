@@ -1708,3 +1708,28 @@
 }
 .acj-p.is-k { border-color: var(--gold); background: var(--gold-soft); }
 .acj-c { border-color: rgba(87, 214, 174, .45); background: var(--green-soft); }
+
+.gc-art-ytt::before {
+  background:
+    radial-gradient(80% 110% at 20% 0%, rgba(87, 214, 174, .28), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(232, 198, 122, .22), transparent 64%);
+}
+.art-ytt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: 14px;
+}
+.aytt-c {
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.aytt-c.is-hi { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-hi); }

@@ -336,6 +336,15 @@ function artFor(g) {
       <div class="art-vs">CARD JANGKI · 5×5</div>
     </div>`;
   }
+  if (g.id === 'yuttactics') {
+    return `<div class="gc-art gc-art-ytt">
+      <div class="art-glow"></div>
+      <div class="art-ytt">
+        <span class="aytt-c">도</span><span class="aytt-c">개</span><span class="aytt-c is-hi">윷</span><span class="aytt-c">모</span>
+      </div>
+      <div class="art-vs">YUT TACTICS · ZERO LUCK</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

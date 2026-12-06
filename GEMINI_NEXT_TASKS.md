@@ -11,8 +11,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 버전 | `js/data.js` `APP_VERSION = '5.6.0'` |
-| 카탈로그 | **36종 배포 완료** — Phase 1~12(34종) + Phase 13-1 포인트 오목 + Phase 13-2 카드 장기(`v5.6.0`) |
+| 버전 | `js/data.js` `APP_VERSION = '5.7.0'` |
+| 카탈로그 | **37종 배포 완료** — Phase 1~12(34종) + Phase 13-1~3 완료(`v5.7.0`) |
 | 아바타 | 2등신 SD PNG 스킨 10종 · 모자 4종(`js/core/avatar-skins.js`) |
 | 온라인 | `mind_arena/rooms` · 랭킹 `mind_arena/leaderboard` (Firebase 익명 로그인) |
 | 로비 | 하단에 통합 포털 링크 `← 통합 포털로`(`https://hyosungkwon.github.io/`) 추가됨 (v4.12.0) |
@@ -325,7 +325,7 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
 - **Phase 13 (1:1 전략·보드 심화 · v5.5~v5.8 · 목표 38종)** ← **현재 진행**
   - [x] ① **포인트 오목** (`pointgomoku` · 2인) — **v5.5.0 완료**
   - [x] ② **카드 장기** (`cardjangki` · 2인) — **v5.6.0 완료**
-  - [ ] ③ **전략 윷놀이** (`yuttactics` · 2인)
+  - [x] ③ **전략 윷놀이** (`yuttactics` · 2인) — **v5.7.0 완료**
   - [ ] ④ **베팅 흑과 백** (`betblackwhite` · 2인)
 - **Phase 14 (추리·수식·블러핑 · v5.9~v6.2 · 목표 42종)**
   - [ ] ① 천기누설(`2인`) · ② 수식 하이로우(`2~5인`) · ③ 러시안 룰렛(`2~5인`) · ④ 무거운 13(`3~6인`)

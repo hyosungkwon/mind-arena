@@ -256,6 +256,7 @@ export const MATCH_DEFAULTS = {
   corruptcops: { seats: 6, fillAi: true, timer: 35 },
   pointgomoku: { pts: 100, timer: 30 },
   cardjangki: { rounds: 8, timer: 40 },
+  yuttactics: { tokens: 2, timer: 30 },
 };
 
 export function matchPrefs(gameId) {

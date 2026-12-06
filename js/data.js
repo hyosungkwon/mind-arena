@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '5.6.0';
+export const APP_VERSION = '5.7.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -914,6 +914,22 @@ const RULES_CARDJANGKI = `
 </ul>
 `;
 
+const RULES_YUTTACTICS = `
+<h4>한눈에</h4>
+<p>윷을 던지는 운을 없애고, <b>6종의 전략 윷 카드(빽도·도·개·걸·윷·모)</b>를 동시에 비밀 선택해 겨루는 1:1 심리 전략 윷놀이입니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1 · AI / 온라인)</span></div>
+<div class="kv"><span>승리 조건</span><span>말 2개(기본) 또는 3개 먼저 완주</span></div>
+<div class="kv"><span>턴 제한시간</span><span>무제한 · 20 · 30 · 45초</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>전략 윷 카드</b> — 각자 6장(빽도 -1 · 도 +1 · 개 +2 · 걸 +3 · 윷 +4 · 모 +5)을 들고 매 라운드 1장을 비공개로 선택합니다. 6장을 모두 쓰면 새 6장 세트가 보충됩니다.</li>
+  <li><b>💥 충돌 상쇄</b> — 두 사람이 <b>같은 카드를 내면 양측 모두 이동하지 못하고 카드만 소모</b>됩니다! (단, 양측 모두 마지막 1장씩 남았을 때는 상쇄 예외)</li>
+  <li><b>선공 순서</b> — 서로 다른 카드를 내면 <b>작은 숫자를 낸 쪽이 먼저 이동</b>하고, 큰 숫자를 낸 쪽이 뒤에 이동합니다.</li>
+  <li><b>29칸 정통 윷판</b> — 우상·좌상·중앙 지름길, 내 말 업기, 상대 말 잡기(대기실 복귀)가 모두 적용됩니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1248,6 +1264,12 @@ export const GAMES = [
     genres: ['전략', '보드', '심리'], roundLabel: '5×5 · 3수 행마 예약',
     desc: '매 라운드 행마 카드 3장을 순서대로 비공개 예약해 5×5 장기판에서 상대의 왕을 잡는 1:1 예측 전략 대결!',
     playable: true, phase: 13, accent: 'crimson', icon: '👑', rules: RULES_CARDJANGKI,
+  },
+  {
+    id: 'yuttactics', name: '전략 윷놀이', sub: 'YUT TACTICS', players: 2, playersLabel: '2인 (1:1)',
+    genres: ['전략', '심리', '보드'], roundLabel: '6종 패 · 충돌 상쇄',
+    desc: '윷을 던지지 않고 6종 전략 카드를 동시 선택! 같은 패는 💥충돌 상쇄, 작은 패가 선공 이동하는 운 0% 심리 윷놀이.',
+    playable: true, phase: 13, accent: 'green', icon: '🎯', rules: RULES_YUTTACTICS,
   },
 ];
 
