@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.8.0';
+export const APP_VERSION = '6.9.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1088,6 +1088,20 @@ const RULES_IDSWAP = `
 </ul>
 `;
 
+const RULES_LOYAL = `
+<h4>한눈에</h4>
+<p><b>🛡️ 충신</b>과 숨은 <b>🗡️ 역적</b>(1~2명)이 5라운드 동안 왕국 게이지(목표 +12 vs -8)를 두고 겨루는 5~8인 진영 추리전입니다.</p>
+<div class="kv"><span>인원</span><span>5~8인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>목표</span><span>충신 +12 달성(또는 역적 색출) / 역적 -8 붕괴(또는 5R 방어)</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>📜 사절단 3명</b> — 비밀 숫자 타일(충신 +1/+2/+3, 역적은 -2/-3 반역 타일 가능)을 익명 제출해 왕국 게이지를 움직입니다.</li>
+  <li><b>👁️ 대기 신하</b> — 의심 역적 1명을 탄핵 지목합니다. 단독 최다 지목자는 다음 라운드 사절단에서 배제됩니다.</li>
+  <li><b>⚖️ 최후 탄핵</b> — 5라운드 내 미도달 시 전원 최후 투표를 실시해 역적 1명 이상 적발하면 충신 역전승!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1500,6 +1514,12 @@ export const GAMES = [
     genres: ['심리', '정치', '다인'], roundLabel: '귀족(+5) vs 사형수(-4)',
     desc: '귀족은 잠그고 사형수는 떠넘겨라! `priv/{seat}` 비밀 신분 카드를 매 라운드 교환하며 최고 신분을 차지하는 5~8인 심리전.',
     playable: true, phase: 16, accent: 'gold', icon: '👑', rules: RULES_IDSWAP,
+  },
+  {
+    id: 'loyalists', name: '충신과 역적', sub: 'LOYALISTS & REBELS', players: 8, playersLabel: '5~8인',
+    genres: ['추리', '정치', '다인'], roundLabel: '왕국 게이지 +12 vs -8',
+    desc: '사절단 익명 타일 속에 숨은 역적의 반역을 간파하라! 사절단 배제와 최후 탄핵 투표로 진영 승리를 가리는 5~8인 정치 추리전.',
+    playable: true, phase: 16, accent: 'crimson', icon: '🛡️', rules: RULES_LOYAL,
   },
 ];
 

@@ -65,6 +65,7 @@ import { mountFeastFamine } from './games/feastfamine.js';
 import { mountInvestDonate } from './games/investdonate.js';
 import { mountZombieTag } from './games/zombietag.js';
 import { mountIdentitySwap } from './games/identityswap.js';
+import { mountLoyalists } from './games/loyalists.js';
 
 const screen = $('#screen');
 let current = null;
@@ -222,6 +223,7 @@ function render() {
       else if (id === 'investdonate') current = mountInvestDonate(screen, params, gameCtx);
       else if (id === 'zombietag') current = mountZombieTag(screen, params, gameCtx);
       else if (id === 'identityswap') current = mountIdentitySwap(screen, params, gameCtx);
+      else if (id === 'loyalists') current = mountLoyalists(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {

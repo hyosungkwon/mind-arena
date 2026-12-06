@@ -1951,3 +1951,8 @@
     radial-gradient(80% 110% at 22% 0%, rgba(232, 198, 122, .32), transparent 64%),
     radial-gradient(80% 110% at 84% 115%, rgba(180, 155, 255, .24), transparent 64%);
 }
+.gc-art-loy::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(87, 214, 174, .28), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(239, 108, 108, .28), transparent 64%);
+}

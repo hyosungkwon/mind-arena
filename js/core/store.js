@@ -268,6 +268,7 @@ export const MATCH_DEFAULTS = {
   investdonate: { seats: 6, rounds: 6, fillAi: true, timer: 30 },
   zombietag: { seats: 6, rounds: 3, fillAi: true, timer: 30 },
   identityswap: { seats: 6, rounds: 4, fillAi: true, timer: 30 },
+  loyalists: { seats: 6, fillAi: true, timer: 35 },
 };
 
 export function matchPrefs(gameId) {

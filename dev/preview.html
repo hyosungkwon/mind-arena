@@ -261,6 +261,11 @@
       if (s) { s.click(); await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'loyalists') {
+      const b = doc().querySelector('#screen [data-loy-tile], #screen [data-loy-watch]');
+      if (b) { b.click(); await sleepMs(500); return true; }
+      return false;
+    }
     if (id === 'constellation') {
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;
