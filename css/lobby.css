@@ -1889,3 +1889,28 @@
   font-weight: 900;
   color: var(--gold-hi);
 }
+
+.gc-art-sm::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(87, 214, 174, .28), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(239, 108, 108, .24), transparent 64%);
+}
+.art-sm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-bottom: 14px;
+}
+.asm-up, .asm-dn, .asm-g {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 900;
+}
+.asm-up { border: 1px solid var(--green); background: var(--green-soft); color: var(--green); }
+.asm-dn { border: 1px solid var(--crimson); background: rgba(239, 108, 108, .15); color: var(--crimson); }
+.asm-g { border: 1px solid var(--gold); background: var(--gold-soft); color: var(--gold-hi); }

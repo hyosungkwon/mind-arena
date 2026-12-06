@@ -396,6 +396,17 @@ function artFor(g) {
       <div class="art-vs">HEAVY 13 · 3~6P</div>
     </div>`;
   }
+  if (g.id === 'stormmarket') {
+    return `<div class="gc-art gc-art-sm">
+      <div class="art-glow"></div>
+      <div class="art-sm">
+        <span class="asm-up">▲+9</span>
+        <span class="asm-dn">▼-6</span>
+        <span class="asm-g">100G</span>
+      </div>
+      <div class="art-vs">STORM MARKET · 4~8P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

@@ -6597,3 +6597,44 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .h13-wbtns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .h13-wbtns .btn { padding-left: 4px; padding-right: 4px; font-size: 12px; }
 .h13-rev-msg { font-size: 12px; color: var(--ink); font-weight: 800; }
+
+/* ==========================================================================
+   v6.3.0 — 폭풍의 증권시장 (STORM MARKET)
+   ========================================================================== */
+.sm-grid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.sm-card {
+  min-width: 0;
+  padding: 9px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sm-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.sm-top b { font-family: var(--font-num); color: var(--gold-hi); font-size: 14px; }
+.sm-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+.sm-sub i { font-style: normal; font-family: var(--font-num); font-weight: 900; }
+.sm-sub i.is-up { color: var(--green); }
+.sm-sub i.is-dn { color: var(--crimson); }
+.sm-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.sm-go { margin-top: 8px; }

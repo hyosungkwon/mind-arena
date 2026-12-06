@@ -59,6 +59,7 @@ import { mountSecretProp } from './games/secretprop.js';
 import { mountFormulaHighLow } from './games/formulahighlow.js';
 import { mountRussianRoulette } from './games/russianroulette.js';
 import { mountHeavy13 } from './games/heavy13.js';
+import { mountStormMarket } from './games/stormmarket.js';
 
 const screen = $('#screen');
 let current = null;
@@ -210,6 +211,7 @@ function render() {
       else if (id === 'formulahighlow') current = mountFormulaHighLow(screen, params, gameCtx);
       else if (id === 'russianroulette') current = mountRussianRoulette(screen, params, gameCtx);
       else if (id === 'heavy13') current = mountHeavy13(screen, params, gameCtx);
+      else if (id === 'stormmarket') current = mountStormMarket(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {

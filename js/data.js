@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.2.0';
+export const APP_VERSION = '6.3.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1004,6 +1004,20 @@ const RULES_HEAVY13 = `
 </ul>
 `;
 
+const RULES_STORM = `
+<h4>한눈에</h4>
+<p>매 라운드 각 투자자에게 <b>서로 다른 2개 종목의 비밀 시세 뉴스</b>가 전달됩니다. 4종목(⚡테크·🧬바이오·🛢️에너지·🏦금융)을 매수·매도해 최종 총자산 1위를 차지하는 4~8인 경제 정보전입니다.</p>
+<div class="kv"><span>인원</span><span>4~8인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>자금 · 라운드</span><span>초기 100G · 주가 각 20G / 5 · 6(기본) · 8라운드</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>📰 비밀 찌라시</b> — 매 라운드 각 좌석에 서로 다른 2개 종목의 호재/악재 정보가 비공개 전달됩니다.</li>
+  <li><b>동시 매매</b> — 보유 현금과 주식 범위 내에서 매수(+1)·매도(-1)를 결정해 거래를 확정합니다.</li>
+  <li><b>장 마감 · 시세 반영</b> — 전원 확정 후 실제 주가 변동(-8~+9G)이 반영되며, 최종 총자산(현금+주식 평가액) 1위가 우승합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1376,6 +1390,14 @@ export const GAMES = [
     genres: ['심리', '생존', '다인'], roundLabel: '한계 13kg · 치킨게임',
     desc: '1~4kg 바위를 저울에 비밀 투하! 총합 13kg 초과를 눈치채고 의심 선언으로 상대를 탈락시키는 3~6인 치킨게임.',
     playable: true, phase: 14, accent: 'gold', icon: '⚖️', rules: RULES_HEAVY13,
+  },
+
+  /* ---------- Phase 15 (4~8인 경제·정보전) ---------- */
+  {
+    id: 'stormmarket', name: '폭풍의 증권시장', sub: 'STORM MARKET', players: 8, playersLabel: '4~8인',
+    genres: ['전략', '심리', '다인'], roundLabel: '비밀 뉴스 · 4종목 매매',
+    desc: '좌석마다 다른 2개 종목의 비밀 시세 뉴스를 받아 4종목 주식을 매매하는 4~8인 경제 정보전! 최종 총자산 1위에 오르세요.',
+    playable: true, phase: 15, accent: 'green', icon: '📈', rules: RULES_STORM,
   },
 ];
 
