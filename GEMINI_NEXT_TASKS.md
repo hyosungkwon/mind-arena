@@ -11,8 +11,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 버전 | `js/data.js` `APP_VERSION = '7.0.0'` |
-| 카탈로그 | **50종 배포 완료 (🎉 50종 마일스톤!)** — Phase 1~16 전부 완료(`v7.0.0`) |
+| 버전 | `js/data.js` `APP_VERSION = '7.0.1'` |
+| 카탈로그 | **50종 배포 완료 (🎉 50종 마일스톤 + 50종 전수 390/360px QA ALL-PASS!)** |
 | 아바타 | 2등신 SD PNG 스킨 10종 · 모자 4종(`js/core/avatar-skins.js`) |
 | 온라인 | `mind_arena/rooms` · 랭킹 `mind_arena/leaderboard` (Firebase 익명 로그인) |
 | 로비 | 하단에 통합 포털 링크 `← 통합 포털로`(`https://hyosungkwon.github.io/`) 추가됨 (v4.12.0) |
@@ -335,7 +335,7 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
   - [x] ① 좀비 게임(**v6.7.0**) · [x] ② 신분교환(**v6.8.0**) · [x] ③ 충신과 역적(**v6.9.0**) · [x] ④ 호러 레이스(**v7.0.0**)
 
 ### 트랙 B — 서비스 품질·운영·공개 (병행)
-1. **운영 1단계 (전수 QA 마감)**: Phase 11~12 신규 8종 포함 `dev/preview.html?bench=1` 390/360px 회귀 점검 + 게스트 연타 잠금·룰 대조 + Firebase 테스트 전적 수동 정리(사용자)
+1. **운영 1단계 (전수 QA 마감 — ✅ `v7.0.1` 완료)**: 50종 전체 390/360px 회귀 점검 ALL-PASS (`minority`·`wallgo` 미세 넘침 패치, 실패 0 · 콘솔 0 · SW 50/50 정합). Firebase 테스트 전적 수동 정리만 사용자 실행 대기.
 2. **운영 2단계 (시즌 2 & 아바타 확장)**: DB `seasons/current` 교체로 시즌 2 무배포 전환 + 피클 신규 SD PNG 스킨/모자 반영
 3. **운영 3단계 (계정·보안·공개 출시 / Phase 8 최종)**: Google 로그인 연동(무손실 승격) + 정산 서버 검증(Cloud Functions) 검토 + 공개 시 §6.2 오리지널 명칭 전환
 
