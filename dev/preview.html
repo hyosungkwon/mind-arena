@@ -191,8 +191,8 @@
       }
       return false;
     }
-    if (id === 'gemauction' || id === 'auctionbingo') {
-      if (clickMatching('#screen [data-act="submit-bid"]', /비밀입찰제출/)) { await sleepMs(500); return true; }
+    if (id === 'gemauction' || id === 'auctionbingo' || id === 'pointgomoku') {
+      if (clickMatching('#screen [data-act="submit-bid"]', /비밀입찰제출|비밀베팅제출/)) { await sleepMs(500); return true; }
       return false;
     }
     if (id === 'constellation') {

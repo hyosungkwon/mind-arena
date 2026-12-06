@@ -314,6 +314,16 @@ function artFor(g) {
       <div class="art-vs">CORRUPT COPS · 5~8P</div>
     </div>`;
   }
+  if (g.id === 'pointgomoku') {
+    return `<div class="gc-art gc-art-pg">
+      <div class="art-glow"></div>
+      <div class="art-pg">
+        <span class="apg-s b"></span><span class="apg-s b"></span><span class="apg-s b"></span><span class="apg-s w"></span>
+        <span class="apg-p">100P</span>
+      </div>
+      <div class="art-vs">POINT GOMOKU · 9×9</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

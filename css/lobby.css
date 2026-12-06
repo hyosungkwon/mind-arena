@@ -1647,3 +1647,37 @@
   background: rgba(10, 14, 20, .86);
   color: #ffd166;
 }
+
+.gc-art-pg::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(127, 196, 219, .30), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(214, 230, 247, .22), transparent 64%);
+}
+.art-pg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: 14px;
+}
+.apg-s {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+}
+.apg-s.b { background: radial-gradient(circle at 35% 30%, #4b5563, #0b0e14); border-color: var(--gold); }
+.apg-s.w { background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1); }
+.apg-p {
+  margin-left: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: var(--gold-soft);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--gold-hi);
+}

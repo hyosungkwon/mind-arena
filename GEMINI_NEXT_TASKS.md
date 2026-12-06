@@ -11,8 +11,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 버전 | `js/data.js` `APP_VERSION = '5.4.0'` *(로컬 작업 중: `v5.5.0` 포인트 오목)* |
-| 카탈로그 | **34종 배포 완료** — Phase 1~12 전부 완료 + 로비 즐겨찾기/최근/정렬·8석 대기실·다중 관전(`v5.4.0`) |
+| 버전 | `js/data.js` `APP_VERSION = '5.5.0'` |
+| 카탈로그 | **35종 배포 완료** — Phase 1~12(34종) + Phase 13-1 포인트 오목(`v5.5.0`) |
 | 아바타 | 2등신 SD PNG 스킨 10종 · 모자 4종(`js/core/avatar-skins.js`) |
 | 온라인 | `mind_arena/rooms` · 랭킹 `mind_arena/leaderboard` (Firebase 익명 로그인) |
 | 로비 | 하단에 통합 포털 링크 `← 통합 포털로`(`https://hyosungkwon.github.io/`) 추가됨 (v4.12.0) |
@@ -323,7 +323,7 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
 
 ### 트랙 A — 게임 콘텐츠 확장 (Phase 13 → 16 · 각 4종, 목표 50종)
 - **Phase 13 (1:1 전략·보드 심화 · v5.5~v5.8 · 목표 38종)** ← **현재 진행**
-  - [ ] ① **포인트 오목** (`pointgomoku` · 2인) *(🚧 v5.5.0 로컬 작업 중)*
+  - [x] ① **포인트 오목** (`pointgomoku` · 2인) — **v5.5.0 완료**
   - [ ] ② **카드 장기** (`cardjangki` · 2인)
   - [ ] ③ **전략 윷놀이** (`yuttactics` · 2인)
   - [ ] ④ **베팅 흑과 백** (`betblackwhite` · 2인)

@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '5.4.0';
+export const APP_VERSION = '5.5.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -883,6 +883,22 @@ const RULES_CORRUPTCOPS = `
 </ul>
 `;
 
+const RULES_POINTGOMOKU = `
+<h4>한눈에</h4>
+<p>두 사람이 각자 <b>100포인트(80·100·120P)</b>를 들고 <b>9×9 오목판</b>에서 매 턴 착수권을 비밀 베팅으로 쟁취하는 1:1 전략·심리 오목입니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1 · AI / 온라인)</span></div>
+<div class="kv"><span>보드 · 자금</span><span>9×9 오목판 / 시작 80 · 100(기본) · 120P</span></div>
+<div class="kv"><span>턴 제한시간</span><span>무제한 · 20 · 30 · 45초</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>비밀 베팅</b> — 매 턴 두 사람이 0 ~ 보유 포인트 사이에서 비밀리에 포인트를 겁니다.</li>
+  <li><b>착수권 쟁취</b> — <b>더 많이 건 쪽이 9×9 보드의 빈 칸에 자기 돌을 1개</b> 놓습니다. 양측 모두 건 포인트는 소진됩니다.</li>
+  <li><b>⚖ 동률 타이브레이커</b> — 같은 포인트를 걸면 ⚖ 표식을 가진 쪽이 착수하고, 즉시 ⚖ 표식이 상대에게 넘어갑니다.</li>
+  <li><b>승부</b> — 가로·세로·대각선으로 <b>자기 돌 5개를 먼저 연결</b>하면 즉시 승리합니다!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1203,6 +1219,14 @@ export const GAMES = [
     genres: ['추리', '심리', '다인'], roundLabel: '5작전 3선승 · 비밀 방해',
     desc: '수사팀 속에 숨은 부패 경찰의 비밀 방해를 간파하라! 5번의 작전 중 3승 선취, 감시 배제로 내부 방해자를 몰아내는 5~8인 추리 심리전.',
     playable: true, phase: 12, accent: 'cyan', icon: '🚓', rules: RULES_CORRUPTCOPS,
+  },
+
+  /* ---------- Phase 13 (인기 백로그 확장) ---------- */
+  {
+    id: 'pointgomoku', name: '포인트 오목', sub: 'POINT GOMOKU', players: 2, playersLabel: '2인 (1:1)',
+    genres: ['전략', '보드', '심리'], roundLabel: '9×9 · 100P 비밀 베팅',
+    desc: '매 턴 포인트를 비밀 베팅해 더 많이 건 쪽이 착수권을 뺏는 1:1 심리 오목! 결정적 4목 승부처에 포인트를 쏟아 5목을 완성하세요.',
+    playable: true, phase: 13, accent: 'gold', icon: '⚫', rules: RULES_POINTGOMOKU,
   },
 ];
 

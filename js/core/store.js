@@ -254,6 +254,7 @@ export const MATCH_DEFAULTS = {
   virusgame: { seats: 6, fillAi: true, timer: 35 },
   rulerace: { seats: 5, goal: 24, fillAi: true, timer: 25 },
   corruptcops: { seats: 6, fillAi: true, timer: 35 },
+  pointgomoku: { pts: 100, timer: 30 },
 };
 
 export function matchPrefs(gameId) {
