@@ -228,6 +228,11 @@
       if (f) { f.click(); await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'heavy13') {
+      const d = doc().querySelector('#screen [data-drop]');
+      if (d) { d.click(); await sleepMs(500); return true; }
+      return false;
+    }
     if (id === 'constellation') {
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;

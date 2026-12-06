@@ -6558,3 +6558,42 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .rr-tools { display: flex; gap: 6px; }
 .rr-tools .btn { flex: 1; }
 .rr-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+
+/* ==========================================================================
+   v6.2.0 — 무거운 13 (HEAVY 13)
+   ========================================================================== */
+.h13-scale, .h13-acts {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.h13-head, .h13-ahead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-dim);
+}
+.h13-head b { color: var(--gold-hi); }
+.h13-stones { display: flex; flex-wrap: wrap; gap: 5px; }
+.h13-st {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.h13-st.is-open b { color: var(--gold-hi); font-family: var(--font-num); }
+.h13-empty { font-size: 11.5px; color: var(--ink-mute); }
+.h13-wbtns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.h13-wbtns .btn { padding-left: 4px; padding-right: 4px; font-size: 12px; }
+.h13-rev-msg { font-size: 12px; color: var(--ink); font-weight: 800; }

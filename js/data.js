@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.1.0';
+export const APP_VERSION = '6.2.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -990,6 +990,20 @@ const RULES_RR = `
 </ul>
 `;
 
+const RULES_HEAVY13 = `
+<h4>한눈에</h4>
+<p>한계 무게 <b>13kg 저울</b> 위에 순서대로 <b>1~4kg 바위</b>를 비밀리에 올려, 이미 13kg을 넘겼는지 간파하는 3~6인 눈치 치킨게임입니다.</p>
+<div class="kv"><span>인원</span><span>3~6인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>한계 · 라이프</span><span>저울 13kg (17kg·7개 자동 붕괴) · 라이프 ❤️ 2~3칸</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>🪨 비밀 투하</b> — 자기 차례에 1kg·2kg·3kg·4kg 중 하나를 저울에 비밀로 올립니다(총합 비공개).</li>
+  <li><b>🚨 13kg 초과! 의심 선언</b> — 실제 합이 <b>13kg 초과</b>면 직전 투하자 라이프 -1! <b>13kg 이하</b>면 섣불리 의심한 선언자 라이프 -1!</li>
+  <li><b>💥 자동 붕괴</b> — 총합 17kg 이상 또는 바위 7개 도달 시 마지막 투하자 라이프 -1.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1356,6 +1370,12 @@ export const GAMES = [
     genres: ['심리', '생존', '다인'], roundLabel: '6칸 리볼버 · 스캔/회전',
     desc: '6칸 리볼버의 실탄 확률을 계산하고 약실 스캔·실린더 회전으로 최후의 생존자가 되는 2~5인 심리 생존전!',
     playable: true, phase: 14, accent: 'crimson', icon: '🎯', rules: RULES_RR,
+  },
+  {
+    id: 'heavy13', name: '무거운 13', sub: 'HEAVY 13', players: 6, playersLabel: '3~6인',
+    genres: ['심리', '생존', '다인'], roundLabel: '한계 13kg · 치킨게임',
+    desc: '1~4kg 바위를 저울에 비밀 투하! 총합 13kg 초과를 눈치채고 의심 선언으로 상대를 탈락시키는 3~6인 치킨게임.',
+    playable: true, phase: 14, accent: 'gold', icon: '⚖️', rules: RULES_HEAVY13,
   },
 ];
 

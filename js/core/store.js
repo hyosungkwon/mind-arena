@@ -261,6 +261,7 @@ export const MATCH_DEFAULTS = {
   secretprop: { rounds: 7, timer: 40 },
   formulahighlow: { seats: 4, rounds: 5, chips: 40, fillAi: true, timer: 40 },
   russianroulette: { seats: 4, lives: 2, fillAi: true, timer: 25 },
+  heavy13: { seats: 4, lives: 2, fillAi: true, timer: 25 },
 };
 
 export function matchPrefs(gameId) {

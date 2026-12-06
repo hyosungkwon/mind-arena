@@ -386,6 +386,16 @@ function artFor(g) {
       <div class="art-vs">RUSSIAN ROULETTE · 2~5P</div>
     </div>`;
   }
+  if (g.id === 'heavy13') {
+    return `<div class="gc-art gc-art-h13">
+      <div class="art-glow"></div>
+      <div class="art-h13">
+        <span class="ah13-s">🪨</span><span class="ah13-s">🪨</span>
+        <span class="ah13-lim">≤ 13kg</span>
+      </div>
+      <div class="art-vs">HEAVY 13 · 3~6P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>
