@@ -505,6 +505,42 @@ export async function grantGems(amount, reason = 'season_pass', pid = playerId()
   }
 }
 
+/** 스타 젬 차감 (시즌 한정 코스메틱 구매 전용 — 대전 포인트 P / 코인 C 미사용) */
+export async function spendGems(amount, reason = 'season_shop', pid = playerId()) {
+  const cost = Math.max(0, Math.round(Number(amount) || 0));
+  if (cost <= 0) return { ok: true, wallet: cachedWallet() };
+  try {
+    const { db, dbApi } = await ensureFirebase();
+    const ref = dbApi.ref(db, `${W_BASE}/${pid}`);
+    let insufficient = false;
+    const tx = await dbApi.runTransaction(ref, (cur) => {
+      const w = normalizeWallet(cur || (pid === playerId() ? cachedWallet() : null));
+      if ((w.gems || 0) < cost) {
+        insufficient = true;
+        return;
+      }
+      return {
+        ...w,
+        gems: (w.gems || 0) - cost,
+        updatedAt: serverNow(),
+      };
+    });
+    if (insufficient || !tx.committed) {
+      return { ok: false, reason: 'insufficient', wallet: cachedWallet() };
+    }
+    const finalW = tx.snapshot && tx.snapshot.val() ? normalizeWallet(tx.snapshot.val()) : cachedWallet();
+    if (pid === playerId()) writeCache(finalW);
+    return { ok: true, wallet: finalW, spent: cost, reason };
+  } catch (e) {
+    console.warn('[wallet] spendGems offline fallback', e);
+    const cur = cachedWallet();
+    if ((cur.gems || 0) < cost) return { ok: false, reason: 'insufficient', wallet: cur };
+    const next = { ...cur, gems: (cur.gems || 0) - cost, updatedAt: Date.now() };
+    writeCache(next);
+    return { ok: true, wallet: next, spent: cost, reason };
+  }
+}
+
 // 하위 호환 alias (외부 호출 대비)
 export const spendPoints = spendCoins;
 export const grantRewardPoints = grantCoins;

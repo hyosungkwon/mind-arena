@@ -146,6 +146,73 @@
 .av2-stage-main { display: flex; align-items: flex-end; justify-content: center; }
 .av2-stage-char { border-radius: 18px; }
 
+/* ---------- 상점 UX: 보유 필터 · 시즌 카운트다운 · 1단계 구매 확인 ---------- */
+.av-own-filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.av-own-filter button {
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.av-own-filter button.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-hi);
+}
+.av2-tabs button { min-height: 44px; }
+.av-season-cd {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(20, 14, 24, .88);
+  border: 1px solid rgba(232, 198, 122, .65);
+  color: var(--gold-hi);
+  font-family: var(--font-num);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 14px;
+  z-index: 4;
+}
+.av-card-tag.is-owned {
+  border-color: rgba(87, 214, 174, .45);
+  background: rgba(87, 214, 174, .14);
+  color: var(--green);
+}
+.av-lock-bar.is-confirm {
+  border-color: rgba(232, 198, 122, .65);
+  background: linear-gradient(180deg, rgba(232, 198, 122, .16), rgba(232, 198, 122, .06));
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.alb-confirm-btns {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+}
+.alb-confirm-btns .btn { min-height: 44px; }
+.av-lock-bar .btn { min-height: 44px; }
+.av-empty-flt {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-mute);
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+}
+
 @media (max-width: 360px) {
   .av-card-thumb { width: 60px; height: 60px; }
 }

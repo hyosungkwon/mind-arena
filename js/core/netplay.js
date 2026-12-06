@@ -101,7 +101,20 @@ export function flushSnapshot(snap) {
  * - 게스트: onSnapshot(snap)이 lastActSeq >= actPending일 때만 잠금 해제 + lastReject 시 1회 토스트
  */
 export function createActSync({ seat = 'B', isHost = false } = {}) {
-  let actSeq = 0;
+  const sCur = currentSession();
+  const seqKey = (!isHost && sCur && sCur.code)
+    ? `ma_actseq_${matchRecordKey(sCur)}_${seat}`
+    : '';
+  const readStoredSeq = () => {
+    if (!seqKey) return 0;
+    try { return Math.max(0, Number(sessionStorage.getItem(seqKey)) || 0); } catch { return 0; }
+  };
+  const writeStoredSeq = (v) => {
+    if (!seqKey) return;
+    try { sessionStorage.setItem(seqKey, String(v)); } catch { /* noop */ }
+  };
+
+  let actSeq = readStoredSeq();
   let actPending = 0;
   let actPendingAt = 0;
   let lastActSeq = 0;
@@ -124,10 +137,14 @@ export function createActSync({ seat = 'B', isHost = false } = {}) {
     pendingSeq() {
       return actPending;
     },
+    currentSeq() {
+      return actSeq;
+    },
     nextSeq() {
       actSeq += 1;
       actPending = actSeq;
       actPendingAt = Date.now();
+      writeStoredSeq(actSeq);
       return actSeq;
     },
     reset() {
@@ -169,6 +186,11 @@ export function createActSync({ seat = 'B', isHost = false } = {}) {
       const acked = Number(
         (bySeat && bySeat[seat] != null ? bySeat[seat] : (seat === 'B' ? snap.lastActSeq : 0)) || 0,
       );
+      // 새로고침 재접속 시 actSeq 되감기 방지: 호스트가 이미 확인한 순번까지 단조 증가
+      if (acked > actSeq) {
+        actSeq = acked;
+        writeStoredSeq(actSeq);
+      }
       const isTerminal = snap.screen === 'result' || snap.phase === 'result' || snap.phase === 'over';
       const timedOut = actPending > 0 && actPendingAt && (Date.now() - actPendingAt > LOCK_TIMEOUT_MS);
 

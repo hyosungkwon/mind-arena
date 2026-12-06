@@ -17,62 +17,67 @@ import { currentSession, resumeRoom, normalizeCode, closeSession } from './core/
 import { mountOnlineGuard, abandonOnlineMatch } from './core/online-guard.js';
 import { rewardMatchCoins, formatCoins } from './core/wallet.js';
 import { rewardMatchPassXp } from './core/seasonpass.js';
-import { mountBlackWhite } from './games/blackwhite.js';
-import { mountBlackWhite2 } from './games/blackwhite2.js';
-import { mountSecretNumber } from './games/secretnumber.js';
-import { mountIndianHoldem } from './games/indianholdem.js';
-import { mountGradation } from './games/gradation.js';
-import { mountFormula } from './games/formula.js';
-import { mountMemoryMaze } from './games/memorymaze.js';
-import { mountDoublePlan } from './games/doubleplan.js';
-import { mountMineForget } from './games/mineforget.js';
-import { mountLoveWins } from './games/lovewins.js';
-import { mountColorLink } from './games/colorlink.js';
-import { mountIndianPoker } from './games/indianpoker.js';
-import { mountTwoSidePoker } from './games/twosidepoker.js';
-import { mountGyeolHap } from './games/gyeolhap.js';
-import { mountSamePicture } from './games/samepicture.js';
-import { mountMathPuzzle } from './games/mathpuzzle.js';
-import { mountTwelve } from './games/twelve.js';
-import { mountBetRps } from './games/betrps.js';
-import { mountMonorail } from './games/monorail.js';
-import { mountQuattro } from './games/quattro.js';
-import { mountMinority } from './games/minority.js';
-import { mountYut } from './games/yut.js';
-import { mountSociety } from './games/society.js';
-import { mountMemento } from './games/memento.js';
-import { mountWallGo } from './games/wallgo.js';
-import { mountMinusAuction } from './games/minusauction.js';
-import { mountGemAuction } from './games/gemauction.js';
-import { mountAuctionBingo } from './games/auctionbingo.js';
-import { mountConstellation } from './games/constellation.js';
-import { mountFakeDerby } from './games/fakederby.js';
-import { mountSpyMafia } from './games/spymafia.js';
-import { mountVirusGame } from './games/virusgame.js';
-import { mountRuleRace } from './games/rulerace.js';
-import { mountCorruptCops } from './games/corruptcops.js';
-import { mountPointGomoku } from './games/pointgomoku.js';
-import { mountCardJangki } from './games/cardjangki.js';
-import { mountYutTactics } from './games/yuttactics.js';
-import { mountBetBlackWhite } from './games/betblackwhite.js';
-import { mountSecretProp } from './games/secretprop.js';
-import { mountFormulaHighLow } from './games/formulahighlow.js';
-import { mountRussianRoulette } from './games/russianroulette.js';
-import { mountHeavy13 } from './games/heavy13.js';
-import { mountStormMarket } from './games/stormmarket.js';
-import { mountMinerShare } from './games/minershare.js';
-import { mountFeastFamine } from './games/feastfamine.js';
-import { mountInvestDonate } from './games/investdonate.js';
-import { mountZombieTag } from './games/zombietag.js';
-import { mountIdentitySwap } from './games/identityswap.js';
-import { mountLoyalists } from './games/loyalists.js';
-import { mountMonsterRace } from './games/monsterrace.js';
+
+/** 50종 게임 모듈 동적 로더 — 로비 첫 로드 시 게임 코드를 받지 않고 진입 시에만 import */
+const GAME_LOADERS = {
+  blackwhite: () => import('./games/blackwhite.js').then((m) => m.mountBlackWhite),
+  blackwhite2: () => import('./games/blackwhite2.js').then((m) => m.mountBlackWhite2),
+  secretnumber: () => import('./games/secretnumber.js').then((m) => m.mountSecretNumber),
+  indianholdem: () => import('./games/indianholdem.js').then((m) => m.mountIndianHoldem),
+  gradation: () => import('./games/gradation.js').then((m) => m.mountGradation),
+  formula: () => import('./games/formula.js').then((m) => m.mountFormula),
+  memorymaze: () => import('./games/memorymaze.js').then((m) => m.mountMemoryMaze),
+  doubleplan: () => import('./games/doubleplan.js').then((m) => m.mountDoublePlan),
+  mineforget: () => import('./games/mineforget.js').then((m) => m.mountMineForget),
+  lovewins: () => import('./games/lovewins.js').then((m) => m.mountLoveWins),
+  colorlink: () => import('./games/colorlink.js').then((m) => m.mountColorLink),
+  indianpoker: () => import('./games/indianpoker.js').then((m) => m.mountIndianPoker),
+  twosidepoker: () => import('./games/twosidepoker.js').then((m) => m.mountTwoSidePoker),
+  gyeolhap: () => import('./games/gyeolhap.js').then((m) => m.mountGyeolHap),
+  samepicture: () => import('./games/samepicture.js').then((m) => m.mountSamePicture),
+  mathpuzzle: () => import('./games/mathpuzzle.js').then((m) => m.mountMathPuzzle),
+  twelve: () => import('./games/twelve.js').then((m) => m.mountTwelve),
+  betrps: () => import('./games/betrps.js').then((m) => m.mountBetRps),
+  monorail: () => import('./games/monorail.js').then((m) => m.mountMonorail),
+  quattro: () => import('./games/quattro.js').then((m) => m.mountQuattro),
+  minority: () => import('./games/minority.js').then((m) => m.mountMinority),
+  yut: () => import('./games/yut.js').then((m) => m.mountYut),
+  society: () => import('./games/society.js').then((m) => m.mountSociety),
+  memento: () => import('./games/memento.js').then((m) => m.mountMemento),
+  wallgo: () => import('./games/wallgo.js').then((m) => m.mountWallGo),
+  minusauction: () => import('./games/minusauction.js').then((m) => m.mountMinusAuction),
+  gemauction: () => import('./games/gemauction.js').then((m) => m.mountGemAuction),
+  auctionbingo: () => import('./games/auctionbingo.js').then((m) => m.mountAuctionBingo),
+  constellation: () => import('./games/constellation.js').then((m) => m.mountConstellation),
+  fakederby: () => import('./games/fakederby.js').then((m) => m.mountFakeDerby),
+  spymafia: () => import('./games/spymafia.js').then((m) => m.mountSpyMafia),
+  virusgame: () => import('./games/virusgame.js').then((m) => m.mountVirusGame),
+  rulerace: () => import('./games/rulerace.js').then((m) => m.mountRuleRace),
+  corruptcops: () => import('./games/corruptcops.js').then((m) => m.mountCorruptCops),
+  pointgomoku: () => import('./games/pointgomoku.js').then((m) => m.mountPointGomoku),
+  cardjangki: () => import('./games/cardjangki.js').then((m) => m.mountCardJangki),
+  yuttactics: () => import('./games/yuttactics.js').then((m) => m.mountYutTactics),
+  betblackwhite: () => import('./games/betblackwhite.js').then((m) => m.mountBetBlackWhite),
+  secretprop: () => import('./games/secretprop.js').then((m) => m.mountSecretProp),
+  formulahighlow: () => import('./games/formulahighlow.js').then((m) => m.mountFormulaHighLow),
+  russianroulette: () => import('./games/russianroulette.js').then((m) => m.mountRussianRoulette),
+  heavy13: () => import('./games/heavy13.js').then((m) => m.mountHeavy13),
+  stormmarket: () => import('./games/stormmarket.js').then((m) => m.mountStormMarket),
+  minershare: () => import('./games/minershare.js').then((m) => m.mountMinerShare),
+  feastfamine: () => import('./games/feastfamine.js').then((m) => m.mountFeastFamine),
+  investdonate: () => import('./games/investdonate.js').then((m) => m.mountInvestDonate),
+  zombietag: () => import('./games/zombietag.js').then((m) => m.mountZombieTag),
+  identityswap: () => import('./games/identityswap.js').then((m) => m.mountIdentitySwap),
+  loyalists: () => import('./games/loyalists.js').then((m) => m.mountLoyalists),
+  monsterrace: () => import('./games/monsterrace.js').then((m) => m.mountMonsterRace),
+};
 
 const screen = $('#screen');
 let current = null;
 let socialOverlay = null;
 let rafPending = false;
 let mountedOnline = null; // 진행 중인 온라인 게임(화면을 떠날 때 몰수 처리 판단용)
+let renderSeq = 0; // 동적 import 경합 방지 토큰
 
 function parseHash() {
   const raw = (location.hash || '').replace(/^#\/?/, '');
@@ -82,6 +87,7 @@ function parseHash() {
 }
 
 function teardown() {
+  renderSeq += 1;
   document.body.classList.remove('is-spectator');
   /* 화면을 떠날 때 남아 있는 모달·커튼도 함께 정리한다.
      (뒤로가기나 해시 이동으로 화면이 바뀌면 레이어가 덮인 채 남아 조작을 막던 문제) */
@@ -153,98 +159,61 @@ function render() {
           return;
         }
       }
+      const loader = GAME_LOADERS[id];
+      if (!loader) { go('#/lobby'); return; }
+      const seq = renderSeq;
       const gameCtx = { go, room: currentSession() };
-      const isSpecGame = params.get('mode') === 'online' && !!(gameCtx.room && gameCtx.room.isSpectator);
-      document.body.classList.toggle('is-spectator', isSpecGame);
-      if (isSpecGame) {
-        const sb = document.createElement('div');
-        sb.id = 'ma-spec-bar';
-        sb.className = 'spec-bar';
-        const paintSpecBar = (cnt = gameCtx.room.spectatorCount || 1) => {
-          const span = sb.querySelector('[data-spec-txt]');
-          if (span) span.innerHTML = `<b>👁 관전 모드</b> · 실시간 중계 시청 중 (${esc(gameCtx.room.code)} · ${Math.max(1, cnt)}명)`;
-        };
-        sb.innerHTML = `<span data-spec-txt></span><button type="button" class="btn btn-ghost btn-sm" id="ma-spec-leave">나가기</button>`;
-        paintSpecBar();
-        sb.querySelector('#ma-spec-leave').addEventListener('click', () => {
-          sfx.tap();
-          closeSession({ silent: true }).finally(() => go('#/online'));
-        });
-        if (typeof gameCtx.room.onSpectators === 'function') {
-          const offSpec = gameCtx.room.onSpectators((cnt) => paintSpecBar(cnt));
-          sb._offSpec = offSpec;
+      screen.innerHTML = `<div class="empty-state"><div class="big">⏳</div>게임을 불러오는 중…</div>`;
+      loader().then((mountFn) => {
+        if (seq !== renderSeq) return;
+        if (typeof mountFn !== 'function') { go('#/lobby'); return; }
+        screen.innerHTML = '';
+        const isSpecGame = params.get('mode') === 'online' && !!(gameCtx.room && gameCtx.room.isSpectator);
+        document.body.classList.toggle('is-spectator', isSpecGame);
+        if (isSpecGame) {
+          const sb = document.createElement('div');
+          sb.id = 'ma-spec-bar';
+          sb.className = 'spec-bar';
+          const paintSpecBar = (cnt = gameCtx.room.spectatorCount || 1) => {
+            const span = sb.querySelector('[data-spec-txt]');
+            if (span) span.innerHTML = `<b>👁 관전 모드</b> · 실시간 중계 시청 중 (${esc(gameCtx.room.code)} · ${Math.max(1, cnt)}명)`;
+          };
+          sb.innerHTML = `<span data-spec-txt></span><button type="button" class="btn btn-ghost btn-sm" id="ma-spec-leave">나가기</button>`;
+          paintSpecBar();
+          sb.querySelector('#ma-spec-leave').addEventListener('click', () => {
+            sfx.tap();
+            closeSession({ silent: true }).finally(() => go('#/online'));
+          });
+          if (typeof gameCtx.room.onSpectators === 'function') {
+            const offSpec = gameCtx.room.onSpectators((cnt) => paintSpecBar(cnt));
+            sb._offSpec = offSpec;
+          }
+          document.body.appendChild(sb);
         }
-        document.body.appendChild(sb);
-      }
-      if (id === 'blackwhite') current = mountBlackWhite(screen, params, gameCtx);
-      else if (id === 'blackwhite2') current = mountBlackWhite2(screen, params, gameCtx);
-      else if (id === 'secretnumber') current = mountSecretNumber(screen, params, gameCtx);
-      else if (id === 'indianholdem') current = mountIndianHoldem(screen, params, gameCtx);
-      else if (id === 'gradation') current = mountGradation(screen, params, gameCtx);
-      else if (id === 'formula') current = mountFormula(screen, params, gameCtx);
-      else if (id === 'memorymaze') current = mountMemoryMaze(screen, params, gameCtx);
-      else if (id === 'doubleplan') current = mountDoublePlan(screen, params, gameCtx);
-      else if (id === 'mineforget') current = mountMineForget(screen, params, gameCtx);
-      else if (id === 'lovewins') current = mountLoveWins(screen, params, gameCtx);
-      else if (id === 'colorlink') current = mountColorLink(screen, params, gameCtx);
-      else if (id === 'indianpoker') current = mountIndianPoker(screen, params, gameCtx);
-      else if (id === 'twosidepoker') current = mountTwoSidePoker(screen, params, gameCtx);
-      else if (id === 'gyeolhap') current = mountGyeolHap(screen, params, gameCtx);
-      else if (id === 'samepicture') current = mountSamePicture(screen, params, gameCtx);
-      else if (id === 'mathpuzzle') current = mountMathPuzzle(screen, params, gameCtx);
-      else if (id === 'twelve') current = mountTwelve(screen, params, gameCtx);
-      else if (id === 'betrps') current = mountBetRps(screen, params, gameCtx);
-      else if (id === 'monorail') current = mountMonorail(screen, params, gameCtx);
-      else if (id === 'quattro') current = mountQuattro(screen, params, gameCtx);
-      else if (id === 'minority') current = mountMinority(screen, params, gameCtx);
-      else if (id === 'yut') current = mountYut(screen, params, gameCtx);
-      else if (id === 'society') current = mountSociety(screen, params, gameCtx);
-      else if (id === 'memento') current = mountMemento(screen, params, gameCtx);
-      else if (id === 'wallgo') current = mountWallGo(screen, params, gameCtx);
-      else if (id === 'minusauction') current = mountMinusAuction(screen, params, gameCtx);
-      else if (id === 'gemauction') current = mountGemAuction(screen, params, gameCtx);
-      else if (id === 'auctionbingo') current = mountAuctionBingo(screen, params, gameCtx);
-      else if (id === 'constellation') current = mountConstellation(screen, params, gameCtx);
-      else if (id === 'fakederby') current = mountFakeDerby(screen, params, gameCtx);
-      else if (id === 'spymafia') current = mountSpyMafia(screen, params, gameCtx);
-      else if (id === 'virusgame') current = mountVirusGame(screen, params, gameCtx);
-      else if (id === 'rulerace') current = mountRuleRace(screen, params, gameCtx);
-      else if (id === 'corruptcops') current = mountCorruptCops(screen, params, gameCtx);
-      else if (id === 'pointgomoku') current = mountPointGomoku(screen, params, gameCtx);
-      else if (id === 'cardjangki') current = mountCardJangki(screen, params, gameCtx);
-      else if (id === 'yuttactics') current = mountYutTactics(screen, params, gameCtx);
-      else if (id === 'betblackwhite') current = mountBetBlackWhite(screen, params, gameCtx);
-      else if (id === 'secretprop') current = mountSecretProp(screen, params, gameCtx);
-      else if (id === 'formulahighlow') current = mountFormulaHighLow(screen, params, gameCtx);
-      else if (id === 'russianroulette') current = mountRussianRoulette(screen, params, gameCtx);
-      else if (id === 'heavy13') current = mountHeavy13(screen, params, gameCtx);
-      else if (id === 'stormmarket') current = mountStormMarket(screen, params, gameCtx);
-      else if (id === 'minershare') current = mountMinerShare(screen, params, gameCtx);
-      else if (id === 'feastfamine') current = mountFeastFamine(screen, params, gameCtx);
-      else if (id === 'investdonate') current = mountInvestDonate(screen, params, gameCtx);
-      else if (id === 'zombietag') current = mountZombieTag(screen, params, gameCtx);
-      else if (id === 'identityswap') current = mountIdentitySwap(screen, params, gameCtx);
-      else if (id === 'loyalists') current = mountLoyalists(screen, params, gameCtx);
-      else if (id === 'monsterrace') current = mountMonsterRace(screen, params, gameCtx);
-      else { go('#/lobby'); return; }
-      if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
-        mountedOnline = {
-          id,
-          code: gameCtx.room.code,
+        current = mountFn(screen, params, gameCtx);
+        if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
+          mountedOnline = {
+            id,
+            code: gameCtx.room.code,
+            room: gameCtx.room,
+            guard: mountOnlineGuard({ room: gameCtx.room, ctx: { go }, gameId: id }),
+          };
+        }
+        const st = loadState();
+        socialOverlay = mountGameSocial({
+          mode: params.get('mode') || 'ai',
           room: gameCtx.room,
-          guard: mountOnlineGuard({ room: gameCtx.room, ctx: { go }, gameId: id }),
-        };
-      }
-      const st = loadState();
-      socialOverlay = mountGameSocial({
-        mode: params.get('mode') || 'ai',
-        room: gameCtx.room,
-        persona: (st.prefs && st.prefs.lastPersona) || 'cautious',
+          persona: (st.prefs && st.prefs.lastPersona) || 'cautious',
+        });
+        // 게임 진입 시 기본 룰 자동 표시 (다시 보지 않기 미선택 게임 · ?norules=1 테스트 예외)
+        if (!new URLSearchParams(location.search).has('norules')) {
+          maybeOpenAutoRules(id);
+        }
+      }).catch((err) => {
+        if (seq !== renderSeq) return;
+        console.error('[mind-arena] dynamic game load failed', id, err);
+        screen.innerHTML = `<div class="empty-state"><div class="big">⚠️</div>게임을 불러오는 중 문제가 발생했습니다.<br><button class="btn btn-ghost" style="margin-top:14px" onclick="location.hash='#/lobby'">로비로</button></div>`;
       });
-      // 게임 진입 시 기본 룰 자동 표시 (다시 보지 않기 미선택 게임 · ?norules=1 테스트 예외)
-      if (!new URLSearchParams(location.search).has('norules')) {
-        maybeOpenAutoRules(id);
-      }
     } else {
       current = renderLobby(screen, params, { go, room: currentSession() });
     }
@@ -270,7 +239,7 @@ export function go(hash) {
 function onHashChange() {
   if (rafPending) return;
   rafPending = true;
-  requestAnimationFrame(() => {
+  Promise.resolve().then(() => {
     rafPending = false;
     render();
   });

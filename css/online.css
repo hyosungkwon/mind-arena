@@ -184,8 +184,43 @@
   white-space: nowrap;
 }
 .rank-row:last-child { border-bottom: 0; }
+.rank-row.is-top1 {
+  background: linear-gradient(90deg, rgba(232, 198, 122, .16), rgba(232, 198, 122, .03));
+  box-shadow: inset 3px 0 0 #f2cd72;
+}
+.rank-row.is-top2 {
+  background: linear-gradient(90deg, rgba(196, 212, 232, .12), rgba(196, 212, 232, .02));
+  box-shadow: inset 3px 0 0 #c4d4e8;
+}
+.rank-row.is-top3 {
+  background: linear-gradient(90deg, rgba(217, 146, 98, .12), rgba(217, 146, 98, .02));
+  box-shadow: inset 3px 0 0 #d99262;
+}
 .rank-row.is-me {
   background: var(--gold-soft);
+}
+.rank-my-pin {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 13px;
+  background: linear-gradient(90deg, rgba(127, 196, 219, .22), rgba(24, 30, 42, .96));
+  border-bottom: 1px solid rgba(127, 196, 219, .45);
+  font-size: 12.5px;
+}
+.rank-my-pin.is-empty { opacity: .88; }
+.rk-pin-lbl {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(127, 196, 219, .24);
+  color: var(--gold-hi);
+  white-space: nowrap;
 }
 .rk-n {
   font-family: var(--font-num);
@@ -442,13 +477,15 @@
 }
 .stat-tabs button {
   flex: 1;
-  padding: 9px 8px;
+  min-height: 44px;
+  padding: 9px 6px;
   border-radius: var(--r-sm);
   border: 0;
   background: transparent;
   color: var(--ink-mute);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
 }
 .stat-tabs button.is-active {
   background: var(--gold-soft);
@@ -594,10 +631,12 @@
   border-radius: 6px;
   background: transparent;
   color: var(--ink-mute);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 4px 10px;
+  min-height: 40px;
+  padding: 6px 11px;
   transition: .16s ease;
+  white-space: nowrap;
 }
 .rank-toggle button.is-active {
   background: var(--gold-soft);

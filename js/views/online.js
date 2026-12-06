@@ -666,27 +666,60 @@ export function renderOnline(root, params, ctx) {
 export async function renderRankList(host, limit = 20, mode = 'season', seasonId = null) {
   if (!host) return;
   try {
-    const rows = mode === 'season'
-      ? await fetchSeasonLeaderboard(seasonId, limit)
-      : await fetchLeaderboard(limit);
-    if (!rows.length) {
+    const fetchCap = Math.max(limit, 200);
+    const allRows = mode === 'season'
+      ? await fetchSeasonLeaderboard(seasonId, fetchCap)
+      : await fetchLeaderboard(fetchCap);
+    if (!allRows.length) {
       host.innerHTML = `<div class="rank-empty">${mode === 'season'
         ? '아직 이번 시즌 대전 기록이 없습니다.<br>첫 승자가 시즌 1위가 됩니다.'
         : '아직 온라인 대전 기록이 없습니다.<br>첫 대전의 승자가 1위가 됩니다.'}</div>`;
       return;
     }
     const me = playerId();
-    host.innerHTML = `<div class="rank-list">
+    const myIdx = allRows.findIndex((r) => r.pid === me);
+    const myRow = myIdx >= 0 ? allRows[myIdx] : null;
+    const rows = allRows.slice(0, limit);
+
+    const fmtRec = (r) => {
+      if (!r || !r.games) return '—';
+      const wr = Math.round(((r.wins || 0) / r.games) * 100);
+      return `${r.wins || 0}승 ${r.losses || 0}패 · ${wr}%`;
+    };
+
+    const myPinHtml = (() => {
+      const myName = (myRow && myRow.name) || nickname() || loadState().players.me || '나';
+      if (myRow) {
+        const pts = myRow.points != null ? myRow.points : (mode === 'season' ? 0 : START_POINTS);
+        const tierIco = mode === 'season' ? `${tierOf(myRow.peak || pts).ico} ` : '';
+        return `<div class="rank-my-pin" aria-label="내 순위">
+          <span class="rk-pin-lbl">내 순위</span>
+          <span class="rk-n">${myIdx + 1}위</span>
+          <span class="rk-name">${tierIco}${esc(myName)}<i class="rk-me">나</i></span>
+          <span class="rk-pts">${formatPoints(pts)}</span>
+          <span class="rk-rec">${fmtRec(myRow)}</span>
+        </div>`;
+      }
+      return `<div class="rank-my-pin is-empty" aria-label="내 순위">
+        <span class="rk-pin-lbl">내 순위</span>
+        <span class="rk-n">—</span>
+        <span class="rk-name">${esc(myName)}<i class="rk-me">나</i></span>
+        <span class="rk-pts">—</span>
+        <span class="rk-rec">기록 없음</span>
+      </div>`;
+    })();
+
+    host.innerHTML = `${myPinHtml}<div class="rank-list">
       ${rows.map((r, i) => {
-        const winRate = r.games ? Math.round((r.wins / r.games) * 100) : 0;
         const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+        const topCls = i === 0 ? 'is-top1' : i === 1 ? 'is-top2' : i === 2 ? 'is-top3' : '';
         const pts = r.points != null ? r.points : (mode === 'season' ? 0 : START_POINTS);
         const tierIco = mode === 'season' ? `${tierOf(r.peak || pts).ico} ` : '';
-        return `<div class="rank-row ${r.pid === me ? 'is-me' : ''}">
+        return `<div class="rank-row ${topCls} ${r.pid === me ? 'is-me' : ''}">
           <span class="rk-n">${medal}</span>
           <span class="rk-name">${tierIco}${esc(r.name || '플레이어')}${r.pid === me ? '<i class="rk-me">나</i>' : ''}</span>
           <span class="rk-pts">${formatPoints(pts)}</span>
-          <span class="rk-rec">${r.wins || 0}승 ${r.losses || 0}패 · ${winRate}%</span>
+          <span class="rk-rec">${fmtRec(r)}</span>
           <span class="rk-streak">${r.streak ? `🔥${r.streak}` : ''}</span>
         </div>`;
       }).join('')}

@@ -37,7 +37,7 @@ export const SKINS = [
     note: '결승전을 위한 정장',
   },
   {
-    id: 'dragon', name: '용린 갑주', kind: 'limited', price: 0, badge: '시즌 피크 한정',
+    id: 'dragon', name: '용린 갑주', kind: 'limited', price: 0, badge: '시즌 피크 한정', seasonOnly: true,
     img: './assets/avatar/skins/skin_dragon.png',
     note: '황금 용린의 결전 갑주',
     unlock: { type: 'season_peak', target: 600, label: '시즌 피크 600P (다이아) 달성' },

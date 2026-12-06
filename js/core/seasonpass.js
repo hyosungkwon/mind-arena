@@ -8,7 +8,7 @@
 import { loadState, update } from './store.js';
 import { openModal, esc, toast } from './ui.js';
 import { sfx } from './sfx.js';
-import { cachedSeason, daysLeftLabel } from './season.js';
+import { cachedSeason, loadCurrentSeason, daysLeftLabel, seasonBannerText } from './season.js';
 import { cachedWallet, loadWallet, grantCoins, grantGems, formatCoins, formatGems } from './wallet.js';
 
 export const XP_PER_TIER = 100;
@@ -81,6 +81,12 @@ export function passProgress(sid = currentSid()) {
   };
 }
 
+export function passRewardSummary() {
+  const totalCoins = PASS_TIERS.reduce((acc, t) => acc + (t.free.type === 'coins' ? t.free.val : 0), 0);
+  const totalGems = PASS_TIERS.reduce((acc, t) => acc + (t.free.type === 'gems' ? t.free.val : 0), 0);
+  return `12단계 · 🪙 ${totalCoins.toLocaleString('ko-KR')}C · 💎 ${totalGems}💎 · 완주 칭호`;
+}
+
 export function passClaimableCount(sid = currentSid()) {
   return passProgress(sid).claimable;
 }
@@ -123,12 +129,12 @@ export async function claimPassTier(tierNum, sid = currentSid()) {
 }
 
 export function openSeasonPassModal({ onUpdate } = {}) {
-  const season = cachedSeason();
+  let season = cachedSeason();
   let wallet = cachedWallet();
   let busy = false;
 
   const api = openModal({
-    kicker: `${season.name} PASS · ${daysLeftLabel(season)}`,
+    kicker: `${seasonBannerText(season)} · PASS`,
     title: '🎫 시즌 패스 (1~12단계)',
     body: `<div class="sp-hub" id="sp-hub-root"></div>`,
     foot: `<button class="btn btn-gold btn-block" data-act="close" type="button">닫기</button>`,
@@ -138,6 +144,13 @@ export function openSeasonPassModal({ onUpdate } = {}) {
   loadWallet().then((w) => {
     wallet = w;
     if (host.isConnected) paint();
+  }).catch(() => {});
+  loadCurrentSeason().then((s) => {
+    if (!s || !host.isConnected) return;
+    season = s;
+    const kEl = api.el && api.el.querySelector('.modal-kicker');
+    if (kEl) kEl.textContent = `${seasonBannerText(season)} · PASS`;
+    paint();
   }).catch(() => {});
 
   function paint() {

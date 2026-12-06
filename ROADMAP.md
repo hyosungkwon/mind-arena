@@ -42,7 +42,7 @@
 
 ---
 
-## 2. 현재 상태 (v7.0.0)
+## 2. 현재 상태 (v7.1.0)
 
 ### 2.1 완성된 것 (누적)
 
@@ -109,7 +109,7 @@ mind_arena/leaderboard/
 - **미구현 게임 다수** — 디지털 관리 대상 124종 중 **52건(42%) 구현**(카탈로그 50종 + 오리지널 2~3종). 남은 ~72종은 §7 백로그에 두고, **소유자 선택으로 1종씩 승격**(`GEMINI_NEXT_TASKS.md` 작업 8-6 후보 4종).
 - **방송 용어 사용** — 비상업 공유 단계에서는 문제 없음. 공개 확장 전 §6.2 오리지널 명칭 매핑 필요.
 - **온라인 게스트 체감 속도** — 게스트 조작이 `acts` push + `stateB` set 2왕복을 건너야 화면에 보인다(2026-12-05 점검 후 `createActSync` 낙관 반영으로 대부분 해소). 남은 검증은 8인 방 장시간 테스트(`GEMINI_NEXT_TASKS.md` 작업 8-4).
-- **게스트 좌석별 스냅샷 불가** — `stateB`가 한 노드라 다인 방에서 좌석별 다른 비공개 정보를 보낼 수 없다. 마스킹은 "아무에게도 안 보내기"로만 가능(메멘토·마이너스 경매 위반 2건 확인).
+- **게스트 좌석별 스냅샷 불가** — `stateB`가 한 노드라 다인 방에서 좌석별 다른 비공개 정보를 보낼 수 없다. 현재는 `priv/{seat}` 보조 채널로 8인 게임 격리를 완료했고, `stateB/{seat}` 분리안은 `docs/design-state-by-seat.md`에 설계 완료(소유자 승인 대기). 메멘토·마이너스 경매 우회 2건은 현행 유지.
 
 ### 2.6 최근 버전 로그 (참고)
 
@@ -322,37 +322,62 @@ mind_arena/
 | ✅ 안전 | 무료·비상업·지인 공유 단계에서는 위험도가 매우 낮다. **공개 확장 시 §6.2 매핑으로 이름을 바꾸면** 깔끔하다. |
 | 🚫 금지 | 포인트의 **현금 환전·외부 거래**, 유료 확률형 뽑기 등 사행성 요소. |
 
-### 6.2 오리지널 명칭 매핑 (스토어/공개 확장 시 적용)
+### 6.2 오리지널 명칭 매핑 (스토어/공개 확장 시 적용 — 50종 전수)
 
-| 현재(앱) | 오리지널 명칭(안) | 비고 |
-|---|---|---|
-| 흑과 백 | BLACK & WHITE | 규칙 자체는 자유 |
-| 인디언 포커 | FOREHEAD POKER | '인디언' 표현은 일반 명칭이지만 오리지널화 권장 |
-| 양면 포커 | DOUBLE FACE | |
-| 결! 합! | TRIO MATCH | |
-| 같은 그림 찾기 | MEMORY DUO | |
-| 산수 퍼즐 | NUMBER LAB | |
-| 십이장기 | MINI SHOGI | 도부츠쇼기 계열 원형 고려 |
-| 베팅 가위바위보 | BET RPS | |
-| 모노레일 | LOOP RAIL | |
-| 콰트로 | FOUR LINE | |
-| 인디언 홀덤 | SHOWDOWN HOLD'EM | |
-| 흑과 백 II | BLACK & WHITE: 99 | |
-| 전략 윷놀이 | YUT TACTICS | |
-| 호러 레이스 | MONSTER RACE | |
-| 보석 경매 | GEM AUCTION | |
-| 콩의 딜레마 | BEAN DILEMMA | |
-| 시크릿 넘버 | SECRET NUMBER | |
-| 바이러스 게임 | VIRUS | |
-| 스파이/마피아 | SPY / MAFIA | |
-| 좀비 게임 | ZOMBIE TAG | |
-| 하이로우 | FORMULA HIGH-LOW | |
-| 최소 숫자/눈치 경매 | MINUS AUCTION | |
-| 다수결/소수결 | MINORITY VOTE | |
-| 감옥매치 | JAIL MATCH | |
-| 서바이벌 윷놀이 | SURVIVAL YUT | |
-| 게임 오브 소사이어티 | SOCIETY | |
-| 메멘토 | MEMENTO | |
+| # | id | 현재(앱) | 오리지널 명칭(안) | 비고 |
+|---|---|---|---|---|
+| 1 | `blackwhite` | 흑과 백 | BLACK & WHITE | 규칙 자체는 자유 |
+| 2 | `blackwhite2` | 흑과 백 II | BLACK & WHITE: 99 | 99P 자유 배분 변형 |
+| 3 | `secretnumber` | 시크릿 넘버 | SECRET NUMBER | 연산 티켓 1~100 추리 |
+| 4 | `indianholdem` | 인디언 홀덤 | SHOWDOWN HOLD'EM | '인디언' 표현 오리지널화 권장 |
+| 5 | `gradation` | 그라데이션 | GRADATION | 5색 밝기 힌트 배열전 |
+| 6 | `formula` | 수식 신호등 | FORMULA TRAFFIC | 9칸 수식 추리 |
+| 7 | `memorymaze` | 기억의 미로 | MEMORY MAZE | 숨겨진 벽 기억 탐색 |
+| 8 | `doubleplan` | 더블스 플랜 | DOUBLE PLAN | 방송명 연상 방지 — `DUAL SCORE` 대안 검토 |
+| 9 | `mineforget` | 망각의 지뢰 | MINE OF FORGETTING | 11×11 기억 지뢰탐색 |
+| 10 | `lovewins` | 러브 윈즈 올 | HEART & BLUFF | 고유 곡/게임명 회피 권장 |
+| 11 | `colorlink` | 컬러 링크 | COLOR LINK | 경로 연결 퍼즐 |
+| 12 | `indianpoker` | 인디언 포커 | FOREHEAD POKER | '인디언' 표현 오리지널화 권장 |
+| 13 | `twosidepoker` | 양면 포커 | DOUBLE FACE | 양면 카드 베팅 |
+| 14 | `gyeolhap` | 결! 합! | TRIO MATCH | 3속성 조합 탐색 |
+| 15 | `samepicture` | 같은 그림 찾기 | MEMORY DUO | 카드 짝맞추기 |
+| 16 | `mathpuzzle` | 산수 퍼즐 | NUMBER LAB | 목표 숫자 연산 |
+| 17 | `twelve` | 십이장기 | MINI SHOGI | 도부츠쇼기 계열 원형 고려 |
+| 18 | `betrps` | 예측 가위바위보 | BET RPS | 칩 예측 가위바위보 |
+| 19 | `monorail` | 모노레일 | LOOP RAIL | 단일 폐회로 선로 |
+| 20 | `quattro` | 콰트로 | FOUR LINE | 4색·4숫자 조합 |
+| 21 | `yut` | 서바이벌 윷놀이 | SURVIVAL YUT | 전통 윷놀이 변형 |
+| 22 | `minority` | 마이너리티 게임 | MINORITY VOTE | 소수결 생존 투표 |
+| 23 | `society` | 게임 오브 소사이어티 | LEADER & VOTE | 방송명('소사이어티') 직접 노출 제거 |
+| 24 | `memento` | 메멘토 | PATTERN RECALL | 영화/방송 고유명 회피 |
+| 25 | `wallgo` | 벽바둑 | WALL GO | 이동+벽 영역 분할 |
+| 26 | `minusauction` | 마이너스 경매 | MINUS AUCTION | 연속 감면 역경매 |
+| 27 | `gemauction` | 보석 경매 | GEM AUCTION | 동시 비밀 입찰 |
+| 28 | `auctionbingo` | 경매 빙고 | AUCTION BINGO | 비밀 입찰 3×3 빙고 |
+| 29 | `constellation` | 별자리 게임 | STAR CLASH | 동률 상쇄 심리전 |
+| 30 | `fakederby` | 사기 경마 | BLUFF DERBY | 거짓 단서 경마 베팅 |
+| 31 | `spymafia` | 스파이 / 마피아 | SPY / MAFIA | 클래식 정체 은닉 |
+| 32 | `virusgame` | 바이러스 게임 | OUTBREAK PROTOCOL | 감염·백신 추리 |
+| 33 | `rulerace` | 규칙 레이스 | RULE RACE | 개인·공동 규칙 주사위 |
+| 34 | `corruptcops` | 부패 경찰 | UNDERCOVER SQUAD | 비밀 방해 수사팀 |
+| 35 | `pointgomoku` | 포인트 오목 | POINT GOMOKU | 선공 입찰 오목 |
+| 36 | `cardjangki` | 카드 장기 | CARD CHESS | 3장 예약 전투 |
+| 37 | `yuttactics` | 전략 윷놀이 | YUT TACTICS | 카드 선택 윷놀이 |
+| 38 | `betblackwhite` | 베팅 흑과 백 | BET BLACK & WHITE | 선배치+베팅 결합 |
+| 39 | `secretprop` | 천기누설 | SECRET PROPOSITION | 명제 추리전 |
+| 40 | `formulahighlow` | 수식 하이로우 | FORMULA HIGH-LOW | 하이/로우 동시 승부 |
+| 41 | `russianroulette` | 러시안 룰렛 | CHAMBER BLUFF | 실탄/공포탄 심리전 |
+| 42 | `heavy13` | 무거운 13 | HEAVY 13 | 누적 13 초과 회피 |
+| 43 | `stormmarket` | 폭풍의 증권시장 | STORM MARKET | 정보전 주식 매매 |
+| 44 | `minershare` | 광부 게임 | MINER'S SHARE | 광산 배분 눈치전 |
+| 45 | `feastfamine` | 풍요와 기근 | FEAST & FAMINE | 2구역 수익 분배 |
+| 46 | `investdonate` | 투자와 기부 | INVEST & DONATE | 최다 투자 vs 최저 기부 |
+| 47 | `zombietag` | 좀비 게임 | ZOMBIE TAG | 접촉 감염·백신 |
+| 48 | `identityswap` | 신분교환 | IDENTITY SWAP | 비밀 교환·잠금 |
+| 49 | `loyalists` | 충신과 역적 | LOYALISTS & REBELS | 왕 암살/호위 추리 |
+| 50 | `monsterrace` | 호러 레이스 | MONSTER RACE | 방송 고유명('호러 레이스') → 오리지널화 |
+
+> 상세 공개 준비 설계(Google 로그인 무손실 승격 · Cloud Functions 검증 초안 · 약관/개인정보처리방침 초안)는 **`docs/design-public-launch.md`**, 좌석별 스냅샷 분리안은 **`docs/design-state-by-seat.md`** 참고.
 
 ### 6.3 공개 전 체크리스트
 

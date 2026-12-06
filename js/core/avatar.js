@@ -14,8 +14,8 @@ import { loadState, update } from './store.js';
 import { summarize } from './stats.js';
 import { openModal, esc, toast } from './ui.js';
 import { sfx } from './sfx.js';
-import { cachedWallet, loadWallet, spendCoins, formatCoins, formatGems } from './wallet.js';
-import { cachedMySeason } from './season.js';
+import { cachedWallet, loadWallet, spendCoins, spendGems, formatCoins, formatGems } from './wallet.js';
+import { cachedMySeason, cachedSeason, daysLeftLabel, highestArchivedSeasonPeak } from './season.js';
 import { ensureFirebase, playerId, serverNow } from './net.js';
 import { migrateWardrobeV1ToV2 } from './avatar2-parts.js';
 import {
@@ -251,12 +251,16 @@ export function evaluateLookStatus(item) {
   const own = deriveOwnedLooks(ownedWardrobe());
   const owned = kind === 'hat' ? own.hats.has(item.id) : own.skins.has(item.id);
   if (item.kind === 'shop') {
+    const currency = item.currency === 'gems' ? 'gems' : 'coins';
+    const priceLabel = currency === 'gems' ? formatGems(item.price || 0) : formatCoins(item.price || 0);
     return {
       unlocked: owned,
       owned,
       kind: 'shop',
+      currency,
       price: item.price || 0,
-      progressText: owned ? '보유 중' : `${formatCoins(item.price || 0)} 구매`,
+      seasonOnly: !!item.seasonOnly,
+      progressText: owned ? '보유 중' : `${priceLabel} 구매`,
       pct: owned ? 100 : 0,
     };
   }
@@ -266,7 +270,7 @@ export function evaluateLookStatus(item) {
   const target = Math.max(1, Number(u.target) || 1);
   if (u.type === 'season_peak') {
     const ms = cachedMySeason();
-    cur = Math.max(Number(ms.peak) || 0, Number(ms.points) || 0);
+    cur = Math.max(Number(ms.peak) || 0, Number(ms.points) || 0, highestArchivedSeasonPeak());
   } else if (u.type === 'game_wins') {
     const sum = summarize();
     const byG = sum.byGame || {};
@@ -277,7 +281,17 @@ export function evaluateLookStatus(item) {
   const progressText = achieved
     ? '한정판 해금 완료!'
     : `${u.label || '업적 달성'} (${cur}/${target})`;
-  return { unlocked: achieved, owned: achieved, kind: 'limited', progressText, pct, cur, target, label: u.label || '' };
+  return {
+    unlocked: achieved,
+    owned: achieved,
+    kind: 'limited',
+    seasonOnly: !!item.seasonOnly,
+    progressText,
+    pct,
+    cur,
+    target,
+    label: u.label || '',
+  };
 }
 
 export function saveMyAvatar(raw) {
@@ -382,19 +396,23 @@ export function renderAvatarSVG(raw, { size = 40, height = 0, cls = '', full = f
 
 /* ---------- 4탭 의상실 모달 (§11.9 → v4.7.0 스킨·모자) ---------- */
 
-function renderItemCard(kind, item, look, { activeId, status, crop }) {
+function renderItemCard(kind, item, look, { activeId, status, crop, seasonLeft = '' }) {
   const isAct = activeId === item.id;
-  const badgeCls = item.kind === 'limited' ? 'is-lim' : item.kind === 'shop' ? 'is-shop' : 'is-free';
+  const badgeCls = status.unlocked
+    ? (item.kind === 'free' ? 'is-free' : 'is-owned')
+    : (item.kind === 'limited' ? 'is-lim' : 'is-shop');
   const tagText = status.unlocked ? (item.kind === 'free' ? '기본' : '보유') : item.badge;
   const skinOverride = kind === 'skin' ? item.id : look.skin;
   const hatOverride = kind === 'hat' ? item.id : look.hat;
   const none = kind === 'hat' && item.id === 'none';
-  return `<button type="button" class="av-card av2-part-card ${isAct ? 'is-active' : ''} ${status.unlocked ? '' : 'is-locked'}"
+  const showCountdown = !!item.seasonOnly && !status.unlocked && seasonLeft;
+  return `<button type="button" class="av-card av2-part-card ${isAct ? 'is-active' : ''} ${status.unlocked ? 'is-unlocked' : 'is-locked'}"
     data-pick-kind="${kind}" data-pick-id="${item.id}">
     <div class="av-card-thumb">
       ${renderLookCrop(look, { crop, skinOverride, hatOverride })}
       ${none ? '<span class="av-none-ico" aria-hidden="true">✕</span>' : ''}
       ${!status.unlocked ? '<span class="av-lock-ico" aria-hidden="true">🔒</span>' : ''}
+      ${showCountdown ? `<span class="av-season-cd">⏳ ${esc(seasonLeft)}</span>` : ''}
     </div>
     <span class="av-card-name">${esc(item.name)}</span>
     <span class="av-card-tag ${badgeCls}">${esc(tagText)}</span>
@@ -404,12 +422,14 @@ function renderItemCard(kind, item, look, { activeId, status, crop }) {
 export function openAvatarModal({ onSave } = {}) {
   let draft = myAvatar();
   let tab = 'skin'; // 'skin' | 'hat' | 'style' | 'collection'
+  let ownFilter = 'all'; // 'all' | 'owned' | 'unowned'
   let wallet = cachedWallet();
   let busy = false;
   let inlineAlert = '';
+  let pendingBuy = null; // { kind, id } — 1단계 구매 확인용
 
   const api = openModal({
-    kicker: 'SD AVATAR STUDIO · v4.7.1',
+    kicker: 'SD AVATAR STUDIO',
     title: '아바타 · 의상실',
     body: `<div class="av-studio av2-studio" id="av-studio-root"></div>`,
     foot: `
@@ -434,31 +454,51 @@ export function openAvatarModal({ onSave } = {}) {
     return list;
   }
 
-  function renderLockBar(lockedList) {
+  function renderLockBar(lockedList, seasonLeft) {
     const focusKind = tab === 'hat' ? 'hat' : 'skin';
     const locked = lockedList.find((x) => x.kind === focusKind) || lockedList[0] || null;
     if (!locked) return '';
     const extraCnt = lockedList.length > 1 ? ` (미보유 ${lockedList.length}종)` : '';
     if (locked.status.kind === 'shop') {
-      const coins = Number(wallet.coins) || 0;
+      const isGem = locked.status.currency === 'gems';
+      const bal = isGem ? (Number(wallet.gems) || 0) : (Number(wallet.coins) || 0);
       const need = locked.status.price;
-      const canAfford = coins >= need;
-      const deficit = Math.max(0, need - coins);
+      const canAfford = bal >= need;
+      const deficit = Math.max(0, need - bal);
+      const priceFmt = isGem ? formatGems(need) : formatCoins(need);
+      const curName = isGem ? '젬' : '코인';
+      const curIco = isGem ? '💎' : '🪙';
+      const remainFmt = isGem ? formatGems(Math.max(0, bal - need)) : formatCoins(Math.max(0, bal - need));
+      const isConfirming = !!(pendingBuy && pendingBuy.kind === locked.kind && pendingBuy.id === locked.item.id);
+
+      if (isConfirming && canAfford) {
+        return `<div class="av-lock-bar is-confirm" role="region" aria-label="구매 확인">
+          <div class="alb-info">
+            <b>⚠️ ${esc(locked.item.name)} 구매 확인</b>
+            <span><b>${priceFmt}</b>을(를) 사용해 영구 해금합니다 (구매 후 잔액 ${remainFmt} · 되돌릴 수 없음)</span>
+          </div>
+          <div class="alb-confirm-btns">
+            <button type="button" class="btn btn-ghost btn-sm" data-buy-cancel="1" ${busy ? 'disabled' : ''}>취소</button>
+            <button type="button" class="btn btn-gold btn-sm" data-buy-confirm="1" ${busy ? 'disabled' : ''}>${curIco} ${priceFmt} 확정</button>
+          </div>
+        </div>`;
+      }
+
       return `<div class="av-lock-bar is-shop">
         <div class="alb-info">
-          <b>🔒 ${esc(locked.item.name)} <small>${locked.kind === 'hat' ? '모자' : '스킨'}${extraCnt}</small></b>
+          <b>🔒 ${esc(locked.item.name)} <small>${locked.kind === 'hat' ? '모자' : '스킨'}${extraCnt}${locked.item.seasonOnly && seasonLeft ? ` · ⏳ ${esc(seasonLeft)}` : ''}</small></b>
           <span>${canAfford
-            ? `아레나 코인 <b>${formatCoins(need)}</b>로 영구 해금 (랭킹 포인트 변동 없음)`
-            : `<em class="alb-short">코인 ${formatCoins(deficit)} 부족</em> · 일일 미션·출석·시즌 패스로 획득`}</span>
+            ? `${isGem ? '스타 젬' : '아레나 코인'} <b>${priceFmt}</b>로 영구 해금 (랭킹 포인트 변동 없음)`
+            : `<em class="alb-short">${curName} ${isGem ? formatGems(deficit) : formatCoins(deficit)} 부족</em> · 일일 미션·출석·시즌 패스로 획득`}</span>
         </div>
         <button type="button" class="btn btn-gold btn-sm" data-buy-kind="${locked.kind}" data-buy-id="${locked.item.id}" ${busy ? 'disabled' : ''}>
-          ${canAfford ? `🪙 ${formatCoins(need)} 구매` : '코인 부족'}
+          ${canAfford ? `${curIco} ${priceFmt} 구매` : `${curName} 부족`}
         </button>
       </div>`;
     }
     return `<div class="av-lock-bar is-lim">
       <div class="alb-info">
-        <b>🏆 ${esc(locked.item.name)} (한정판${extraCnt})</b>
+        <b>🏆 ${esc(locked.item.name)} (한정판${extraCnt}${locked.item.seasonOnly && seasonLeft ? ` · ⏳ ${esc(seasonLeft)}` : ''})</b>
         <span>${esc(locked.status.progressText)}</span>
         <div class="alb-track"><i style="width:${locked.status.pct}%"></i></div>
       </div>
@@ -486,11 +526,11 @@ export function openAvatarModal({ onSave } = {}) {
       </div>`;
   }
 
-  function renderCollectionTab() {
+  function renderCollectionTab(seasonLeft) {
     const ownedSkins = SKIN_ITEMS.filter((s) => evaluateLookStatus(s).unlocked).length;
     const ownedHats = HAT_ITEMS.filter((h) => evaluateLookStatus(h).unlocked).length;
     const total = SKIN_ITEMS.length + HAT_ITEMS.length;
-    const lim = [...SKIN_ITEMS, ...HAT_ITEMS].filter((x) => x.kind === 'limited');
+    const lim = [...SKIN_ITEMS, ...HAT_ITEMS].filter((x) => x.kind === 'limited' || x.seasonOnly);
     const legacyParts = ownedWardrobe().parts.length;
     return `
       <div class="av2-col-summary">
@@ -500,7 +540,7 @@ export function openAvatarModal({ onSave } = {}) {
         </div>
         <span class="av2-col-pct">${Math.round(((ownedSkins + ownedHats) / total) * 100)}%</span>
       </div>
-      <div class="av-sec-k">한정판 해금 현황</div>
+      <div class="av-sec-k">한정판 · 시즌 한정 해금 현황</div>
       <div class="av2-lim-list">
         ${lim.map((item) => {
           const st = evaluateLookStatus(item);
@@ -514,7 +554,7 @@ export function openAvatarModal({ onSave } = {}) {
               cls: 'av2-lim-thumb',
             })}
             <div class="av2-lim-info">
-              <b>${esc(item.name)} <small>${kind === 'hat' ? '모자' : '스킨'}</small></b>
+              <b>${esc(item.name)} <small>${kind === 'hat' ? '모자' : '스킨'}${item.seasonOnly && !st.unlocked && seasonLeft ? ` · ⏳ ${esc(seasonLeft)}` : ''}</small></b>
               <span>${esc(st.progressText)}</span>
               <div class="alb-track"><i style="width:${st.pct}%"></i></div>
             </div>
@@ -528,7 +568,24 @@ export function openAvatarModal({ onSave } = {}) {
       <div class="av2-legacy-note is-dim">산 스킨·모자는 계정에 백업되고, 해금 조건은 <b>시즌 피크</b>와 <b>기억 계열 승수</b>를 그대로 씁니다.</div>`;
   }
 
+  function renderFilterRow(items) {
+    const ownedCnt = items.filter((x) => evaluateLookStatus(x).unlocked).length;
+    const unownedCnt = items.length - ownedCnt;
+    return `<div class="av-own-filter" role="tablist" aria-label="보유 필터">
+      <button type="button" data-avflt="all" class="${ownFilter === 'all' ? 'is-active' : ''}">전체 (${items.length})</button>
+      <button type="button" data-avflt="owned" class="${ownFilter === 'owned' ? 'is-active' : ''}">보유 (${ownedCnt})</button>
+      <button type="button" data-avflt="unowned" class="${ownFilter === 'unowned' ? 'is-active' : ''}">미보유 (${unownedCnt})</button>
+    </div>`;
+  }
+
+  function applyOwnFilter(items) {
+    if (ownFilter === 'owned') return items.filter((x) => evaluateLookStatus(x).unlocked);
+    if (ownFilter === 'unowned') return items.filter((x) => !evaluateLookStatus(x).unlocked);
+    return items;
+  }
+
   function paint() {
+    const seasonLeft = daysLeftLabel(cachedSeason());
     const lockedList = lockedInDraft();
     const alertBar = inlineAlert
       ? `<div class="av2-inline-warn" role="status">${esc(inlineAlert)}</div>`
@@ -536,32 +593,40 @@ export function openAvatarModal({ onSave } = {}) {
 
     let tabBody = '';
     if (tab === 'skin') {
-      tabBody = `<div class="av-card-grid av2-part-grid">
-        ${SKIN_ITEMS.map((item) => renderItemCard('skin', item, draft, {
-          activeId: draft.skin,
-          status: evaluateLookStatus(item),
-          crop: TORSO_CROP,
-        })).join('')}
-      </div>`;
+      const shown = applyOwnFilter(SKIN_ITEMS);
+      tabBody = `${renderFilterRow(SKIN_ITEMS)}${shown.length
+        ? `<div class="av-card-grid av2-part-grid">
+          ${shown.map((item) => renderItemCard('skin', item, draft, {
+            activeId: draft.skin,
+            status: evaluateLookStatus(item),
+            crop: TORSO_CROP,
+            seasonLeft,
+          })).join('')}
+        </div>`
+        : `<div class="av-empty-flt">해당 조건의 스킨이 없습니다.</div>`}`;
     } else if (tab === 'hat') {
-      tabBody = `<div class="av-card-grid av2-part-grid">
-        ${HAT_ITEMS.map((item) => renderItemCard('hat', item, draft, {
-          activeId: draft.hat,
-          status: evaluateLookStatus(item),
-          crop: FACE_CROP,
-        })).join('')}
-      </div>`;
+      const shown = applyOwnFilter(HAT_ITEMS);
+      tabBody = `${renderFilterRow(HAT_ITEMS)}${shown.length
+        ? `<div class="av-card-grid av2-part-grid">
+          ${shown.map((item) => renderItemCard('hat', item, draft, {
+            activeId: draft.hat,
+            status: evaluateLookStatus(item),
+            crop: FACE_CROP,
+            seasonLeft,
+          })).join('')}
+        </div>`
+        : `<div class="av-empty-flt">해당 조건의 모자가 없습니다.</div>`}`;
     } else if (tab === 'style') {
       tabBody = renderStyleTab();
     } else {
-      tabBody = renderCollectionTab();
+      tabBody = renderCollectionTab(seasonLeft);
     }
 
     host.innerHTML = `
       <div class="av2-stage">
         <div class="av-cur-pills">
           <div class="av-wallet-bar"><span>🪙 코인</span><b id="av-coin-val">${formatCoins(wallet.coins)}</b></div>
-          <div class="av-wallet-bar is-gem"><span>💎 젬</span><b>${formatGems(wallet.gems)}</b></div>
+          <div class="av-wallet-bar is-gem"><span>💎 젬</span><b id="av-gem-val">${formatGems(wallet.gems)}</b></div>
         </div>
         <div class="av2-stage-row">
           <div class="av2-stage-main">
@@ -575,7 +640,7 @@ export function openAvatarModal({ onSave } = {}) {
         <div class="av-cur-label"><b>${esc(avatarComboLabel(draft))}</b></div>
         <span class="av-preview-note">스킨 1장 + 모자 1장으로 갈아입습니다 · 아레나 코인(C) 전용, 랭킹 포인트(P)는 차감되지 않습니다</span>
       </div>
-      ${renderLockBar(lockedList)}
+      ${renderLockBar(lockedList, seasonLeft)}
       ${alertBar}
       <div class="av-tabs av2-tabs" role="tablist">
         <button type="button" data-avtab="skin" class="${tab === 'skin' ? 'is-active' : ''}">스킨</button>
@@ -588,11 +653,62 @@ export function openAvatarModal({ onSave } = {}) {
   }
 
   host.addEventListener('click', async (e) => {
+    const fltBtn = e.target.closest('[data-avflt]');
+    if (fltBtn) {
+      sfx.tap();
+      ownFilter = fltBtn.dataset.avflt || 'all';
+      paint();
+      return;
+    }
     const tabBtn = e.target.closest('[data-avtab]');
     if (tabBtn) {
       sfx.tap();
       tab = tabBtn.dataset.avtab;
+      pendingBuy = null;
       inlineAlert = '';
+      paint();
+      return;
+    }
+    const cancelBuyBtn = e.target.closest('[data-buy-cancel]');
+    if (cancelBuyBtn && !busy) {
+      sfx.tap();
+      pendingBuy = null;
+      paint();
+      return;
+    }
+    const confirmBuyBtn = e.target.closest('[data-buy-confirm]');
+    if (confirmBuyBtn && !busy && pendingBuy) {
+      const { kind, id } = pendingBuy;
+      const item = lookItemByKind(kind, id);
+      if (!item || item.kind !== 'shop') { pendingBuy = null; paint(); return; }
+      const isGem = item.currency === 'gems';
+      const bal = isGem ? (Number(wallet.gems) || 0) : (Number(wallet.coins) || 0);
+      if (bal < item.price) {
+        sfx.lose();
+        pendingBuy = null;
+        inlineAlert = `${isGem ? '💎 젬' : '🪙 코인'}이 부족해 구매하지 못했습니다. 잔액을 확인해 주세요.`;
+        paint();
+        return;
+      }
+      busy = true;
+      inlineAlert = '';
+      paint();
+      const res = isGem
+        ? await spendGems(item.price, `avatar_${kind}_${id}`)
+        : await spendCoins(item.price, `avatar_${kind}_${id}`);
+      wallet = res.wallet || wallet;
+      busy = false;
+      pendingBuy = null;
+      if (!res.ok) {
+        sfx.lose();
+        inlineAlert = `${isGem ? '젬' : '코인'}이 부족해 구매하지 못했습니다. 잔액을 확인해 주세요.`;
+        paint();
+        return;
+      }
+      addOwnedLook(kind, id);
+      sfx.win();
+      const priceFmt = isGem ? formatGems(item.price) : formatCoins(item.price);
+      toast(`✨ ${item.name} 구매 완료! (-${priceFmt})`, 2200);
       paint();
       return;
     }
@@ -602,30 +718,21 @@ export function openAvatarModal({ onSave } = {}) {
       const id = buyBtn.dataset.buyId;
       const item = lookItemByKind(kind, id);
       if (!item || item.kind !== 'shop') return;
-      const coins = Number(wallet.coins) || 0;
-      if (coins < item.price) {
+      const isGem = item.currency === 'gems';
+      const bal = isGem ? (Number(wallet.gems) || 0) : (Number(wallet.coins) || 0);
+      if (bal < item.price) {
         sfx.lose();
-        const deficit = item.price - coins;
-        inlineAlert = `🪙 ${item.name} 구매에 코인이 ${formatCoins(deficit)} 부족합니다. 일일 미션·출석·시즌 패스에서 코인을 모아보세요.`;
-        toast(`코인이 ${formatCoins(deficit)} 부족합니다`, 2000);
+        const deficit = item.price - bal;
+        const defFmt = isGem ? formatGems(deficit) : formatCoins(deficit);
+        inlineAlert = `${isGem ? '💎' : '🪙'} ${item.name} 구매에 ${isGem ? '젬' : '코인'}이 ${defFmt} 부족합니다. 일일 미션·출석·시즌 패스에서 모아보세요.`;
+        toast(`${isGem ? '젬' : '코인'}이 ${defFmt} 부족합니다`, 2000);
         paint();
         return;
       }
-      busy = true;
+      // 1단계 구매 확인 진입 (실수 방지)
+      sfx.tap();
+      pendingBuy = { kind, id };
       inlineAlert = '';
-      paint();
-      const res = await spendCoins(item.price, `avatar_${kind}_${id}`);
-      wallet = res.wallet || wallet;
-      busy = false;
-      if (!res.ok) {
-        sfx.lose();
-        inlineAlert = '코인이 부족해 구매하지 못했습니다. 잔액을 확인해 주세요.';
-        paint();
-        return;
-      }
-      addOwnedLook(kind, id);
-      sfx.win();
-      toast(`✨ ${item.name} 구매 완료! (-${formatCoins(item.price)})`, 2200);
       paint();
       return;
     }
@@ -635,6 +742,7 @@ export function openAvatarModal({ onSave } = {}) {
       const kind = pickBtn.dataset.pickKind;
       const id = pickBtn.dataset.pickId;
       draft = normalizeLook({ ...draft, [kind === 'hat' ? 'hat' : 'skin']: id });
+      pendingBuy = null;
       inlineAlert = '';
       paint();
       return;

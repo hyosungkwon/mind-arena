@@ -388,10 +388,13 @@ export async function openSession({ code, seat, initialMeta = null }) {
       if (key) dbApi.remove(dbApi.ref(db, `${base}/acts/${key}`)).catch(() => {});
       if (!v || v.seat === seat) return;
       if (v.ts && serverNow() - v.ts > 60000) return; // 오래된 액션 무시
-      // 재동기화 요청 — 게임별 처리 없이 마지막 스냅샷을 다시 보낸다
+      // 재동기화 요청 — 게임별 처리 없이 마지막 스냅샷(및 해당 게스트 좌석 비공개 데이터)을 다시 보낸다
       if (v.t === 'sync') {
         if (s.isHost && lastSnapshot && session === s) {
           dbApi.set(dbApi.ref(db, `${base}/stateB`), { d: JSON.stringify(lastSnapshot), t: serverNow() }).catch(() => {});
+        }
+        if (s.isHost && v.seat && v.seat !== 'A' && v.seat !== 'SPEC' && lastPrivBySeat[v.seat] && session === s) {
+          dbApi.set(dbApi.ref(db, `${base}/priv/${v.seat}`), { d: JSON.stringify(lastPrivBySeat[v.seat]), t: serverNow() }).catch(() => {});
         }
         return;
       }
@@ -753,6 +756,7 @@ let lastPublish = 0;
 let publishTimer = 0;
 let pendingPublish = null;
 let lastSnapshot = null;
+let lastPrivBySeat = {};
 
 function resetPublishBuffer() {
   if (publishTimer) {
@@ -761,6 +765,7 @@ function resetPublishBuffer() {
   }
   pendingPublish = null;
   lastSnapshot = null;
+  lastPrivBySeat = {};
 }
 
 /** 상대 접속 상태 고정 배너 (게임 화면 공통) */
@@ -855,6 +860,7 @@ export function flushPublish(snapshot) {
 /** 호스트: 특정 좌석 전용 비공개 상태 게시 (비밀 역할·조사 결과 등) */
 export function publishPrivate(seat, data) {
   if (!session || !session.isHost || !seat || seat === 'A' || seat === 'SPEC') return;
+  lastPrivBySeat[seat] = data;
   firebase().then(({ db, dbApi }) => {
     dbApi.set(dbApi.ref(db, `mind_arena/rooms/${session.code}/priv/${seat}`), {
       d: JSON.stringify(data),

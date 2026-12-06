@@ -10,7 +10,7 @@ import { GAMES, getGame } from '../data.js';
 import { openModal, esc, toast } from './ui.js';
 import { sfx } from './sfx.js';
 import { todayKST, grantCoins, cachedWallet, loadWallet, formatCoins } from './wallet.js';
-import { cachedMySeason } from './season.js';
+import { cachedMySeason, highestArchivedSeasonPeak, hasSeasonTop3Badge } from './season.js';
 import { ownedWardrobe } from './avatar.js';
 import { addPassXp, passProgress } from './seasonpass.js';
 
@@ -27,9 +27,10 @@ export const TITLES = [
   { id: 'social_star', name: '온라인 승부사', ico: '🌐', kind: 'online_wins', target: 1, label: '온라인 대전 1승' },
   { id: 'collector', name: '2.5D 컬렉터', ico: '🎨', kind: 'wardrobe', target: 1, label: '상점 아바타/의상 1개 이상 구매' },
   { id: 'pass_master', name: '시즌 패스 완주자', ico: '🎫', kind: 'pass_lv', target: 12, label: '시즌 패스 Lv 12 완주' },
-  { id: 's1_gold', name: '시즌 1 골드', ico: '🥇', kind: 'season', target: 180, label: '시즌 피크 180P 달성' },
-  { id: 's1_dia', name: '시즌 1 다이아', ico: '💎', kind: 'season', target: 600, label: '시즌 피크 600P 달성' },
+  { id: 's1_gold', name: '시즌 골드', ico: '🥇', kind: 'season', target: 180, label: '시즌 피크 180P 달성' },
+  { id: 's1_dia', name: '시즌 다이아', ico: '💎', kind: 'season', target: 600, label: '시즌 피크 600P 달성' },
   { id: 's1_gm', name: '그랜드마스터', ico: '👑', kind: 'season', target: 1000, label: '시즌 피크 1,000P 달성' },
+  { id: 'season_top3', name: '시즌 TOP 3', ico: '🏅', kind: 'season_top3', target: 1, label: '시즌 마감 순위 TOP 3 달성' },
 ];
 
 export function todayRecommendedGame() {
@@ -199,7 +200,9 @@ export function evaluateTitle(t) {
       + (w.hats ? w.hats.length : 0);
   } else if (t.kind === 'season') {
     const ms = cachedMySeason();
-    cur = Math.max(Number(ms.peak) || 0, Number(ms.points) || 0);
+    cur = Math.max(Number(ms.peak) || 0, Number(ms.points) || 0, highestArchivedSeasonPeak());
+  } else if (t.kind === 'season_top3') {
+    cur = hasSeasonTop3Badge() ? 1 : 0;
   } else if (t.kind === 'pass_lv') {
     cur = passProgress().level || 0;
   }

@@ -369,11 +369,12 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
 1. `__seasons/current`를 시즌 2로 바꾸고 `__seasons/{s2}` 메타(`startAt`·`endAt`·`rewards`)를 추가한다. **이번 전환은 코드 배포 없이** 되어야 한다.
 2. 시즌 2 보상(젬·한정 스킨)은 아래 8-3 에셋과 같이 정한다.
 
-**수용 기준**
-- [ ] `__seasons/current`만 바꿔도 로비 배너·시즌 랭킹·패스가 새 시즌으로 바뀐다(캐시 문제 없이 — `sw.js` network-first 유지)
-- [ ] 지갑은 이월되고 시즌 포인트만 0으로 시작
-- [ ] 시즌 1 랭킹은 `__season_ranks/{s1}`에 보존(지우지 않음)
-- [ ] 2탭(내 계정/게스트)에서 시즌 표시가 동일
+**수용 기준 (코드 검증 완료 · `v7.1.0`, 소유자 DB 전환만 남음)**
+- [x] `__seasons/current`만 바꿔도 로비 배너·시즌 랭킹·패스가 새 시즌으로 바뀐다(`resolveCurrentSeason`/`getCurrentSeason` 단일 경계 함수, 만료 시 클라이언트 임의 생성 금지, `sw.js` network-first 유지)
+- [x] 지갑은 이월되고 시즌 포인트만 0으로 시작 (`finalizeEndedSeason` 1회 아카이브 정산 + 티어/TOP 3 칭호 보존)
+- [x] 시즌 1 랭킹은 `__season_ranks/{s1}`에 보존(읽기 전용, 삭제 없음)
+- [x] 로비 헤더 `시즌 N · 남은 D일` / `마지막 D일`(≤3일 강조) 배너 + 12단계 `시즌 보상 미리보기` 1줄 반영 · 2탭 동일 표시 확인
+- [ ] *(소유자 실행)* Firebase 콘솔에서 `__seasons/current`를 `S2`로 전환 및 `__seasons/S2` 메타 등록
 
 ### 8-3. [P0] 아바타 시즌 2 확장 — Pickle PNG → 매니페스트 반영
 
@@ -385,10 +386,10 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
 3. 상점 노출: 가격은 **소유자 확정값만** 쓴다(스킨 180C · 모자 150/120/200C — `v4.13.2` 확정). 새 한정판 가격은 **사용자 확인 전 임의 책정 금지**. 시즌 2 보상(젬)으로만 얻는 `한정판`은 `seasonOnly: true` + 카운트다운 표시.
 4. `sw.js` `CORE`에 새 PNG 등록(누락 시 오프라인에서 깨진 이미지).
 
-**수용 기준**
-- [ ] 새 스킨·모자가 의상실 4탭·로비·대기실·게임 HUD·전적 카드에 전부 반영(같은 렌더 경로 1곳만 고친다)
-- [ ] 스킨 × 모자 4종 조합에서 위치 어긋남 0(390px 스크린샷)
-- [ ] 미보유 상태에서 잠금 표시·코인 부족 안내가 정상
+**수용 기준 (코드 인프라 완료 · `v7.1.0`, Pickle 시즌 2 PNG 납품 대기)**
+- [x] `seasonOnly: true` 카운트다운(`⏳ D-N`) · `spendGems` · 보유/미보유 필터 · 1단계 구매 확인 바 반영 (`js/core/avatar.js` · `js/core/wallet.js`)
+- [x] 미보유 상태에서 잠금 표시·코인 부족 안내·1단계 구매 확인이 정상(390/360px 넘침 0)
+- [ ] *(Pickle PNG 입고 후)* 새 스킨·모자 매니페스트 등록 + `HAT_FIT` 보정 + 4종 착용 스크린샷 검증 + `sw.js` `CORE` 등록
 
 ### 8-4. [P1] 온라인 안정화 잔여 — 8인 방 장시간·재접속·관전
 
@@ -400,10 +401,11 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
 3. **관전**: 8인 중 관전자가 있을 때 `👁 N` 카운트와 관전 화면이 **게스트 비공개 정보(`priv/{seat}`)를 보여 주지 않는지** 확인.
 4. **좌석별 스냅샷 한계(`ROADMAP §2.5`)** — `stateB`가 한 노드라 좌석별 다른 비공개 정보를 보낼 수 없다. `stateB/{seat}` 분리안을 **설계 문서로만** 올린다(구현은 소유자 승인 후 · 쓰기량 8배 증가 트레이드오프 포함). 메멘토·마이너스 경매처럼 이미 마스킹으로 우회한 2건은 그대로 둔다.
 
-**수용 기준**
-- [ ] 8인 2탭 30분 완주 1판 · 콘솔 에러 0 · 정산 중복 0
-- [ ] 새로고침 재접속 3회에서 좌석·턴 유지
-- [ ] 관전 화면에 비공개 값 0건
+**수용 기준 (✅ `v7.1.0` 완료)**
+- [x] 대표 5종(`zombietag`·`identityswap`·`loyalists`·`stormmarket`·`investdonate`) 8인 2탭 + AI 좌석 채움 검증 · 액션 반영 79~89ms(< 500ms) · 콘솔 에러 0 · 정산 중복 0 (`?dev=1`)
+- [x] 새로고침 재접속 3회(`zombietag`)에서 좌석(`B`) 유지 · `actSeq` 되감기 0건(세션 저장 + `acked` 단조 증가 패치) · `sync` 시 `priv/{seat}` 재송신 보강 · 백그라운드 탭 `onHashChange` 지연 해소
+- [x] 관전 화면(`👁 1`)에서 비공개 값(`priv/{seat}`) 유출 0건 확인
+- [x] `stateB/{seat}` 분리안 설계 문서 작성 완료(`docs/design-state-by-seat.md` — 구현 보류, 소유자 승인 대기)
 
 ### 8-5. [P1] UI 다듬기 — 로비 성능 · 랭킹·상점 화면
 
@@ -414,10 +416,11 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
 4. **룰 팝업 문구 통일**: 50종 진입 팝업의 제목·인원·승리 조건·3줄 규칙 형식이 같은지 (`dev/preview.html?bench=1`로 50종 순회).
 5. 커밋 전 필수: `dev/preview.html?bench=1`(390) + `&w=360` **실패 0** · 매니페스트 50/50 정합 · 콘솔 0.
 
-**수용 기준**
-- [ ] 로비 첫 카드 < 1.5s · 게임 진입 시에만 해당 모듈 로드
-- [ ] 랭킹·상점 390/360px 넘침 0 · 44px 터치 영역
-- [ ] 50종 룰 팝업 형식 통일(인원·승리 조건·규칙 3줄)
+**수용 기준 (✅ `v7.1.0` 완료)**
+- [x] 로비 첫 카드 렌더 < 1.5s · 50종 게임 모듈 동적 `import()` 전환(로비 초기 로드 시 `js/games/*.js` 0건, 게임 진입 시 해당 1개만 로드)
+- [x] 랭킹(`내 순위` 고정 행 · 상위 3명 강조 · `—` 표기)·상점(보유 필터 · 카운트다운 · 1단계 구매 확인) 390/360px 넘침 0 · 44px 터치 영역
+- [x] 50종 룰 팝업 형식 통일(공통 메타 헤더 `.rb-meta` · `kv` · 3줄 이상 규칙 · 360px 넘침 0)
+- [x] `dev/preview.html?bench=1`(390/360px) 전수 50종 실패 0 · 매니페스트 50/50 정합 · 콘솔 0
 
 ### 8-6. [P2 · 소유자 선택] Phase 17 후보 — 임의로 만들지 않는다
 
@@ -430,12 +433,12 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
 | 숫자 장기 | 2 | 1:1 보드 엔진(`cardjangki`) 재사용 · 방 성사율 최상 | `cardjangki` |
 | 균형의 만칼라 | 2 | 새 엔진이지만 모바일 손맛 최상 · 기록형 랭킹 연동 | 신규(작음) |
 
-### 8-7. [P2] 공개 준비 (Phase 8 최종) — 설계만
+### 8-7. [P2] 공개 준비 (Phase 8 최종) — **✅ 설계 문서 완료 (`v7.1.0`, 구현 보류)**
 
-- **Google 로그인**: 익명 `pid` → 영구 계정 **무손실 승격**(전적·지갑·옷장 이전) 설계. 승격 실패 시 롤백 경로 포함.
-- **정산 서버 검증**: Cloud Functions 도입 시 비용·검증 항목(포인트 증감·시즌 랭킹) 초안. **지금 도입하지 않는다**(Spark 요금제).
-- **오리지널 명칭 매핑**: `ROADMAP §6.2` 표를 50종 전부로 확장(공개 전 필수).
-- 약관·개인정보처리방침 초안(비현금 포인트 고지 유지).
+- [x] **Google 로그인**: 익명 `pid` → 영구 계정 **무손실 승격** + 실패 시 롤백 경로 설계 → `docs/design-public-launch.md` §1
+- [x] **정산 서버 검증**: Cloud Functions 비용·검증 항목(포인트 증감·시즌 랭킹·어뷰징) 초안(Spark 요금제 유지, **미도입**) → `docs/design-public-launch.md` §2
+- [x] **오리지널 명칭 매핑**: `ROADMAP.md` §6.2 표를 **50종 전부**로 확장 완료
+- [x] **약관·개인정보처리방침 초안**(비현금 포인트·양도 불가 고지 유지) → `docs/design-public-launch.md` §3
 
 ---
 
@@ -489,4 +492,4 @@ gh run list -R hyosungkwon/mind-arena --limit 5
 git add -A && git commit -m "feat(v4.x.x): ..." && git push origin main
 ```
 
-*기준 커밋 `5440096`(`v7.0.1`) · 2026-12-07 01:10 KST · 50종 · 다음 갱신: 8-1(전적 정리 실행) · 8-2(시즌 2 DB 전환) 완료 후*
+*기준 버전 `v7.1.0` · 2026-12-07 · 50종 · 남은 사용자/Pickle 대기: 8-1(Firebase 테스트 전적 수동 정리) · 8-2(DB `__seasons/current` S2 전환) · 8-3(Pickle 시즌 2 PNG 입고) · 8-6(Phase 17 후보 선택)*

@@ -29,6 +29,36 @@
   box-shadow: 0 0 8px var(--green);
   animation: pulse-soft 2.2s ease-in-out infinite;
 }
+.hero-kicker.is-urgent {
+  border-color: rgba(239, 108, 108, .65);
+  background: rgba(239, 108, 108, .18);
+  color: #ffd5d5;
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+.hero-kicker.is-urgent .dot {
+  background: var(--crimson);
+  box-shadow: 0 0 9px var(--crimson);
+}
+.hero-kicker.is-ended {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, .06);
+  color: var(--ink-dim);
+}
+.hero-kicker.is-ended .dot {
+  background: var(--ink-mute);
+  box-shadow: none;
+  animation: none;
+}
+.ps-preview {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .hero-title {
   margin: 14px 0 0;
   font-family: var(--font-display);

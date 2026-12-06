@@ -996,6 +996,24 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
 
 /* ---------- 규칙서 ---------- */
 .rulebook { font-size: 14.5px; line-height: 1.78; color: var(--ink-dim); }
+.rb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.rb-meta span {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  max-width: 100%;
+}
 .rulebook h4 {
   margin: 20px 0 8px;
   font-size: 12px;

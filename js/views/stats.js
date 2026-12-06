@@ -9,7 +9,7 @@ import { esc, toast, confirmSheet } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { renderRankList } from './online.js';
 import { nickname, playerId } from '../core/net.js';
-import { cachedSeason, loadCurrentSeason, daysLeftLabel } from '../core/season.js';
+import { cachedSeason, loadCurrentSeason, daysLeftLabel, seasonBannerText } from '../core/season.js';
 import { openShareCardModal } from '../core/share.js';
 import { renderAvatarSVG } from '../core/avatar.js';
 import {
@@ -70,7 +70,7 @@ export function renderStats(root, params) {
       <p>개인 전적 · 시즌 랭킹 · 게임별 난이도 최고 기록을 확인하세요.</p>
     </div>
     <div class="stat-tabs" role="tablist">
-      <button type="button" data-tab="mine" class="${tab === 'mine' ? 'is-active' : ''}" role="tab">내 전적</button>
+      <button type="button" data-tab="mine" class="${tab === 'mine' ? 'is-active' : ''}" role="tab">전체 전적</button>
       <button type="button" data-tab="online" class="${tab === 'online' ? 'is-active' : ''}" role="tab">시즌 랭킹</button>
       <button type="button" data-tab="games" class="${tab === 'games' ? 'is-active' : ''}" role="tab">게임별 랭킹</button>
     </div>
@@ -178,11 +178,12 @@ export function renderStats(root, params) {
         host.innerHTML = `<div class="rank-list">
           ${rows.map((r, i) => {
             const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
-            return `<div class="rank-row gr-row ${r.pid === me ? 'is-me' : ''}">
+            const topCls = i === 0 ? 'is-top1' : i === 1 ? 'is-top2' : i === 2 ? 'is-top3' : '';
+            return `<div class="rank-row gr-row ${topCls} ${r.pid === me ? 'is-me' : ''}">
               <span class="rk-n">${medal}</span>
               <span class="rk-name gr-name">${renderAvatarSVG(r.avatar, { size: 22 })}${esc(r.name)}${r.pid === me ? '<i class="rk-me">나</i>' : ''}</span>
               <span class="rk-pts">${formatRecordValue(meta.id, r.value)}</span>
-              <span class="rk-rec">${esc(r.sub || '')}</span>
+              <span class="rk-rec">${esc(r.sub || '—')}</span>
             </div>`;
           }).join('')}
         </div>`;
@@ -199,12 +200,13 @@ export function renderStats(root, params) {
         host.innerHTML = `<div class="rank-list">
           ${rows.map((r, i) => {
             const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
-            const wr = r.games ? Math.round(r.winRate * 100) : 0;
-            return `<div class="rank-row gr-row ${r.pid === me ? 'is-me' : ''}">
+            const topCls = i === 0 ? 'is-top1' : i === 1 ? 'is-top2' : i === 2 ? 'is-top3' : '';
+            const recTxt = r.games ? `${r.games}전 · ${Math.round(r.winRate * 100)}%` : '—';
+            return `<div class="rank-row gr-row ${topCls} ${r.pid === me ? 'is-me' : ''}">
               <span class="rk-n">${medal}</span>
               <span class="rk-name gr-name">${renderAvatarSVG(r.avatar, { size: 22 })}${esc(r.name)}${r.pid === me ? '<i class="rk-me">나</i>' : ''}</span>
               <span class="rk-pts">${r.wins}승</span>
-              <span class="rk-rec">${r.games}전 · ${wr}%</span>
+              <span class="rk-rec">${recTxt}</span>
             </div>`;
           }).join('')}
         </div>`;
@@ -218,8 +220,8 @@ export function renderStats(root, params) {
     const season = cachedSeason();
     body.innerHTML = `
       <div class="rank-intro">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <b>${esc(season.name)} · ${esc(daysLeftLabel(season))}</b>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <b id="sr-season-title">${esc(seasonBannerText(season))}</b>
           <div class="rank-toggle">
             <button type="button" data-rmode="season" class="${rankMode === 'season' ? 'is-active' : ''}">시즌</button>
             <button type="button" data-rmode="all" class="${rankMode === 'all' ? 'is-active' : ''}">전체 포인트</button>
@@ -240,6 +242,8 @@ export function renderStats(root, params) {
       });
     });
     loadCurrentSeason().then((s) => {
+      const ttl = body.querySelector('#sr-season-title');
+      if (ttl) ttl.textContent = seasonBannerText(s);
       renderRankList(body.querySelector('#stats-rank'), 30, rankMode, s.id);
     }).catch(() => {
       renderRankList(body.querySelector('#stats-rank'), 30, rankMode, season.id);

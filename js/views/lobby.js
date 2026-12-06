@@ -8,11 +8,14 @@ import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame } fro
 import { openModal, esc, toast, icons } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { cachedWallet, loadWallet, formatPoints, formatCoins, formatGems } from '../core/wallet.js';
-import { cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason, daysLeftLabel, tierOf } from '../core/season.js';
+import {
+  cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason,
+  daysLeftLabel, seasonBannerText, isSeasonEndingSoon, seasonNumber, tierOf,
+} from '../core/season.js';
 import { myAvatar, renderAvatarSVG, openAvatarModal, avatarComboLabel } from '../core/avatar.js';
 import { bwCrest, renderMemoryCrest, rpsEmblem } from '../core/art.js';
 import { myTitle, claimableCount, openMissionsModal } from '../core/missions.js';
-import { passProgress, passClaimableCount, openSeasonPassModal } from '../core/seasonpass.js';
+import { passProgress, passClaimableCount, passRewardSummary, openSeasonPassModal } from '../core/seasonpass.js';
 
 const GENRE_FILTERS = ['전체', '심리', '전략', '수싸움', '기억', '퍼즐', '경매'];
 
@@ -35,7 +38,14 @@ export function openRules(gameId, opts = {}) {
     kicker: g.sub || 'RULEBOOK',
     title: `${g.name} 규칙`,
     className: auto ? 'rules-auto-modal' : '',
-    body: `<div class="rulebook">${g.rules}</div>`,
+    body: `<div class="rulebook">
+      <div class="rb-meta">
+        <span>👥 ${esc(g.playersLabel || '2인')}</span>
+        <span>🎯 ${esc(g.roundLabel || '라운드 대전')}</span>
+        <span>🏷 ${esc((g.genres || []).slice(0, 2).join(' · ') || '두뇌')}</span>
+      </div>
+      ${g.rules}
+    </div>`,
     foot,
   });
   if (auto) {
@@ -656,12 +666,15 @@ export function renderLobby(root, params, ctx) {
   const title0 = myTitle();
   const claim0 = claimableCount();
   const pass0 = passProgress(season0.id);
+  const seasonUrgent0 = isSeasonEndingSoon(season0);
+  const seasonEnded0 = !!season0.isExpired || season0.status === 'ended';
+  const passPreviewTxt = passRewardSummary();
   let destroyed = false;
 
   root.innerHTML = `
     <section class="hero">
       <div class="hero-top-row">
-        <span class="hero-kicker" id="lb-season"><i class="dot"></i>${esc(season0.name)} · ${esc(daysLeftLabel(season0))}</span>
+        <span class="hero-kicker ${seasonUrgent0 ? 'is-urgent' : ''} ${seasonEnded0 ? 'is-ended' : ''}" id="lb-season"><i class="dot"></i>${esc(seasonBannerText(season0))}</span>
         <div class="hero-top-btns">
           <button class="hero-mission-btn" data-act="missions" type="button" aria-label="일일 미션 및 출석">
             <span>🎁 미션</span>
@@ -706,7 +719,8 @@ export function renderLobby(root, params, ctx) {
       <button type="button" class="pass-strip" data-act="pass" id="lb-pass-strip">
         <span class="ps-lv" id="lb-pass-lv">🎫 LV.${pass0.level}</span>
         <span class="ps-main">
-          <b>${esc(season0.name)} 시즌 패스</b>
+          <b id="lb-pass-title">시즌 ${seasonNumber(season0)} 패스</b>
+          <span class="ps-preview" id="lb-pass-preview">시즌 보상 미리보기 · ${esc(passPreviewTxt)}</span>
           <span class="ps-bar"><i id="lb-pass-fill" style="width:${pass0.pct}%"></i></span>
         </span>
         <span class="ps-go" id="lb-pass-go">${pass0.claimable > 0 ? `<em class="hm-dot">${pass0.claimable}</em> 보상 받기` : '열기 ›'}</span>
@@ -953,7 +967,14 @@ export function renderLobby(root, params, ctx) {
   loadCurrentSeason().then(async (season) => {
     if (destroyed) return;
     const kEl = root.querySelector('#lb-season');
-    if (kEl) kEl.innerHTML = `<i class="dot"></i>${esc(season.name)} · ${esc(daysLeftLabel(season))}`;
+    if (kEl) {
+      kEl.innerHTML = `<i class="dot"></i>${esc(seasonBannerText(season))}`;
+      kEl.classList.toggle('is-urgent', isSeasonEndingSoon(season));
+      kEl.classList.toggle('is-ended', !!season.isExpired || season.status === 'ended');
+    }
+    const ptEl = root.querySelector('#lb-pass-title');
+    if (ptEl) ptEl.textContent = `시즌 ${seasonNumber(season)} 패스`;
+    refreshLobbyHud();
     const my = await loadMySeason(undefined, season);
     if (destroyed) return;
     const tier = tierOf(my.peak || my.points);
