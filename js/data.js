@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.4.0';
+export const APP_VERSION = '6.5.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1032,6 +1032,20 @@ const RULES_MINER = `
 </ul>
 `;
 
+const RULES_FEAST = `
+<h4>한눈에</h4>
+<p>매 라운드 <b>🌾 풍요의 땅</b>과 <b>🏜️ 기근의 땅</b> 중 한 곳을 비밀 선택하는 4~8인 인원 분산 눈치 게임입니다. 매 라운드 식량 유지비 -1🍞이 차감되며 최종 보유 빵 최다자가 우승합니다.</p>
+<div class="kv"><span>인원</span><span>4~8인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>라운드 · 자원</span><span>5 · 6(기본) · 8라운드 / 초기 🍞5 · ⚔️약탈 2회</span></div>
+
+<h4>영토 &amp; 약탈 규칙</h4>
+<ul>
+  <li><b>🌾 풍요의 땅</b> — 공급량이 풍부하지만 <b>전체 인원의 절반 초과가 몰리면 1인당 1🍞으로 폭락!</b></li>
+  <li><b>🏜️ 기근의 땅</b> — 공급량은 적지만 <b>2명 이하 소수가 들어가면 +2🍞 보너스!</b></li>
+  <li><b>⚔️ 2배 약탈</b> — 같은 땅에 단독 약탈 시 수확 2배! 2명 이상 약탈이 겹치면 충돌로 0🍞!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1418,6 +1432,12 @@ export const GAMES = [
     genres: ['심리', '협상', '다인'], roundLabel: '광부 vs 구경꾼 분배',
     desc: '폭탄 위험을 짊어질 광부인가, 배당을 요구할 구경꾼인가! 구경꾼 욕심이 한도를 넘으면 협상 결렬·광부 독식의 3~8인 분배 심리전.',
     playable: true, phase: 15, accent: 'gold', icon: '⛏️', rules: RULES_MINER,
+  },
+  {
+    id: 'feastfamine', name: '풍요와 기근', sub: 'FEAST & FAMINE', players: 8, playersLabel: '4~8인',
+    genres: ['심리', '생존', '다인'], roundLabel: '풍요 vs 기근 · 약탈 ×2',
+    desc: '풍요의 땅에 절반 초과가 몰리면 폭락! 기근의 땅 소수 보너스와 단독 ⚔️2배 약탈로 식량을 불리는 4~8인 눈치 게임.',
+    playable: true, phase: 15, accent: 'green', icon: '🌾', rules: RULES_FEAST,
   },
 ];
 

@@ -1930,3 +1930,9 @@
   padding-bottom: 14px;
 }
 .ams-i { font-size: 24px; }
+
+.gc-art-ff::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(87, 214, 174, .28), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(232, 198, 122, .24), transparent 64%);
+}

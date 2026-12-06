@@ -242,6 +242,11 @@
       if (m) { m.click(); await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'feastfamine') {
+      const l = doc().querySelector('#screen [data-land]');
+      if (l) { l.click(); await sleepMs(500); return true; }
+      return false;
+    }
     if (id === 'constellation') {
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;
