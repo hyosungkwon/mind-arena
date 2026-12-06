@@ -1771,3 +1771,38 @@
   font-weight: 900;
   color: var(--gold-hi);
 }
+
+.gc-art-sp::before {
+  background:
+    radial-gradient(80% 110% at 24% 0%, rgba(99, 230, 255, .28), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(180, 155, 255, .24), transparent 64%);
+}
+.art-sp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.asp-b { font-size: 24px; }
+.asp-t {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.asp-p {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: var(--gold-soft);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--gold-hi);
+}

@@ -354,6 +354,17 @@ function artFor(g) {
       <div class="art-vs">BET BLACK &amp; WHITE · 9R</div>
     </div>`;
   }
+  if (g.id === 'secretprop') {
+    return `<div class="gc-art gc-art-sp">
+      <div class="art-glow"></div>
+      <div class="art-sp">
+        <span class="asp-b">🔮</span>
+        <span class="asp-t">⭕ / ❌</span>
+        <span class="asp-p">+5P</span>
+      </div>
+      <div class="art-vs">SECRET PROPOSITION · 1:1</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

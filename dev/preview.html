@@ -214,6 +214,11 @@
       if (clickMatching('#screen [data-act="confirm-order"]', /배치확정/)) { await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'secretprop') {
+      const c = doc().querySelector('#screen [data-card]:not([disabled])');
+      if (c) { c.click(); await sleepMs(400); return true; }
+      return false;
+    }
     if (id === 'constellation') {
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;

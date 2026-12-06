@@ -6312,3 +6312,109 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .bbw-pot-line b { color: var(--gold-hi); font-family: var(--font-num); }
 .bbw-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .bbw-btns .btn { flex: 1 1 88px; }
+
+/* ==========================================================================
+   v5.9.0 — 천기누설 (SECRET PROPOSITION)
+   ========================================================================== */
+.sp-secret {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--gold);
+  background: var(--gold-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-secret span { font-size: 10.5px; font-weight: 800; color: var(--gold-hi); }
+.sp-secret b { font-size: 13.5px; font-weight: 900; color: var(--ink); }
+.sp-deck, .sp-guess, .sp-hist {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sp-dhead, .sp-hhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-dim);
+}
+.sp-cards {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+}
+.sp-card {
+  min-width: 0;
+  padding: 8px 2px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.sp-card i { font-style: normal; font-size: 11px; line-height: 1; }
+.sp-card b { font-family: var(--font-num); font-size: 14px; font-weight: 900; }
+.sp-card.is-off { opacity: .28; }
+.sp-rows { display: flex; flex-direction: column; gap: 4px; }
+.sp-r {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: var(--panel);
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+.sp-r b { color: var(--gold-hi); }
+.sp-cands { display: flex; flex-wrap: wrap; gap: 4px; }
+.sp-chip {
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  border: 1px solid var(--line);
+}
+.sp-chip.is-alive { border-color: var(--green); background: var(--green-soft); color: var(--ink); }
+.sp-chip.is-out { opacity: .32; text-decoration: line-through; }
+.sp-glist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sp-gbtn {
+  min-width: 0;
+  padding: 8px 7px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-gbtn.is-alive { border-color: var(--green); background: var(--green-soft); }
+.sp-gbtn b { font-size: 11.5px; font-weight: 800; word-break: keep-all; }
+.sp-gbtn small { font-size: 10px; color: var(--ink-dim); }
+.sp-reveal {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}

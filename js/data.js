@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '5.8.0';
+export const APP_VERSION = '5.9.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -946,6 +946,21 @@ const RULES_BETBW = `
 </ul>
 `;
 
+const RULES_SECRETPROP = `
+<h4>한눈에</h4>
+<p>12개 후보 중 각자 <b>비밀 득점 명제 1개</b>를 비공개로 배정받아 점수를 모으고, 라운드 득점 기록으로 <b>상대의 비밀 명제를 간파</b>하는 1:1 논리 추리전입니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1 · AI / 온라인)</span></div>
+<div class="kv"><span>라운드 · 시간</span><span>5 · 7(기본) · 9라운드 / 무제한 · 25 · 40 · 60초</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>비밀 명제</b> — 시작 시 각자 12개 조건 중 1개를 비밀 배정받습니다(상대에게는 비공개).</li>
+  <li><b>카드 제출</b> — 매 라운드 1~9 색/숫자 카드(🔴1·4·7 / 🔵2·5·8 / 🟢3·6·9) 중 1장을 동시 제출합니다(직전 라운드 숫자 연속 사용 불가).</li>
+  <li><b>득점 &amp; 추리</b> — 자기 명제를 만족하면 +2~+3점! 상대의 라운드별 ⭕/❌ 기록을 보고 추리 후보를 좁혀 나가세요.</li>
+  <li><b>🔮 최종 천기누설</b> — 마지막 라운드 후 상대의 비밀 명제를 맞히면 <b>+5점 대박 보너스!</b></li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1292,6 +1307,14 @@ export const GAMES = [
     genres: ['심리', '수싸움', '추리'], roundLabel: '9R 사전배치 · 칩 베팅',
     desc: '0~8 타일 9장의 순서를 미리 비공개 배치하고, 상대 타일의 색(흑·백)만 보고 포커식 베팅으로 겨루는 결승 심리전!',
     playable: true, phase: 13, accent: 'gold', icon: '🪙', rules: RULES_BETBW,
+  },
+
+  /* ---------- Phase 14 (추리·수식·블러핑) ---------- */
+  {
+    id: 'secretprop', name: '천기누설', sub: 'SECRET PROPOSITION', players: 2, playersLabel: '2인 (1:1)',
+    genres: ['추리', '심리', '논리'], roundLabel: '12명제 · 최종 +5점',
+    desc: '나만의 비밀 득점 명제를 숨기며 카드로 점수를 쌓고, 상대의 득점 로그(⭕/❌)로 비밀 명제를 간파하는 1:1 추리전!',
+    playable: true, phase: 14, accent: 'cyan', icon: '🔮', rules: RULES_SECRETPROP,
   },
 ];
 
