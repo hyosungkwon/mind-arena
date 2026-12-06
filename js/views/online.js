@@ -26,7 +26,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction', 'auctionbingo', 'constellation', 'fakederby', 'spymafia', 'virusgame', 'rulerace', 'corruptcops', 'pointgomoku'];
+const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction', 'auctionbingo', 'constellation', 'fakederby', 'spymafia', 'virusgame', 'rulerace', 'corruptcops', 'pointgomoku', 'cardjangki'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢', G: '✦', H: '❖' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타', G: 'AI 에타', H: 'AI 세타' };
@@ -197,6 +197,10 @@ export const SETTING_SCHEMA = {
   pointgomoku: [
     { k: 'pts', label: '시작 포인트', opts: [[80, '80P'], [100, '100P'], [120, '120P']] },
     { k: 'timer', label: '턴 제한시간', opts: [[0, '무제한'], [20, '20초'], [30, '30초'], [45, '45초']] },
+  ],
+  cardjangki: [
+    { k: 'rounds', label: '최대 라운드', opts: [[6, '6R'], [8, '8R'], [10, '10R']] },
+    { k: 'timer', label: '턴 제한시간', opts: [[0, '무제한'], [25, '25초'], [40, '40초'], [60, '60초']] },
   ],
 };
 

@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '5.5.0';
+export const APP_VERSION = '5.6.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -899,6 +899,21 @@ const RULES_POINTGOMOKU = `
 </ul>
 `;
 
+const RULES_CARDJANGKI = `
+<h4>한눈에</h4>
+<p><b>5×5 장기판</b> 위에서 매 라운드 <b>행마 카드 3장</b>을 순서대로 비공개 예약(1수·2수·3수)해 실행하는 1:1 예측 전략 장기입니다.</p>
+<div class="kv"><span>인원</span><span>2인 (1:1 · AI / 온라인)</span></div>
+<div class="kv"><span>보드 · 기물</span><span>5×5 보드 · 왕(👑)·장(⚔️)·상(🐘)·병(♟️)</span></div>
+<div class="kv"><span>라운드 · 시간</span><span>6 · 8(기본) · 10라운드 / 무제한 · 25 · 40 · 60초</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>3수 비공개 예약</b> — 매 라운드 행마 카드 6종(⬆️전진 · ⏫돌진2 · ↗️대각 · ↔️측면 · ↩️후퇴 · ⚡마 점프) 중 <b>3장을 순서대로 비공개 예약</b>합니다.</li>
+  <li><b>순차 공개 · 이동</b> — 1수 → 2수 → 3수 순서로 예약한 행마 카드가 공개되며, 해당 카드의 이동 방식으로 자기 기물 1개를 움직입니다.</li>
+  <li><b>승리 조건</b> — 상대 <b>👑 왕을 포획</b>하거나, 내 왕이 <b>상대 진영 끝줄에 입성해 1턴 생존</b>하면 즉시 승리합니다. 최대 라운드 종료 시 잔여 기물 점수로 판정합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1227,6 +1242,12 @@ export const GAMES = [
     genres: ['전략', '보드', '심리'], roundLabel: '9×9 · 100P 비밀 베팅',
     desc: '매 턴 포인트를 비밀 베팅해 더 많이 건 쪽이 착수권을 뺏는 1:1 심리 오목! 결정적 4목 승부처에 포인트를 쏟아 5목을 완성하세요.',
     playable: true, phase: 13, accent: 'gold', icon: '⚫', rules: RULES_POINTGOMOKU,
+  },
+  {
+    id: 'cardjangki', name: '카드 장기', sub: 'CARD JANGKI', players: 2, playersLabel: '2인 (1:1)',
+    genres: ['전략', '보드', '심리'], roundLabel: '5×5 · 3수 행마 예약',
+    desc: '매 라운드 행마 카드 3장을 순서대로 비공개 예약해 5×5 장기판에서 상대의 왕을 잡는 1:1 예측 전략 대결!',
+    playable: true, phase: 13, accent: 'crimson', icon: '👑', rules: RULES_CARDJANGKI,
   },
 ];
 

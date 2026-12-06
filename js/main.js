@@ -52,6 +52,7 @@ import { mountVirusGame } from './games/virusgame.js';
 import { mountRuleRace } from './games/rulerace.js';
 import { mountCorruptCops } from './games/corruptcops.js';
 import { mountPointGomoku } from './games/pointgomoku.js';
+import { mountCardJangki } from './games/cardjangki.js';
 
 const screen = $('#screen');
 let current = null;
@@ -196,6 +197,7 @@ function render() {
       else if (id === 'rulerace') current = mountRuleRace(screen, params, gameCtx);
       else if (id === 'corruptcops') current = mountCorruptCops(screen, params, gameCtx);
       else if (id === 'pointgomoku') current = mountPointGomoku(screen, params, gameCtx);
+      else if (id === 'cardjangki') current = mountCardJangki(screen, params, gameCtx);
       else { go('#/lobby'); return; }
       if (params.get('mode') === 'online' && gameCtx.room && !gameCtx.room.isSpectator) {
         mountedOnline = {

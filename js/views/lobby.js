@@ -324,6 +324,18 @@ function artFor(g) {
       <div class="art-vs">POINT GOMOKU · 9×9</div>
     </div>`;
   }
+  if (g.id === 'cardjangki') {
+    return `<div class="gc-art gc-art-cj">
+      <div class="art-glow"></div>
+      <div class="art-cj">
+        <span class="acj-p is-k">👑</span>
+        <span class="acj-c">⏫</span>
+        <span class="acj-c">⚡</span>
+        <span class="acj-p">⚔️</span>
+      </div>
+      <div class="art-vs">CARD JANGKI · 5×5</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

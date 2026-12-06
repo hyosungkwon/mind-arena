@@ -255,6 +255,7 @@ export const MATCH_DEFAULTS = {
   rulerace: { seats: 5, goal: 24, fillAi: true, timer: 25 },
   corruptcops: { seats: 6, fillAi: true, timer: 35 },
   pointgomoku: { pts: 100, timer: 30 },
+  cardjangki: { rounds: 8, timer: 40 },
 };
 
 export function matchPrefs(gameId) {

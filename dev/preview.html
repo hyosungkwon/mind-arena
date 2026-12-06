@@ -195,6 +195,16 @@
       if (clickMatching('#screen [data-act="submit-bid"]', /비밀입찰제출|비밀베팅제출/)) { await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'cardjangki') {
+      for (let i = 0; i < 3; i += 1) {
+        const c = doc().querySelector('#screen [data-card]:not(.is-picked)');
+        if (!c) break;
+        c.click();
+        await sleepMs(120);
+      }
+      if (clickMatching('#screen [data-act="submit-plan"]', /예약확정/)) { await sleepMs(500); return true; }
+      return false;
+    }
     if (id === 'constellation') {
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;
