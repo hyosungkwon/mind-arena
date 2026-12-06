@@ -263,6 +263,7 @@ export const MATCH_DEFAULTS = {
   russianroulette: { seats: 4, lives: 2, fillAi: true, timer: 25 },
   heavy13: { seats: 4, lives: 2, fillAi: true, timer: 25 },
   stormmarket: { seats: 5, rounds: 6, fillAi: true, timer: 40 },
+  minershare: { seats: 5, rounds: 6, fillAi: true, timer: 30 },
 };
 
 export function matchPrefs(gameId) {

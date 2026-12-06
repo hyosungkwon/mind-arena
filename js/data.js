@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '6.3.0';
+export const APP_VERSION = '6.4.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1018,6 +1018,20 @@ const RULES_STORM = `
 </ul>
 `;
 
+const RULES_MINER = `
+<h4>한눈에</h4>
+<p>매 라운드 광산 매장량과 💣폭탄 위험도를 보고 <b>⛏️ 광부 출동</b> 또는 <b>👀 구경꾼 배당 요구(1~4G)</b>를 동시 선택하는 3~8인 분배 심리전입니다.</p>
+<div class="kv"><span>인원</span><span>3~8인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>라운드 · 자금</span><span>5 · 6(기본) · 8라운드 / 초기 10G</span></div>
+
+<h4>정산 규칙</h4>
+<ul>
+  <li><b>💥 광산 폭발</b> — 폭발 확률에 걸리면 광부 전원 -3G, 구경꾼 전원 +2G!</li>
+  <li><b>💎 채굴 성공</b> — 구경꾼 요구 합이 <b>매장량 45% 이하</b>면 구경꾼 전원 수령 + 광부 잔액 균등 분배!</li>
+  <li><b>욕심 결렬</b> — 구경꾼 요구 합이 45%를 넘기면 구경꾼 0G, 광부들이 매장량 100% 독식!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1398,6 +1412,12 @@ export const GAMES = [
     genres: ['전략', '심리', '다인'], roundLabel: '비밀 뉴스 · 4종목 매매',
     desc: '좌석마다 다른 2개 종목의 비밀 시세 뉴스를 받아 4종목 주식을 매매하는 4~8인 경제 정보전! 최종 총자산 1위에 오르세요.',
     playable: true, phase: 15, accent: 'green', icon: '📈', rules: RULES_STORM,
+  },
+  {
+    id: 'minershare', name: '광부 게임', sub: "MINER'S SHARE", players: 8, playersLabel: '3~8인',
+    genres: ['심리', '협상', '다인'], roundLabel: '광부 vs 구경꾼 분배',
+    desc: '폭탄 위험을 짊어질 광부인가, 배당을 요구할 구경꾼인가! 구경꾼 욕심이 한도를 넘으면 협상 결렬·광부 독식의 3~8인 분배 심리전.',
+    playable: true, phase: 15, accent: 'gold', icon: '⛏️', rules: RULES_MINER,
   },
 ];
 

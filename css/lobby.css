@@ -1914,3 +1914,19 @@
 .asm-up { border: 1px solid var(--green); background: var(--green-soft); color: var(--green); }
 .asm-dn { border: 1px solid var(--crimson); background: rgba(239, 108, 108, .15); color: var(--crimson); }
 .asm-g { border: 1px solid var(--gold); background: var(--gold-soft); color: var(--gold-hi); }
+
+.gc-art-ms::before {
+  background:
+    radial-gradient(80% 110% at 22% 0%, rgba(232, 198, 122, .30), transparent 64%),
+    radial-gradient(80% 110% at 84% 115%, rgba(99, 230, 255, .24), transparent 64%);
+}
+.art-ms {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+.ams-i { font-size: 24px; }
