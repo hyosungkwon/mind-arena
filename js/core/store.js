@@ -259,6 +259,7 @@ export const MATCH_DEFAULTS = {
   yuttactics: { tokens: 2, timer: 30 },
   betblackwhite: { chips: 30, timer: 30 },
   secretprop: { rounds: 7, timer: 40 },
+  formulahighlow: { seats: 4, rounds: 5, chips: 40, fillAi: true, timer: 40 },
 };
 
 export function matchPrefs(gameId) {

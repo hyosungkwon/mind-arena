@@ -365,6 +365,17 @@ function artFor(g) {
       <div class="art-vs">SECRET PROPOSITION · 1:1</div>
     </div>`;
   }
+  if (g.id === 'formulahighlow') {
+    return `<div class="gc-art gc-art-fhl">
+      <div class="art-glow"></div>
+      <div class="art-fhl">
+        <span class="afhl-tag hi">▲20</span>
+        <span class="afhl-eq">9×2+2</span>
+        <span class="afhl-tag lo">▼1</span>
+      </div>
+      <div class="art-vs">FORMULA HIGH-LOW · 2~5P</div>
+    </div>`;
+  }
   if (g.id === 'blackwhite2') {
     return `<div class="gc-art gc-art-bw2">
       <div class="art-glow"></div>

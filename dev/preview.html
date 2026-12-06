@@ -219,6 +219,10 @@
       if (c) { c.click(); await sleepMs(400); return true; }
       return false;
     }
+    if (id === 'formulahighlow') {
+      if (clickMatching('#screen [data-act="submit-fhl"]', /비밀제출|포기/)) { await sleepMs(500); return true; }
+      return false;
+    }
     if (id === 'constellation') {
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;

@@ -6418,3 +6418,96 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
   gap: 4px;
   text-align: left;
 }
+
+/* ==========================================================================
+   v6.0.0 — 수식 하이로우 (FORMULA HIGH-LOW)
+   ========================================================================== */
+.fhl-seats {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 5px;
+}
+.fhl-seat {
+  min-width: 0;
+  padding: 6px 5px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.fhl-seat.is-me { border-color: var(--gold); background: var(--gold-soft); }
+.fhl-seat.is-done { border-color: rgba(87, 214, 174, .5); }
+.fhl-sname { font-size: 10.5px; font-weight: 800; color: var(--ink-dim); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fhl-seat b { font-family: var(--font-num); font-size: 13px; color: var(--gold-hi); }
+.fhl-seat small { font-size: 9.5px; color: var(--ink-mute); }
+.fhl-box, .fhl-res {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fhl-hand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.fhl-num, .fhl-op {
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 900;
+}
+.fhl-num { background: var(--panel); border: 1px solid var(--line-strong); color: var(--ink); }
+.fhl-num.is-open { border-color: var(--gold); color: var(--gold-hi); }
+.fhl-op { background: var(--green-soft); border: 1px solid rgba(87, 214, 174, .5); color: var(--ink); }
+.fhl-flist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.fhl-fbtn {
+  min-width: 0;
+  padding: 8px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+.fhl-fbtn.is-sel { border-color: var(--gold); background: var(--gold-soft); }
+.fhl-fbtn b { font-family: var(--font-num); color: var(--gold-hi); }
+.fhl-modes, .fhl-bets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fhl-modes .btn { flex: 1 1 85px; }
+.fhl-bets span { font-size: 11.5px; font-weight: 800; color: var(--ink-dim); }
+.fhl-rhead { font-size: 12px; font-weight: 900; color: var(--gold-hi); }
+.fhl-erow {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+.fhl-erow.is-win { border: 1px solid rgba(87, 214, 174, .5); background: var(--green-soft); color: var(--ink); }
+.fhl-erow b { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fhl-erow small { font-family: var(--font-num); font-weight: 900; color: var(--gold-hi); }

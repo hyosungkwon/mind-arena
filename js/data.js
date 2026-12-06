@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '5.9.0';
+export const APP_VERSION = '6.0.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -961,6 +961,20 @@ const RULES_SECRETPROP = `
 </ul>
 `;
 
+const RULES_FHL = `
+<h4>한눈에</h4>
+<p>각자 받은 <b>숫자 카드 3장(1장 공개) + 연산자 2장</b>으로 사칙연산 수식을 만들어, <b>하이(20 근접)</b> 또는 <b>로우(1 근접)</b>에 베팅하는 2~5인 수식 포커입니다.</p>
+<div class="kv"><span>인원</span><span>2~5인 (AI / 온라인 + 빈 좌석 AI 채우기)</span></div>
+<div class="kv"><span>라운드 · 칩</span><span>4 · 5(기본) · 6라운드 / 시작 30 · 40 · 50칩</span></div>
+
+<h4>진행 규칙</h4>
+<ul>
+  <li><b>수식 조합</b> — 숫자 3장과 연산자 2장(×÷ 우선)으로 가능한 수식 후보 중 1개를 고릅니다.</li>
+  <li><b>하이/로우 선언 &amp; 베팅</b> — <b>▲ 하이(목표 20)</b> · <b>▼ 로우(목표 1)</b> · <b>포기(다이)</b> 중 선택하고 추가 베팅을 비밀 제출합니다.</li>
+  <li><b>팟 분할</b> — 하이 승자가 팟 50%, 로우 승자가 팟 50%를 나눠 가집니다(한쪽만 있으면 100% 독식). <b>정확히 20 또는 1</b>을 만들면 +3칩 보너스!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1315,6 +1329,12 @@ export const GAMES = [
     genres: ['추리', '심리', '논리'], roundLabel: '12명제 · 최종 +5점',
     desc: '나만의 비밀 득점 명제를 숨기며 카드로 점수를 쌓고, 상대의 득점 로그(⭕/❌)로 비밀 명제를 간파하는 1:1 추리전!',
     playable: true, phase: 14, accent: 'cyan', icon: '🔮', rules: RULES_SECRETPROP,
+  },
+  {
+    id: 'formulahighlow', name: '수식 하이로우', sub: 'FORMULA HIGH-LOW', players: 5, playersLabel: '2~5인',
+    genres: ['수싸움', '퍼즐', '다인'], roundLabel: '하이(20) · 로우(1) 포커',
+    desc: '숫자 3장과 연산자 2장으로 수식을 만들어 하이(20 근접) 또는 로우(1 근접) 팟을 노리는 2~5인 수식 심리 포커!',
+    playable: true, phase: 14, accent: 'gold', icon: '🧮', rules: RULES_FHL,
   },
 ];
 
