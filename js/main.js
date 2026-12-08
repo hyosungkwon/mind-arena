@@ -71,6 +71,7 @@ const GAME_LOADERS = {
   identityswap: () => import('./games/identityswap.js').then((m) => m.mountIdentitySwap),
   loyalists: () => import('./games/loyalists.js').then((m) => m.mountLoyalists),
   monsterrace: () => import('./games/monsterrace.js').then((m) => m.mountMonsterRace),
+  numberjangki: () => import('./games/numberjangki.js').then((m) => m.mountNumberJangki),
 };
 
 const screen = $('#screen');

@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.2.0';
+export const APP_VERSION = '7.3.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1123,6 +1123,22 @@ const RULES_MONSTER = `
 </ul>
 `;
 
+const RULES_NJ = `
+<div class="rb-kicker">한눈에</div>
+<p>5×4 보드에 <b>👑왕 1개 + 숫자 말 1~7</b>을 비공개로 배치하고, 상대 숫자를 추리하며 <b>👑왕을 포획하거나 상대 끝줄을 돌파</b>하는 1:1 블라인드 장기입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 구성</span><b>2인 (1:1) · 각자 👑 + 1~7 (8기물)</b></div>
+  <div class="kv-row"><span>이동 · 전투</span><b>상하좌우 1칸 · 충돌 시 숫자 공개 승부</b></div>
+  <div class="kv-row"><span>특수 역전</span><b>1은 7을 이김! 같은 숫자는 동반 탈락</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>비공개 배치</b> — 시작 시 내 진영 8칸에 말 8개를 배치합니다. 두 칸을 눌러 위치를 바꿀 수 있습니다.</li>
+  <li><b>전투 판정</b> — 큰 숫자가 작은 숫자를 잡으며 살아남은 말의 숫자가 공개됩니다. 단, <b>1은 최강의 7을 잡아내는 역전 카드</b>입니다!</li>
+  <li><b>승리 조건</b> — 상대 <b>👑왕</b>을 포획하거나 내 <b>👑왕</b>이 상대 진영 끝줄에 도달하면 즉시 승리합니다. (왕이 숫자 말을 공격하면 반격당해 패배)</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1547,6 +1563,14 @@ export const GAMES = [
     genres: ['전략', '심리', '다인'], roundLabel: '5몬스터 · 비밀 투자/견제',
     desc: '코인 3개를 5종 몬스터에게 비밀 투자하고 매 라운드 부스트(+1)·견제(-1)로 15칸 결승 레이스를 조종하는 4~8인 심리전!',
     playable: true, phase: 16, accent: 'gold', icon: '🎃', rules: RULES_MONSTER,
+  },
+
+  /* ---------- Phase 17 (선별 4종 · 51~54종) ---------- */
+  {
+    id: 'numberjangki', name: '숫자 장기', sub: 'NUMBER JANGKI', players: 2, playersLabel: '2인 (1:1)',
+    genres: ['전략', '심리', '추리'], roundLabel: '5×4 보드 · 1>7 역전',
+    desc: '👑왕과 숫자 1~7을 비공개 배치하고 부딪혀 승부하는 블라인드 장기! 1이 7을 잡는 역전 심리전으로 상대 왕을 노리세요.',
+    playable: true, phase: 17, accent: 'gold', icon: '♟️', rules: RULES_NJ,
   },
 ];
 

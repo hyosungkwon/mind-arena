@@ -589,6 +589,16 @@ function artFor(g) {
       <div class="art-vs">COLOR LINK · DISJOINT PATHS</div>
     </div>`;
   }
+  if (g.id === 'numberjangki') {
+    return `<div class="gc-art">
+      <div class="art-glow"></div>
+      <div class="art-tiles">
+        <div class="art-tile t-black"><span>👑</span></div>
+        <div class="art-tile t-white"><span>1&gt;7</span></div>
+      </div>
+      <div class="art-vs">NUMBER JANGKI · 5×4</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

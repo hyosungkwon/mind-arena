@@ -3,7 +3,7 @@
    전략: network-first (항상 최신) → 오프라인일 때만 캐시 폴백
    ========================================================================== */
 
-const VERSION = 'mind-arena-v7.2.0';
+const VERSION = 'mind-arena-v7.3.0';
 
 const CORE = [
   './',
@@ -91,6 +91,7 @@ const CORE = [
   './js/games/identityswap.js',
   './js/games/loyalists.js',
   './js/games/monsterrace.js',
+  './js/games/numberjangki.js',
   './assets/icon.svg',
   './assets/memory/m01.webp',
   './assets/memory/m02.webp',
