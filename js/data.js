@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.20.0';
+export const APP_VERSION = '7.21.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1297,6 +1297,21 @@ const RULES_MO = `
 </ul>
 `;
 
+const RULES_FC = `
+<div class="rb-kicker">한눈에</div>
+<p>사자·악어·독수리·뱀·사슴·청둥오리·까마귀·생쥐 중 <b>비밀 동물 정체</b>를 배정받아 4개 서식지(들판·강·하늘·숲)를 이동하며 사냥과 생존을 겨루는 5~8인 심리전입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 라운드</span><b>5~8인 · 4라운드 (옵션 5R)</b></div>
+  <div class="kv-row"><span>서열 &amp; 반격</span><b>사자(4) &gt; 악어·독수리(3) &gt; 뱀(2·독침 반격) &gt; 초식·특수(1)</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>포식자 (사자·악어·독수리)</b> — 같은 서식지의 하위 동물을 사냥해 <b>+3점</b>(안식처 보너스 +1점). 단, 사자는 생쥐를 공격하지 않습니다.</li>
+  <li><b>🐍 뱀 독침 반격</b> — 단독으로 포식자와 마주치면 반격에 성공해 <b>+2점</b>을 얻고 포식자 생명 <b>−1 ❤️</b>!</li>
+  <li><b>초식·특수 (사슴·청둥오리·까마귀·생쥐)</b> — 포식자를 피해 안전 생존(+2~3점), 까마귀는 사냥 목격 시 +3점, 생쥐는 사자와 동행 시 +3점!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1794,6 +1809,12 @@ export const GAMES = [
     desc: '1~9 카드 중 2장을 먼저 공개하고 상대 후보를 읽은 뒤 하나 빼기! 중복 상쇄를 피해 가장 낮은 단독 숫자로 승리하세요.',
     playable: true, phase: 19, accent: 'cyan', icon: '✌️', rules: RULES_MO,
   },
+  {
+    id: 'foodchain', name: '먹이사슬', sub: 'FOOD CHAIN', players: 8, playersLabel: '5~8인',
+    genres: ['심리', '정치', '생존', '다인'], roundLabel: '비밀 동물 · 4서식지 생존',
+    desc: '사자·악어·독수리·뱀·사슴·오리·까마귀·생쥐 비밀 정체로 4개 서식지를 이동하며 사냥·독침 반격·생존을 겨루는 5~8인 생태계전!',
+    playable: true, phase: 19, accent: 'green', icon: '🦁', rules: RULES_FC,
+  },
 ];
 
 export const ORIGINAL_NAMES = {
@@ -1858,6 +1879,7 @@ export const ORIGINAL_NAMES = {
   piggybank:       { name: '피기 뱅크 블러프', sub: 'PIGGY BANK' },
   sniperholdem:    { name: '스나이퍼 홀덤', sub: "SNIPER HOLD'EM" },
   minusone:        { name: '마이너스 원', sub: 'MINUS ONE' },
+  foodchain:       { name: '푸드 체인', sub: 'FOOD CHAIN' },
 };
 
 export function useOriginalNames() {

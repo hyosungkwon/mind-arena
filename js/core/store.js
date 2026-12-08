@@ -282,6 +282,7 @@ export const MATCH_DEFAULTS = {
   piggybank: { seats: 3, lives: 2, fillAi: true, timer: 25 },
   sniperholdem: { seats: 4, rounds: 5, chips: 30, fillAi: true, timer: 30 },
   minusone: { seats: 4, rounds: 6, fillAi: true, timer: 25 },
+  foodchain: { seats: 6, rounds: 4, fillAi: true, timer: 25 },
 };
 
 export function matchPrefs(gameId) {
