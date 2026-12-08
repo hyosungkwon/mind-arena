@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.10.0';
+export const APP_VERSION = '7.11.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1187,6 +1187,22 @@ const RULES_MYSTERYEX = `
 </ul>
 `;
 
+const RULES_MSY = `
+<div class="rb-kicker">한눈에</div>
+<p>매 라운드 숨겨진 <b>미스터리 연산 법칙(★)</b>을 예시와 숫자 실험(A★B)으로 추리해, 결승 문제 <b>X ★ Y</b>의 정답을 먼저 맞히는 1:1 두뇌 결승전입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 승부</span><b>2인 (1:1) · 먼저 3승(옵션 2승)</b></div>
+  <div class="kv-row"><span>자기 차례</span><b>🔬 숫자 실험(단서 추가) 또는 🎯 정답 도전</b></div>
+  <div class="kv-row"><span>단서 공유</span><b>내가 실험한 수식의 결과는 상대에게도 공개!</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>기본 예시 2개</b> — 매 라운드 시작 시 기본 단서 2개와 결승 문제 <code>X ★ Y = ?</code>가 주어집니다.</li>
+  <li><b>실험 vs 도전</b> — 숫자 실험으로 새 단서를 얻으면 상대에게도 정보가 공유됩니다. 확신이 서면 6개 보기 중 정답에 바로 도전해 라운드 승점을 차지하세요!</li>
+  <li><b>오답 페널티</b> — 오답을 선택하면 즉시 차례가 상대에게 넘어갑니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1637,6 +1653,14 @@ export const GAMES = [
     genres: ['추리', '전략', '다인'], roundLabel: '숨은 주가 법칙 · 4종목',
     desc: '4종목에 숨겨진 주가 법칙(군중추종·역행·파동·짝수폭등)을 단서와 시세 변화로 간파해 자산을 불리는 4~8인 경제 추리전!',
     playable: true, phase: 17, accent: 'green', icon: '📊', rules: RULES_MYSTERYEX,
+  },
+
+  /* ---------- Phase 18 (명작 4종 · 55~58종) ---------- */
+  {
+    id: 'mysterysign', name: '미스터리 사인', sub: 'MYSTERY SIGN', players: 2, playersLabel: '2인 (1:1)',
+    genres: ['추리', '퍼즐', '수싸움'], roundLabel: '숨은 연산 ★ · 먼저 3승',
+    desc: '예시와 숫자 실험(A★B)으로 숨겨진 연산 법칙을 간파해 결승 문제 정답을 먼저 맞히는 1:1 결승 추리전!',
+    playable: true, phase: 18, accent: 'gold', icon: '★', rules: RULES_MSY,
   },
 ];
 

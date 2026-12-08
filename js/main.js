@@ -76,6 +76,7 @@ const GAME_LOADERS = {
   mancala: () => import('./games/mancala.js').then((m) => m.mountMancala),
   seedpoker: () => import('./games/seedpoker.js').then((m) => m.mountSeedPoker),
   mysteryexchange: () => import('./games/mysteryexchange.js').then((m) => m.mountMysteryExchange),
+  mysterysign: () => import('./games/mysterysign.js').then((m) => m.mountMysterySign),
 };
 
 const screen = $('#screen');
