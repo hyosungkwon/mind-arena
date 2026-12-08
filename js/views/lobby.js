@@ -2,7 +2,7 @@
    views/lobby.js — 아케이드 로비
    ========================================================================== */
 
-import { loadState, isAutoRuleHidden, setAutoRuleHidden, isFavorite, toggleFavorite, favoriteIds, recentGameIds } from '../core/store.js';
+import { loadState, setPref, isAutoRuleHidden, setAutoRuleHidden, isFavorite, toggleFavorite, favoriteIds, recentGameIds } from '../core/store.js';
 import { summarize } from '../core/stats.js';
 import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame } from '../data.js';
 import { openModal, esc, toast, icons } from '../core/ui.js';
@@ -640,12 +640,13 @@ function artFor(g) {
 }
 
 function playableCard(g, index, fav = false) {
+  const isNew = Number(g.phase) >= 17;
   return `<article class="game-card" data-game="${g.id}">
     ${artFor(g)}
     <button type="button" class="gc-fav ${fav ? 'is-on' : ''}" data-fav="${g.id}" aria-label="${esc(g.name)} 즐겨찾기" aria-pressed="${fav ? 'true' : 'false'}">${fav ? '★' : '☆'}</button>
     <div class="gc-body">
       <div class="gc-top">
-        <span class="badge badge-live">플레이 가능</span>
+        <span class="badge ${isNew ? 'badge-new' : 'badge-live'}">${isNew ? '✨ NEW' : '플레이 가능'}</span>
         <span class="gc-num">${String(index + 1).padStart(2, '0')}</span>
       </div>
       <h3>${esc(g.name)}<small>${esc(g.sub || '')}</small></h3>
@@ -662,6 +663,27 @@ function playableCard(g, index, fav = false) {
           ${icons.book}
         </button>
       </div>
+    </div>
+  </article>`;
+}
+
+function compactCard(g, fav = false) {
+  const isNew = Number(g.phase) >= 17;
+  const gTag = (g.genres && g.genres[0]) || '두뇌';
+  return `<article class="game-card is-compact" data-game="${g.id}">
+    <div class="gcc-head">
+      <span class="gcc-ico" aria-hidden="true">${g.icon || '🎮'}</span>
+      <span class="gcc-pill">${esc(g.playersLabel || '2인')}</span>
+      ${isNew ? '<span class="gcc-new">NEW</span>' : ''}
+      <button type="button" class="gcc-fav ${fav ? 'is-on' : ''}" data-fav="${g.id}" aria-label="${esc(g.name)} 즐겨찾기" aria-pressed="${fav ? 'true' : 'false'}">${fav ? '★' : '☆'}</button>
+    </div>
+    <h3 class="gcc-title">${esc(g.name)}</h3>
+    <div class="gcc-sub">${esc(gTag)} · ${esc(g.roundLabel || '')}</div>
+    <p class="gcc-desc">${esc(g.desc)}</p>
+    <div class="gcc-actions">
+      <button class="btn btn-gold btn-sm" data-go="#/game/${g.id}?mode=ai" type="button">AI</button>
+      <button class="btn btn-online btn-sm" data-go="#/online?game=${g.id}" type="button">온라인</button>
+      <button class="btn btn-ghost btn-sm gcc-rule" data-rule="${g.id}" type="button" aria-label="${esc(g.name)} 규칙">${icons.book}</button>
     </div>
   </article>`;
 }
@@ -693,6 +715,8 @@ export function renderLobby(root, params, ctx) {
   let genre = '전체';
   let sortBy = 'default'; // 'default' | 'newest' | 'fav'
   let query = '';
+  let viewMode = (state.prefs && state.prefs.lobbyView) === 'detail' ? 'detail' : 'compact';
+  let advOpen = false;
   const recentIds = recentGameIds(6);
   const recentGames = recentIds.map((id) => getGame(id)).filter(Boolean);
 
@@ -729,7 +753,7 @@ export function renderLobby(root, params, ctx) {
       <div class="hero-title-chip" id="lb-title-chip" data-act="missions" role="button" tabindex="0">
         <span>${title0.ico} ${esc(title0.name)}</span>
       </div>
-      <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">숫자와 심리로 겨루는 1:1</span></h1>
+      <h1 class="hero-title">MIND<span>ARENA</span><span class="thin">${GAMES.length}종 두뇌·심리전 아케이드</span></h1>
       <p class="hero-sub">더 지니어스 · 데블스플랜류 <b>두뇌·심리전 아케이드</b><br>AI 대전부터 온라인 방까지, 두뇌로 겨루는 한 판.</p>
 
       <button type="button" class="hero-char-strip" data-act="avatar" aria-label="내 전신 SD 아바타 꾸미기">
@@ -803,6 +827,8 @@ export function renderLobby(root, params, ctx) {
     <div class="filter-wrap">
       <div class="lb-search-row">
         <input type="search" class="input lb-search-in" id="lb-search" placeholder="🔍 ${GAMES.length}종 게임 이름·장르 검색…" autocomplete="off" aria-label="게임 검색">
+        <button type="button" class="lb-tool-btn" data-act="random-pick" aria-label="랜덤 게임 추천" title="랜덤 추천">🎲</button>
+        <button type="button" class="lb-tool-btn" data-act="toggle-view" id="lb-view-btn" aria-label="목록 보기 전환" title="${viewMode === 'compact' ? '상세 카드로 보기' : '컴팩트 2열 보기'}">${viewMode === 'compact' ? '▭' : '▦'}</button>
       </div>
       <div class="filter-tabs" role="tablist">
         ${FILTERS.map((f) => `
@@ -810,15 +836,18 @@ export function renderLobby(root, params, ctx) {
             ${esc(f.label)}<span class="n">${countByFilter(f.id)}</span>
           </button>`).join('')}
         <button type="button" data-filter="fav" role="tab">⭐ 즐겨찾기<span class="n" id="lb-fav-n">${favoriteIds().length}</span></button>
+        <button type="button" class="lb-adv-btn" data-act="toggle-adv" id="lb-adv-btn" aria-expanded="false">필터·정렬 ▾<i class="lb-adv-dot" id="lb-adv-dot" hidden></i></button>
       </div>
-      <div class="genre-tabs" role="tablist" aria-label="장르 필터">
-        ${GENRE_FILTERS.map((g) => `
-          <button type="button" data-genre="${g}" class="${g === '전체' ? 'is-active' : ''}">${esc(g)}</button>`).join('')}
-      </div>
-      <div class="sort-tabs" role="tablist" aria-label="정렬">
-        <button type="button" data-sort="default" class="is-active">기본순</button>
-        <button type="button" data-sort="newest">최신 출시순</button>
-        <button type="button" data-sort="fav">⭐ 즐겨찾기 우선</button>
+      <div class="lb-adv-panel" id="lb-adv-panel" hidden>
+        <div class="genre-tabs" role="tablist" aria-label="장르 필터">
+          ${GENRE_FILTERS.map((g) => `
+            <button type="button" data-genre="${g}" class="${g === '전체' ? 'is-active' : ''}">${esc(g)}</button>`).join('')}
+        </div>
+        <div class="sort-tabs" role="tablist" aria-label="정렬">
+          <button type="button" data-sort="default" class="is-active">기본순</button>
+          <button type="button" data-sort="newest">최신 출시순</button>
+          <button type="button" data-sort="fav">⭐ 즐겨찾기 우선</button>
+        </div>
       </div>
     </div>
 
@@ -860,13 +889,20 @@ export function renderLobby(root, params, ctx) {
     }
     const soon = GAMES.filter((g) => !g.playable && matchesFilter(g, favSet));
 
+    const advDot = root.querySelector('#lb-adv-dot');
+    if (advDot) advDot.hidden = genre === '전체' && sortBy === 'default';
+
     listEl.innerHTML = `
       ${playable.length ? `
         <div class="section-head">
           <h2>${filter === 'fav' ? '⭐ 즐겨찾기 게임' : '지금 플레이'}</h2>
-          <span class="sub">${playable.length}종</span>
+          <span class="sub">${playable.length}종 · ${viewMode === 'compact' ? '2열 컴팩트' : '상세 카드'}</span>
         </div>
-        <div class="game-list">${playable.map((g, i) => playableCard(g, i, favSet.has(g.id))).join('')}</div>
+        <div class="game-list ${viewMode === 'compact' ? 'is-compact-grid' : ''}">
+          ${viewMode === 'compact'
+            ? playable.map((g) => compactCard(g, favSet.has(g.id))).join('')
+            : playable.map((g, i) => playableCard(g, i, favSet.has(g.id))).join('')}
+        </div>
       ` : ''}
       ${soon.length ? `
         <div class="section-head">
@@ -924,6 +960,60 @@ export function renderLobby(root, params, ctx) {
       sfx.tap();
       root.querySelectorAll('[data-sort]').forEach((b) => b.classList.toggle('is-active', b === t));
       paint();
+      return;
+    }
+    if (t.dataset.act === 'toggle-view') {
+      sfx.tap();
+      viewMode = viewMode === 'compact' ? 'detail' : 'compact';
+      setPref('lobbyView', viewMode);
+      const vb = root.querySelector('#lb-view-btn');
+      if (vb) {
+        vb.textContent = viewMode === 'compact' ? '▭' : '▦';
+        vb.title = viewMode === 'compact' ? '상세 카드로 보기' : '컴팩트 2열 보기';
+      }
+      toast(viewMode === 'compact' ? '2열 컴팩트 보기로 전환했습니다' : '상세 카드 보기로 전환했습니다', 1400);
+      paint();
+      return;
+    }
+    if (t.dataset.act === 'toggle-adv') {
+      sfx.tap();
+      advOpen = !advOpen;
+      const panel = root.querySelector('#lb-adv-panel');
+      const btn = root.querySelector('#lb-adv-btn');
+      if (panel) panel.hidden = !advOpen;
+      if (btn) {
+        btn.setAttribute('aria-expanded', advOpen ? 'true' : 'false');
+        btn.classList.toggle('is-open', advOpen);
+      }
+      return;
+    }
+    if (t.dataset.act === 'random-pick') {
+      sfx.flip();
+      const favSet = new Set(favoriteIds());
+      const pool = GAMES.filter((g) => g.playable && matchesFilter(g, favSet));
+      const src = pool.length ? pool : GAMES.filter((g) => g.playable);
+      const showPick = () => {
+        const g = src[Math.floor(Math.random() * src.length)];
+        const api = openModal({
+          kicker: 'RANDOM MATCH PICK',
+          title: `${g.icon || '🎲'} ${g.name}`,
+          body: `<p style="margin:0 0 10px;color:var(--ink-dim);font-size:14px;line-height:1.6">${esc(g.desc)}</p>
+            <div class="rb-meta"><span>👥 ${esc(g.playersLabel)}</span><span>🎯 ${esc(g.roundLabel)}</span><span>🏷 ${esc((g.genres || []).join(' · '))}</span></div>`,
+          foot: `<button class="btn btn-ghost" data-rp="again" type="button">🔄 다시 뽑기</button>
+                 <button class="btn btn-online" data-rp="online" type="button">온라인 방</button>
+                 <button class="btn btn-gold" data-rp="ai" type="button">AI 대전</button>`,
+        });
+        api.foot.addEventListener('click', (ev) => {
+          const b = ev.target.closest('[data-rp]');
+          if (!b) return;
+          sfx.tap();
+          api.close();
+          if (b.dataset.rp === 'again') showPick();
+          else if (b.dataset.rp === 'online') location.hash = `#/online?game=${g.id}`;
+          else location.hash = `#/game/${g.id}?mode=ai`;
+        });
+      };
+      showPick();
       return;
     }
     if (t.dataset.act === 'pass') {
