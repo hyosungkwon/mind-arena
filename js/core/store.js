@@ -272,6 +272,7 @@ export const MATCH_DEFAULTS = {
   monsterrace: { seats: 5, fillAi: true, timer: 30 },
   numberjangki: { turns: 60, timer: 30 },
   mancala: { perPit: 4, timer: 30 },
+  seedpoker: { seats: 4, rounds: 5, chips: 25, fillAi: true, timer: 30 },
 };
 
 export function matchPrefs(gameId) {

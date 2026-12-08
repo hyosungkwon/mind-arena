@@ -609,6 +609,16 @@ function artFor(g) {
       <div class="art-vs">MANCALA BALANCE</div>
     </div>`;
   }
+  if (g.id === 'seedpoker') {
+    return `<div class="gc-art gc-art-poker">
+      <div class="art-cards">
+        <div class="art-card c1">15</div>
+        <div class="art-card c2">🌱</div>
+        <div class="art-card c3">1</div>
+      </div>
+      <div class="art-vs">SEED POKER · 3~6P</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

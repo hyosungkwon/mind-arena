@@ -6921,3 +6921,79 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .mc-dot.c-b { background: #4cc9f0; }
 .mc-dot.c-g { background: #f4c44e; }
 .mc-more { font-style: normal; font-size: 9px; font-weight: 800; color: var(--ink-mute); }
+
+/* ==========================================================================
+   v7.5.0 — 시드 포커 (SEED POKER · 3~6인)
+   ========================================================================== */
+.sp-table {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.sp-card-box {
+  padding: 12px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.sp-card-box.is-seed { border-color: rgba(99, 230, 255, .45); }
+.sp-card-box.is-mine { border-color: var(--gold); background: var(--gold-soft); }
+.sp-card-box span { font-size: 11px; color: var(--ink-dim); font-weight: 700; }
+.sp-card-box b { font-family: var(--font-num); font-size: 34px; line-height: 1.05; color: var(--gold-hi); }
+.sp-card-box.is-seed b { color: #8eeeff; }
+.sp-card-box small { font-size: 11.5px; color: var(--ink); font-weight: 800; }
+.sp-bets {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.sp-bet-btn {
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--gold);
+  background: var(--panel);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.sp-bet-btn.is-fold { border-color: var(--line-strong); color: var(--ink-dim); }
+.sp-bet-btn b { font-size: 13px; color: var(--gold-hi); }
+.sp-bet-btn.is-fold b { color: var(--ink-dim); }
+.sp-bet-btn span { font-size: 10.5px; color: var(--ink-mute); }
+.sp-rev {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sp-rev-h { font-size: 13px; font-weight: 900; color: var(--gold-hi); }
+.sp-rev-list { display: flex; flex-direction: column; gap: 4px; }
+.sp-rev-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+.sp-rev-row.is-win { border: 1px solid var(--green); background: var(--green-soft); color: var(--ink); }
+.sp-rev-row.is-fold { opacity: .6; }
+.sp-rev-row b { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-rev-row em { font-style: normal; font-family: var(--font-num); font-weight: 800; color: var(--gold-hi); }

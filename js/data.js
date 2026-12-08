@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.4.0';
+export const APP_VERSION = '7.5.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1155,6 +1155,22 @@ const RULES_MANCALA = `
 </ul>
 `;
 
+const RULES_SEEDPOKER = `
+<div class="rb-kicker">한눈에</div>
+<p>1~15 숫자 덱에서 매 라운드 <b>공용 시드 카드 1장</b>과 <b>내 비공개 카드 1장</b>으로 족보를 만들고 비밀 베팅으로 팟을 독식하는 3~6인 심리 포커입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 덱</span><b>3~6인 · 1~15 숫자 2벌(30장)</b></div>
+  <div class="kv-row"><span>족보 서열</span><b>🌟시드 더블(동일) &gt; ⚡시드 스트레이트(±1) &gt; 하이카드</b></div>
+  <div class="kv-row"><span>역전 · 이월</span><b>하이 대결 시 1이 15 승리! 동률 시 절반 시드 이월</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>비공개 카드 &amp; 베팅</b> — 내 카드는 본인만 볼 수 있습니다. 포기(0)·참가(2)·강승부(5)·올인압박(8) 중 동시 선택합니다.</li>
+  <li><b>시드 족보</b> — 공용 시드와 같은 숫자면 <b>더블</b>, 1 차이(1↔15 포함)면 <b>스트레이트</b>로 하이 카드를 제압합니다.</li>
+  <li><b>팟 이월 &amp; 우승</b> — 공동 1위면 팟의 절반만 분배되고 나머지가 다음 라운드 시드로 누적됩니다. 종료 시 최다 칩 보유자 우승!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1593,6 +1609,12 @@ export const GAMES = [
     genres: ['전략', '수싸움', '퍼즐'], roundLabel: '3색 구슬 · 균형 보너스',
     desc: '빨강·파랑·골드 3색 구슬을 씨 뿌려 연속 턴과 맞은편 가로채기를 노리세요! 총 구슬 + 3색 균형 보너스로 승부하는 만칼라.',
     playable: true, phase: 17, accent: 'green', icon: '⚖️', rules: RULES_MANCALA,
+  },
+  {
+    id: 'seedpoker', name: '시드 포커', sub: 'SEED POKER', players: 6, playersLabel: '3~6인',
+    genres: ['심리', '수싸움', '다인'], roundLabel: '1~15 시드 족보 · 팟 이월',
+    desc: '공용 시드 카드와 내 비밀 카드로 🌟더블·⚡스트레이트·1>15 역전을 겨루는 3~6인 시드 팟 포커!',
+    playable: true, phase: 17, accent: 'gold', icon: '🌱', rules: RULES_SEEDPOKER,
   },
 ];
 

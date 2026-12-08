@@ -73,6 +73,7 @@ const GAME_LOADERS = {
   monsterrace: () => import('./games/monsterrace.js').then((m) => m.mountMonsterRace),
   numberjangki: () => import('./games/numberjangki.js').then((m) => m.mountNumberJangki),
   mancala: () => import('./games/mancala.js').then((m) => m.mountMancala),
+  seedpoker: () => import('./games/seedpoker.js').then((m) => m.mountSeedPoker),
 };
 
 const screen = $('#screen');
