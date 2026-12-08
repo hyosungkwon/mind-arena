@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.5.0';
+export const APP_VERSION = '7.6.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1171,6 +1171,22 @@ const RULES_SEEDPOKER = `
 </ul>
 `;
 
+const RULES_MYSTERYEX = `
+<div class="rb-kicker">한눈에</div>
+<p>4종목(💎루비·⚡볼트·🌿에코·🚀노바)에 숨겨진 <b>4가지 주가 변동 법칙</b>을 추리해 매수·매도하며, 최종 <b>총자산(현금 + 주식 평가액)</b> 1위에 오르는 4~8인 경제 정보전입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 자산</span><b>4~8인 · 시작 현금 100G · 초기 주가 20G</b></div>
+  <div class="kv-row"><span>숨은 법칙 4종</span><b>🔥군중추종 · ❄️역행함정 · 🌊교대파동 · 🌙짝수폭등</b></div>
+  <div class="kv-row"><span>비밀 단서</span><b>시작 시 좌석마다 1개 종목의 진짜 법칙만 비공개 지급</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>나만의 단서</b> — 각자 1종목의 법칙만 알고 시작합니다. 나머지 3종목은 매 라운드 공개되는 <b>순매수량과 주가 등락</b>을 대조해 추리하세요.</li>
+  <li><b>비밀 주문 (최대 3주)</b> — 매 라운드 총 3주 한도 내에서 매수(+)/매도(-) 주문을 동시에 제출합니다.</li>
+  <li><b>우승 &amp; 폭로</b> — 최종 라운드 마감 시 총자산이 가장 높은 참가자가 우승하며 4종목의 숨은 법칙이 모두 공개됩니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1615,6 +1631,12 @@ export const GAMES = [
     genres: ['심리', '수싸움', '다인'], roundLabel: '1~15 시드 족보 · 팟 이월',
     desc: '공용 시드 카드와 내 비밀 카드로 🌟더블·⚡스트레이트·1>15 역전을 겨루는 3~6인 시드 팟 포커!',
     playable: true, phase: 17, accent: 'gold', icon: '🌱', rules: RULES_SEEDPOKER,
+  },
+  {
+    id: 'mysteryexchange', name: '미스터리 거래소', sub: 'MYSTERY EXCHANGE', players: 8, playersLabel: '4~8인',
+    genres: ['추리', '전략', '다인'], roundLabel: '숨은 주가 법칙 · 4종목',
+    desc: '4종목에 숨겨진 주가 법칙(군중추종·역행·파동·짝수폭등)을 단서와 시세 변화로 간파해 자산을 불리는 4~8인 경제 추리전!',
+    playable: true, phase: 17, accent: 'green', icon: '📊', rules: RULES_MYSTERYEX,
   },
 ];
 

@@ -274,6 +274,10 @@
       if (clickMatching('#screen [data-act="confirm-place"]', /배치확정/)) { await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'mysteryexchange') {
+      if (clickMatching('#screen [data-act="submit-mx"]', /주문확정/)) { await sleepMs(500); return true; }
+      return false;
+    }
     if (id === 'constellation') {
       if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(500); return true; }
       return false;

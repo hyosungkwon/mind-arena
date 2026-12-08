@@ -6997,3 +6997,56 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .sp-rev-row.is-fold { opacity: .6; }
 .sp-rev-row b { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-rev-row em { font-style: normal; font-family: var(--font-num); font-weight: 800; color: var(--gold-hi); }
+
+/* ==========================================================================
+   v7.6.0 — 미스터리 거래소 (MYSTERY EXCHANGE · 4~8인)
+   ========================================================================== */
+.mx-clue {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(217, 182, 95, .5);
+  background: var(--gold-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mx-clue-k { font-size: 10.5px; font-weight: 800; color: var(--gold); letter-spacing: .04em; }
+.mx-clue b { font-size: 13px; color: var(--ink); }
+.mx-clue small { font-size: 11px; color: var(--ink-dim); line-height: 1.4; }
+.mx-wallet {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.mx-wallet b { font-family: var(--font-num); color: var(--gold-hi); margin-left: 3px; }
+.mx-stocks {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mx-row {
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.mx-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mx-info b { font-size: 13px; color: var(--ink); }
+.mx-info em { font-style: normal; font-family: var(--font-num); color: var(--gold-hi); margin-left: 4px; }
+.mx-info small { font-size: 11px; color: var(--ink-dim); line-height: 1.35; }
+.mx-info i.up, .mx-ctrl b.up { font-style: normal; color: var(--green); font-weight: 800; }
+.mx-info i.dn, .mx-ctrl b.dn { font-style: normal; color: var(--crimson); font-weight: 800; }
+.mx-ctrl { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.mx-ctrl b { font-family: var(--font-num); min-width: 22px; text-align: center; font-size: 13px; color: var(--ink); }

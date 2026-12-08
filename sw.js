@@ -3,7 +3,7 @@
    전략: network-first (항상 최신) → 오프라인일 때만 캐시 폴백
    ========================================================================== */
 
-const VERSION = 'mind-arena-v7.5.0';
+const VERSION = 'mind-arena-v7.6.0';
 
 const CORE = [
   './',
@@ -94,6 +94,7 @@ const CORE = [
   './js/games/numberjangki.js',
   './js/games/mancala.js',
   './js/games/seedpoker.js',
+  './js/games/mysteryexchange.js',
   './assets/icon.svg',
   './assets/memory/m01.webp',
   './assets/memory/m02.webp',

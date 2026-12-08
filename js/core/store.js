@@ -273,6 +273,7 @@ export const MATCH_DEFAULTS = {
   numberjangki: { turns: 60, timer: 30 },
   mancala: { perPit: 4, timer: 30 },
   seedpoker: { seats: 4, rounds: 5, chips: 25, fillAi: true, timer: 30 },
+  mysteryexchange: { seats: 5, rounds: 6, fillAi: true, timer: 40 },
 };
 
 export function matchPrefs(gameId) {
