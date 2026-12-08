@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.14.0';
+export const APP_VERSION = '7.15.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1730,6 +1730,83 @@ export const GAMES = [
     playable: true, phase: 18, accent: 'gold', icon: '🃏', rules: RULES_HS,
   },
 ];
+
+export const ORIGINAL_NAMES = {
+  blackwhite:      { name: '블랙 & 화이트', sub: 'BLACK & WHITE' },
+  blackwhite2:     { name: '블랙 & 화이트 99', sub: 'BLACK & WHITE: 99' },
+  secretnumber:    { name: '시크릿 넘버', sub: 'SECRET NUMBER' },
+  indianholdem:    { name: '쇼다운 홀덤', sub: "SHOWDOWN HOLD'EM" },
+  gradation:       { name: '그라데이션', sub: 'GRADATION' },
+  formula:         { name: '수식 신호등', sub: 'FORMULA TRAFFIC' },
+  memorymaze:      { name: '기억의 미로', sub: 'MEMORY MAZE' },
+  doubleplan:      { name: '듀얼 스코어', sub: 'DUAL SCORE' },
+  mineforget:      { name: '망각의 지뢰', sub: 'MINE OF FORGETTING' },
+  lovewins:        { name: '하트 & 블러프', sub: 'HEART & BLUFF' },
+  colorlink:       { name: '컬러 링크', sub: 'COLOR LINK' },
+  indianpoker:     { name: '포헤드 포커', sub: 'FOREHEAD POKER' },
+  twosidepoker:    { name: '더블 페이스 포커', sub: 'DOUBLE FACE' },
+  gyeolhap:        { name: '트리오 매치', sub: 'TRIO MATCH' },
+  samepicture:     { name: '메모리 듀오', sub: 'MEMORY DUO' },
+  mathpuzzle:      { name: '넘버 랩', sub: 'NUMBER LAB' },
+  twelve:          { name: '미니 쇼기', sub: 'MINI SHOGI' },
+  betrps:          { name: '베팅 가위바위보', sub: 'BET RPS' },
+  monorail:        { name: '루프 레일', sub: 'LOOP RAIL' },
+  quattro:         { name: '포 라인', sub: 'FOUR LINE' },
+  yut:             { name: '서바이벌 윷놀이', sub: 'SURVIVAL YUT' },
+  minority:        { name: '마이너리티 보트', sub: 'MINORITY VOTE' },
+  society:         { name: '리더 & 보트', sub: 'LEADER & VOTE' },
+  memento:         { name: '패턴 리콜', sub: 'PATTERN RECALL' },
+  wallgo:          { name: '월 고', sub: 'WALL GO' },
+  minusauction:    { name: '마이너스 옥션', sub: 'MINUS AUCTION' },
+  gemauction:      { name: '젬 옥션', sub: 'GEM AUCTION' },
+  auctionbingo:    { name: '옥션 빙고', sub: 'AUCTION BINGO' },
+  constellation:   { name: '스타 클래시', sub: 'STAR CLASH' },
+  fakederby:       { name: '블러프 더비', sub: 'BLUFF DERBY' },
+  spymafia:        { name: '스파이 / 마피아', sub: 'SPY / MAFIA' },
+  virusgame:       { name: '아웃브레이크', sub: 'OUTBREAK PROTOCOL' },
+  rulerace:        { name: '룰 레이스', sub: 'RULE RACE' },
+  corruptcops:     { name: '언더커버 스쿼드', sub: 'UNDERCOVER SQUAD' },
+  pointgomoku:     { name: '포인트 오목', sub: 'POINT GOMOKU' },
+  cardjangki:      { name: '카드 체스', sub: 'CARD CHESS' },
+  yuttactics:      { name: '전략 윷놀이', sub: 'YUT TACTICS' },
+  betblackwhite:   { name: '베팅 블랙 & 화이트', sub: 'BET BLACK & WHITE' },
+  secretprop:      { name: '시크릿 명제전', sub: 'SECRET PROPOSITION' },
+  formulahighlow:  { name: '수식 하이로우', sub: 'FORMULA HIGH-LOW' },
+  russianroulette: { name: '챔버 블러프', sub: 'CHAMBER BLUFF' },
+  heavy13:         { name: '헤비 13', sub: 'HEAVY 13' },
+  stormmarket:     { name: '스톰 마켓', sub: 'STORM MARKET' },
+  minershare:      { name: '마이너스 셰어', sub: "MINER'S SHARE" },
+  feastfamine:     { name: '풍요와 기근', sub: 'FEAST & FAMINE' },
+  investdonate:    { name: '투자와 기부', sub: 'INVEST & DONATE' },
+  zombietag:       { name: '좀비 태그', sub: 'ZOMBIE TAG' },
+  identityswap:    { name: '아이덴티티 스왑', sub: 'IDENTITY SWAP' },
+  loyalists:       { name: '충신과 역적', sub: 'LOYALISTS & REBELS' },
+  monsterrace:     { name: '몬스터 레이스', sub: 'MONSTER RACE' },
+  numberjangki:    { name: '넘버 체스', sub: 'NUMBER CHESS' },
+  mancala:         { name: '밸런스 만칼라', sub: 'MANCALA BALANCE' },
+  seedpoker:       { name: '시드 포커', sub: 'SEED POKER' },
+  mysteryexchange: { name: '미스터리 거래소', sub: 'MYSTERY EXCHANGE' },
+  mysterysign:     { name: '시크릿 오퍼레이터', sub: 'SECRET OPERATOR' },
+  garnetthief:     { name: '젬 하이스트', sub: 'GEM HEIST' },
+  hiddenword:      { name: '시맨틱 헌트', sub: 'SEMANTIC HUNT' },
+  hitstay:         { name: '리밋 21 베팅', sub: 'LIMIT CARD BETTING' },
+};
+
+export function useOriginalNames() {
+  return !!(typeof window !== 'undefined' && window.__MA_ORIGINAL_NAMES);
+}
+
+export function gameTitle(g) {
+  if (!g) return '';
+  if (useOriginalNames() && ORIGINAL_NAMES[g.id]) return ORIGINAL_NAMES[g.id].name;
+  return g.name;
+}
+
+export function gameSub(g) {
+  if (!g) return '';
+  if (useOriginalNames() && ORIGINAL_NAMES[g.id]) return ORIGINAL_NAMES[g.id].sub;
+  return g.sub || '';
+}
 
 export function getGame(id) {
   return GAMES.find((g) => g.id === id) || null;

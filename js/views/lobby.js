@@ -4,7 +4,7 @@
 
 import { loadState, setPref, isAutoRuleHidden, setAutoRuleHidden, isFavorite, toggleFavorite, favoriteIds, recentGameIds } from '../core/store.js';
 import { summarize } from '../core/stats.js';
-import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame } from '../data.js';
+import { GAMES, FILTERS, countByFilter, playerBucket, APP_VERSION, getGame, gameTitle, gameSub, ORIGINAL_NAMES } from '../data.js';
 import { openModal, esc, toast, icons } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { cachedWallet, loadWallet, formatPoints, formatCoins, formatGems } from '../core/wallet.js';
@@ -42,8 +42,8 @@ export function openRules(gameId, opts = {}) {
          <button class="btn btn-gold" data-act="play" type="button">플레이</button>`
       : `<button class="btn btn-ghost btn-block" data-act="close" type="button">닫기</button>`);
   const api = openModal({
-    kicker: g.sub || 'RULEBOOK',
-    title: `${g.name} 규칙`,
+    kicker: gameSub(g) || 'RULEBOOK',
+    title: `${gameTitle(g)} 규칙`,
     className: auto ? 'rules-auto-modal' : '',
     body: `<div class="rulebook">
       <div class="rb-meta">
@@ -688,15 +688,17 @@ function artFor(g) {
 
 function playableCard(g, index, fav = false) {
   const isNew = Number(g.phase) >= 17;
+  const title = gameTitle(g);
+  const sub = gameSub(g);
   return `<article class="game-card" data-game="${g.id}">
     ${artFor(g)}
-    <button type="button" class="gc-fav ${fav ? 'is-on' : ''}" data-fav="${g.id}" aria-label="${esc(g.name)} 즐겨찾기" aria-pressed="${fav ? 'true' : 'false'}">${fav ? '★' : '☆'}</button>
+    <button type="button" class="gc-fav ${fav ? 'is-on' : ''}" data-fav="${g.id}" aria-label="${esc(title)} 즐겨찾기" aria-pressed="${fav ? 'true' : 'false'}">${fav ? '★' : '☆'}</button>
     <div class="gc-body">
       <div class="gc-top">
         <span class="badge ${isNew ? 'badge-new' : 'badge-live'}">${isNew ? '✨ NEW' : '플레이 가능'}</span>
         <span class="gc-num">${String(index + 1).padStart(2, '0')}</span>
       </div>
-      <h3>${esc(g.name)}<small>${esc(g.sub || '')}</small></h3>
+      <h3>${esc(title)}<small>${esc(sub)}</small></h3>
       <p class="gc-desc">${esc(g.desc)}</p>
       <div class="gc-meta">
         <span class="hl">${esc(g.playersLabel)}</span><span class="sep">·</span>
@@ -717,20 +719,21 @@ function playableCard(g, index, fav = false) {
 function compactCard(g, fav = false) {
   const isNew = Number(g.phase) >= 17;
   const gTag = (g.genres && g.genres[0]) || '두뇌';
+  const title = gameTitle(g);
   return `<article class="game-card is-compact" data-game="${g.id}">
     <div class="gcc-head">
       <span class="gcc-ico" aria-hidden="true">${g.icon || '🎮'}</span>
       <span class="gcc-pill">${esc(g.playersLabel || '2인')}</span>
       ${isNew ? '<span class="gcc-new">NEW</span>' : ''}
-      <button type="button" class="gcc-fav ${fav ? 'is-on' : ''}" data-fav="${g.id}" aria-label="${esc(g.name)} 즐겨찾기" aria-pressed="${fav ? 'true' : 'false'}">${fav ? '★' : '☆'}</button>
+      <button type="button" class="gcc-fav ${fav ? 'is-on' : ''}" data-fav="${g.id}" aria-label="${esc(title)} 즐겨찾기" aria-pressed="${fav ? 'true' : 'false'}">${fav ? '★' : '☆'}</button>
     </div>
-    <h3 class="gcc-title">${esc(g.name)}</h3>
+    <h3 class="gcc-title">${esc(title)}</h3>
     <div class="gcc-sub">${esc(gTag)} · ${esc(g.roundLabel || '')}</div>
     <p class="gcc-desc">${esc(g.desc)}</p>
     <div class="gcc-actions">
       <button class="btn btn-gold btn-sm" data-go="#/game/${g.id}?mode=ai" type="button">AI</button>
       <button class="btn btn-online btn-sm" data-go="#/online?game=${g.id}" type="button">온라인</button>
-      <button class="btn btn-ghost btn-sm gcc-rule" data-rule="${g.id}" type="button" aria-label="${esc(g.name)} 규칙">${icons.book}</button>
+      <button class="btn btn-ghost btn-sm gcc-rule" data-rule="${g.id}" type="button" aria-label="${esc(title)} 규칙">${icons.book}</button>
     </div>
   </article>`;
 }
@@ -855,7 +858,7 @@ export function renderLobby(root, params, ctx) {
       </div>
       <div class="tp-body">
         <div class="tp-info">
-          <div class="tp-name">${esc(pick.game.name)} <small>${esc(pick.game.sub || '')}</small></div>
+          <div class="tp-name">${esc(gameTitle(pick.game))} <small>${esc(gameSub(pick.game))}</small></div>
           <p class="tp-desc">${esc(pick.game.desc)}</p>
         </div>
         <div class="tp-acts">
@@ -868,7 +871,7 @@ export function renderLobby(root, params, ctx) {
     ${recentGames.length ? `<section class="recent-strip" aria-label="최근 플레이 게임">
       <div class="rc-s-head"><span>⏱ 최근 플레이</span><i>바로 시작</i></div>
       <div class="rc-s-row">
-        ${recentGames.map((g) => `<button type="button" class="rc-pill" data-go="#/game/${g.id}?mode=ai"><span>${g.icon || '🎮'}</span><b>${esc(g.name)}</b></button>`).join('')}
+        ${recentGames.map((g) => `<button type="button" class="rc-pill" data-go="#/game/${g.id}?mode=ai"><span>${g.icon || '🎮'}</span><b>${esc(gameTitle(g))}</b></button>`).join('')}
       </div>
     </section>` : ''}
 
@@ -908,7 +911,10 @@ export function renderLobby(root, params, ctx) {
     <div class="lobby-note">
       <b>COMPLETE ARCADE</b> — 로비 카탈로그 <b>${GAMES.length}종 100% 플레이 가능</b> · 포인트 경제 · 시즌제 · 일일 미션/출석 · 2.5D 아바타 의상실 · 최대 8인 공개 방/다중 관전을 지원합니다.
       <span class="ver">MIND ARENA v${APP_VERSION} · 비현금 게임 전용 포인트</span>
-      <a class="portal-link" href="https://hyosungkwon.github.io/" target="_blank" rel="noopener noreferrer">← 통합 포털로</a>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px">
+        <button type="button" class="portal-link" data-act="open-terms">이용약관 · 개인정보처리방침</button>
+        <a class="portal-link" href="https://hyosungkwon.github.io/" target="_blank" rel="noopener noreferrer">← 통합 포털로</a>
+      </div>
     </div>
   `;
 
@@ -925,7 +931,8 @@ export function renderLobby(root, params, ctx) {
     if (genre !== '전체' && !(g.genres || []).some((x) => x.includes(genre))) return false;
     if (query) {
       const q = query.toLowerCase();
-      const hay = `${g.name} ${g.sub || ''} ${g.desc || ''} ${(g.genres || []).join(' ')}`.toLowerCase();
+      const orig = ORIGINAL_NAMES[g.id];
+      const hay = `${g.name} ${g.sub || ''} ${orig ? `${orig.name} ${orig.sub}` : ''} ${g.desc || ''} ${(g.genres || []).join(' ')}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -1059,7 +1066,7 @@ export function renderLobby(root, params, ctx) {
         const g = src[Math.floor(Math.random() * src.length)];
         const api = openModal({
           kicker: 'RANDOM MATCH PICK',
-          title: `${g.icon || '🎲'} ${g.name}`,
+          title: `${g.icon || '🎲'} ${gameTitle(g)}`,
           body: `<p style="margin:0 0 10px;color:var(--ink-dim);font-size:14px;line-height:1.6">${esc(g.desc)}</p>
             <div class="rb-meta"><span>👥 ${esc(g.playersLabel)}</span><span>🎯 ${esc(g.roundLabel)}</span><span>🏷 ${esc((g.genres || []).join(' · '))}</span></div>`,
           foot: `<button class="btn btn-ghost" data-rp="again" type="button">🔄 다시 뽑기</button>
@@ -1077,6 +1084,11 @@ export function renderLobby(root, params, ctx) {
         });
       };
       showPick();
+      return;
+    }
+    if (t.dataset.act === 'open-terms') {
+      sfx.tap();
+      window.dispatchEvent(new CustomEvent('ma:open-terms', { detail: { tab: 'terms' } }));
       return;
     }
     if (t.dataset.act === 'pass') {

@@ -23,6 +23,7 @@ export const DEFAULT_STATE = {
     match: {},
     hiddenRules: {},
     favorites: [],
+    originalNames: false,
   },
 };
 

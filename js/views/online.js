@@ -20,7 +20,7 @@ import {
 } from '../core/season.js';
 import { MATCH_DEFAULTS, matchPrefs, loadState, favoriteIds } from '../core/store.js';
 import { headToHead } from '../core/stats.js';
-import { GAMES, getGame, playerBucket, APP_VERSION } from '../data.js';
+import { GAMES, getGame, gameTitle, playerBucket, APP_VERSION } from '../data.js';
 import { esc, toast, icons, openModal } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { openShareCardModal } from '../core/share.js';
@@ -340,7 +340,7 @@ function mergeSettings(gameId, raw) {
 
 function gameName(id) {
   const g = getGame(id);
-  return g ? g.name : id;
+  return g ? gameTitle(g) : id;
 }
 
 /* ======================================================================

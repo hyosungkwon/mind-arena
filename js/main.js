@@ -470,23 +470,59 @@ function paintSoundBtn() {
   btn.setAttribute('aria-label', on ? '효과음 끄기' : '효과음 켜기');
 }
 
-function openTermsModal() {
+export function openTermsModal(initialTab = 'terms') {
   const api = openModal({
-    kicker: 'POLICY & NOTICE',
-    title: '이용안내 · 비현금 포인트 고지',
+    kicker: 'POLICY & PRIVACY',
+    title: '이용약관 · 개인정보처리방침',
     body: `<div class="rulebook">
-      <h4>비현금 게임 전용 포인트</h4>
-      <p>MIND ARENA의 모든 포인트(P)와 칩은 <b>게임 진행과 랭킹 재미를 위한 비현금 가상 재화</b>입니다. 어떠한 형태로도 현금 환전·외부 거래·타인 양도를 지원하지 않습니다.</p>
-      <h4>데이터 및 개인정보</h4>
-      <ul>
-        <li>별도 이메일·비밀번호 회원가입 없이 Firebase 익명 인증과 기기 내 저장소(<code>localStorage</code>)만 사용합니다.</li>
-        <li>닉네임, 포인트 잔액, 시즌 랭킹, 온라인 매치 원장은 실시간 대전을 위해 Firebase Realtime Database에 저장됩니다.</li>
-        <li>브라우저 데이터를 삭제하면 로컬 전적과 익명 신원 연결이 초기화될 수 있습니다.</li>
-      </ul>
-      <h4>PWA 홈 화면 설치</h4>
-      <p>모바일 브라우저 메뉴에서 &lsquo;홈 화면에 추가&rsquo;를 선택하면 앱처럼 전체 화면으로 빠르게 실행할 수 있습니다.</p>
+      <div class="av-tabs" role="tablist" style="margin-bottom:12px">
+        <button type="button" data-ptab="terms" class="${initialTab === 'terms' ? 'is-active' : ''}">이용약관</button>
+        <button type="button" data-ptab="privacy" class="${initialTab === 'privacy' ? 'is-active' : ''}">개인정보처리방침</button>
+        <button type="button" data-ptab="pwa" class="${initialTab === 'pwa' ? 'is-active' : ''}">앱 설치</button>
+      </div>
+      <div data-ppane="terms" ${initialTab === 'terms' ? '' : 'hidden'}>
+        <h4>1. 서비스 성격</h4>
+        <p>MIND ARENA는 두뇌·추리·심리전 기반의 비상업/엔터테인먼트 웹 게임 아케이드입니다.</p>
+        <h4>2. 비현금 가상 재화 고지 (불변 원칙)</h4>
+        <ul>
+          <li>앱 내 모든 재화 — <b>대전 포인트(P), 아레나 코인(C), 스타 젬(💎), 게임 내 칩·골드</b> — 는 게임 진행, 랭킹, 순수 치장(아바타·의상) 목적의 <b>비현금 가상 재화</b>입니다.</li>
+          <li>어떠한 경우에도 <b>현금 환전, 외부 거래, 타인 양도, 경품 교환</b>을 지원하지 않으며 재산적 가치를 가지지 않습니다.</li>
+        </ul>
+        <h4>3. 공정 플레이 및 시즌 운영</h4>
+        <ul>
+          <li>비정상 스크립트, 데이터 변조, 반복 고의 패배(어뷰징)가 확인되면 사전 통보 없이 랭킹 제외·기록 초기화 조치를 할 수 있습니다.</li>
+          <li>시즌 종료 시 시즌 포인트는 초기화되며, 보유 지갑(P·C·💎)과 아바타 보유 목록은 이월됩니다.</li>
+        </ul>
+      </div>
+      <div data-ppane="privacy" ${initialTab === 'privacy' ? '' : 'hidden'}>
+        <h4>1. 수집 항목</h4>
+        <ul>
+          <li><b>익명 모드(기본)</b>: 사용자가 직접 입력한 닉네임, Firebase 익명 인증 식별자(UID), 게임 전적·포인트·시즌 랭킹·아바타 설정. (이메일·전화번호·실명 등 개인식별정보 미수집)</li>
+          <li><b>Google 계정 연동 선택 시</b>: Google 인증 식별자(UID) 및 이메일 주소(계정 복구·다기기 동기화 확인 외 마케팅·제3자 제공 일절 미사용).</li>
+        </ul>
+        <h4>2. 보관 및 이용 목적</h4>
+        <p>실시간 온라인 방 매칭, 랭킹·시즌 집계, 지갑·의상실 클라우드 동기화 및 부정 이용 방지를 위해 기기 로컬 저장소(<code>localStorage</code>)와 Google Firebase Realtime Database / Authentication에 보관합니다.</p>
+        <h4>3. 이용자 권리 및 데이터 삭제</h4>
+        <ul>
+          <li>로컬 전적은 앱 내 <b>전적 &gt; 전적 초기화</b> 또는 브라우저 데이터 삭제로 즉시 제거할 수 있습니다.</li>
+          <li>Google 연동 해제 및 온라인 랭킹·계정 데이터 삭제는 설정 메뉴 또는 운영자 문의 채널을 통해 지체 없이 파기할 수 있습니다.</li>
+          <li><b>광고 추적 쿠키 및 제3자 마케팅 SDK를 일절 사용하지 않습니다.</b></li>
+        </ul>
+      </div>
+      <div data-ppane="pwa" ${initialTab === 'pwa' ? '' : 'hidden'}>
+        <h4>PWA 홈 화면 설치 안내</h4>
+        <p>모바일 브라우저 메뉴에서 &lsquo;홈 화면에 추가&rsquo;를 선택하면 앱처럼 전체 화면으로 빠르게 실행할 수 있으며, 최신 게임 패치가 자동으로 반영됩니다.</p>
+      </div>
     </div>`,
     foot: `<button class="btn btn-gold btn-block" data-act="close" type="button">확인</button>`,
+  });
+  api.body.addEventListener('click', (e) => {
+    const tb = e.target.closest('[data-ptab]');
+    if (!tb) return;
+    sfx.tap();
+    const k = tb.dataset.ptab;
+    api.body.querySelectorAll('[data-ptab]').forEach((b) => b.classList.toggle('is-active', b === tb));
+    api.body.querySelectorAll('[data-ppane]').forEach((p) => { p.hidden = p.dataset.ppane !== k; });
   });
   api.foot.querySelector('[data-act="close"]').addEventListener('click', () => api.close());
 }
@@ -558,8 +594,9 @@ function openSettings() {
         </div>
         <div class="name-row">
           <button class="btn btn-ghost btn-sm" id="st-install" type="button">📲 앱 설치</button>
-          <button class="btn btn-ghost btn-sm" id="st-terms" type="button">이용안내 · 고지</button>
+          <button class="btn btn-ghost btn-sm" id="st-terms" type="button">📜 약관 · 개인정보</button>
         </div>
+        <button class="btn btn-ghost btn-sm" id="st-orig-names" type="button">🏷 오리지널 명칭 (공개판): ${state.prefs.originalNames ? '켜짐' : '꺼짐'}</button>
         ${hiddenAutoRuleCount() > 0 ? `<button class="btn btn-ghost btn-sm" id="st-reset-rules" type="button">📖 숨긴 게임 규칙 팝업 다시 켜기 (${hiddenAutoRuleCount()}종)</button>` : ''}
       </div>`,
     foot: `<button class="btn btn-ghost" data-act="close" type="button">닫기</button>
@@ -615,8 +652,20 @@ function openSettings() {
   api.body.querySelector('#st-terms').addEventListener('click', () => {
     sfx.tap();
     api.close();
-    openTermsModal();
+    openTermsModal('terms');
   });
+  const origBtn = api.body.querySelector('#st-orig-names');
+  if (origBtn) {
+    origBtn.addEventListener('click', () => {
+      const next = !window.__MA_ORIGINAL_NAMES;
+      window.__MA_ORIGINAL_NAMES = next;
+      setPref('originalNames', next);
+      origBtn.textContent = `🏷 오리지널 명칭 (공개판): ${next ? '켜짐' : '꺼짐'}`;
+      sfx.tap();
+      toast(next ? '공개판 오리지널 명칭 모드를 켰습니다' : '기본 명칭 모드로 돌아왔습니다', 1600);
+      render();
+    });
+  }
   const rrBtn = api.body.querySelector('#st-reset-rules');
   if (rrBtn) {
     rrBtn.addEventListener('click', () => {
@@ -640,6 +689,10 @@ function boot() {
   initFx();
   initAuthSync();
   const state = loadState();
+  window.__MA_ORIGINAL_NAMES = !!(state.prefs && state.prefs.originalNames);
+  window.addEventListener('ma:open-terms', (e) => {
+    openTermsModal((e && e.detail && e.detail.tab) || 'terms');
+  });
   setSound(state.prefs.sound !== false);
   if (state.prefs.bgm === true) {
     // 브라우저 자동재생 정책상 첫 사용자 제스처에서 부드럽게 시작

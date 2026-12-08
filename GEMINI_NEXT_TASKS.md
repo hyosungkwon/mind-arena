@@ -2,9 +2,9 @@
 
 > **읽는 사람**: PC에서 Antigravity(`agy`) / Gemini CLI로 이 저장소를 구현하는 작업자.
 > **먼저 읽을 것**: `AGENTS.md` → `GEMINI.md`(§7 작업 순서, §9 하지 말 것) → `ROADMAP.md`(§7 게임 색인, §8 Phase, §10 열린 질문, §11 아바타) → 이 문서.
-> **작성 기준**: 2026-12-08 23:00 KST · `main` = `bd9bfdf` (`v7.2.0`) · 라이브 <https://hyosungkwon.github.io/mind-arena/> · **배포 50종 · 50종 전수 390/360px QA ALL-PASS** *(디지털 관리 대상 124종 중 52건 = 42% · 신체/현장 40종 제외)*
-> **작업 순서**: 작업 0~7 **전부 완료**(Phase 16 = 50종 마일스톤 · v7.0.1) → 작업 8 중 **8-2·8-3·8-6이 소유자/Pickle 대기** → **작업 9(신규 · Impeccable UI)** 를 지금 진행한다. 각 작업 끝에 `APP_VERSION`·`sw.js` `VERSION`·`ROADMAP.md`를 함께 갱신한다(`GEMINI.md` §3).
-> **갱신(2026-12-08 23:00)**: 기준을 `v7.1.0` → **`v7.2.0`** 으로 올렸다(`v7.1.1` 50종 온라인 desync·`maxSeats`·`flushPublish`·결과화면 넘침 수정 → `v7.2.0` 모바일 뒤로가기 확인 가드·명시적 이탈 몰수·50/50 `createActSync`). **작업 9(npx impeccable detect 로비·게임 카드 UI)를 신설**했다.
+> **작성 기준**: 2026-12-09 · `main` = `v7.15.0` · 라이브 <https://hyosungkwon.github.io/mind-arena/> · **배포 58종 · 58종 전수 390/360px & 멀티 온라인 QA ALL-PASS** *(디지털 관리 대상 124종 중 60건 = 48% · 신체/현장 40종 제외)*
+> **작업 상태**: 작업 0~7 **완료** · **작업 9 (`npx impeccable detect` 전체 0건) 완료 (`v7.10.0`)** · **Google 로그인 무손실 승격/클라우드 동기화 완료 (`v7.9.0`)** · **Phase 17~18 8종 완료 (58종, `v7.3.0~v7.14.0`)** · **약관/개인정보처리방침 UI & 58종 오리지널 명칭 전환 인프라 완료 (`v7.15.0`)**.
+> **남은 소유자 수동 작업**: ① Firebase 콘솔 `mind_arena/leaderboard/__seasons/current` 시즌 2 전환 (8-2) · ② 피클 시즌 2 아바타 PNG 입고 후 매니페스트 등록 (8-3) · ③ 외부 공개 시 `prefs.originalNames` 기본값 `true` 플립 및 Firebase Auth Google Provider 활성화 확인.
 > **PC에서 붙여넣을 한 줄**: `E:\project\2027\mind-arena 폴더에서 git pull 후 GEMINI_NEXT_TASKS.md 작업 9(npx impeccable detect baseline → 로비·게임 카드 UI 다듬기)를 진행하고, dev/preview.html?bench=1&w=360 50종 QA 실패 0과 콘솔 0을 확인해 push해줘`
 
 ---
@@ -13,10 +13,10 @@
 
 | 항목 | 값 |
 |---|---|
-| 버전 | `js/data.js` `APP_VERSION = '7.2.0'` · `sw.js` `VERSION = 'mind-arena-v7.2.0'` |
-| 카탈로그 | **50종 배포 완료 (🎉 50종 마일스톤 + 50종 전수 390/360px QA ALL-PASS!)** |
+| 버전 | `js/data.js` `APP_VERSION = '7.15.0'` · `sw.js` `VERSION = 'mind-arena-v7.15.0'` |
+| 카탈로그 | **58종 배포 완료 (Phase 1~18 · 58종 전수 390/360px & 멀티 온라인 QA ALL-PASS!)** |
 | 아바타 | 2등신 SD PNG 스킨 10종(남 6·여 4) · 모자 4종(`js/core/avatar-skins.js`) |
-| 온라인 | `mind_arena/rooms` · 랭킹 `mind_arena/leaderboard` (Firebase 익명 로그인) |
+| 온라인 | `mind_arena/rooms` · 랭킹 `mind_arena/leaderboard` (Firebase 익명 + Google 무손실 승격 `js/core/auth.js`) |
 | 로비 | 하단에 통합 포털 링크 `← 통합 포털로`(`https://hyosungkwon.github.io/`) 추가됨 (v4.12.0) |
 
 **이미 끝난 것** — Phase 9-8 · v4.3.4(UI 순화·온라인 안정화) · v4.6.1(360px 접근성) · **Phase 13~16(게임 34→50종)** · v7.0.1(50종 전수 QA) · **v7.1.1(50종 온라인 desync·`maxSeats`·`flushPublish`·결과화면 넘침 수정)** · **v7.2.0(모바일 뒤로가기 확인 가드·명시적 이탈 몰수 정산·50/50 `createActSync`)** . **다시 만들지 않는다.**
