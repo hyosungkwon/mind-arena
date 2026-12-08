@@ -275,6 +275,7 @@ export const MATCH_DEFAULTS = {
   seedpoker: { seats: 4, rounds: 5, chips: 25, fillAi: true, timer: 30 },
   mysteryexchange: { seats: 5, rounds: 6, fillAi: true, timer: 40 },
   mysterysign: { wins: 3, timer: 30 },
+  garnetthief: { seats: 5, rounds: 6, fillAi: true, timer: 30 },
 };
 
 export function matchPrefs(gameId) {

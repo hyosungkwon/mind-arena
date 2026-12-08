@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.11.0';
+export const APP_VERSION = '7.12.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1203,6 +1203,22 @@ const RULES_MSY = `
 </ul>
 `;
 
+const RULES_GT = `
+<div class="rb-kicker">한눈에</div>
+<p>매 라운드 금고에 쌓인 <b>보석(가넷)</b>을 두고 4가지 캐릭터 중 1장을 동시에 비밀 선택해 최다 보석을 겨루는 4~8인 블러핑 심리전입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 라운드</span><b>4~8인 · 6라운드 (옵션 5·8R)</b></div>
+  <div class="kv-row"><span>금고 이월</span><b>아무도 못 털거나 남은 잔액은 다음 라운드 금고에 이월!</b></div>
+</div>
+<div class="rb-kicker">4가지 캐릭터 능력</div>
+<ul>
+  <li><b>🕶️ 마피아</b> — 경찰이 0명이면 금고 보석을 독식/균등 분배합니다. 경찰이 1명이라도 있으면 체포되어 <b>−2보석 벌금</b>!</li>
+  <li><b>🚔 경찰</b> — 마피아가 1명 이상이면 전원 체포해 <b>금고 + 벌금</b>을 경찰끼리 분배합니다. 마피아가 없으면 0보석.</li>
+  <li><b>🤝 카르텔</b> — 2명 이상 함께 선택하면 안정 배당 각 <b>+3보석</b> (혼자 선택하면 +1보석).</li>
+  <li><b>🪙 거지</b> — 충돌 없는 평화 라운드에 <b>+2보석</b>, 경찰 단속 발동 시 <b>+1보석</b>을 안전하게 챙깁니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1661,6 +1677,12 @@ export const GAMES = [
     genres: ['추리', '퍼즐', '수싸움'], roundLabel: '숨은 연산 ★ · 먼저 3승',
     desc: '예시와 숫자 실험(A★B)으로 숨겨진 연산 법칙을 간파해 결승 문제 정답을 먼저 맞히는 1:1 결승 추리전!',
     playable: true, phase: 18, accent: 'gold', icon: '★', rules: RULES_MSY,
+  },
+  {
+    id: 'garnetthief', name: '가넷도둑', sub: 'GARNET THIEF', players: 8, playersLabel: '4~8인',
+    genres: ['심리', '정치', '다인'], roundLabel: '4역할 눈치전 · 금고 이월',
+    desc: '마피아·경찰·카르텔·거지 4역할을 동시 비밀 선택! 경찰 없는 틈에 보석 금고를 털거나 마피아를 낚는 4~8인 심리전.',
+    playable: true, phase: 18, accent: 'crimson', icon: '🕶️', rules: RULES_GT,
   },
 ];
 

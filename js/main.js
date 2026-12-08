@@ -77,6 +77,7 @@ const GAME_LOADERS = {
   seedpoker: () => import('./games/seedpoker.js').then((m) => m.mountSeedPoker),
   mysteryexchange: () => import('./games/mysteryexchange.js').then((m) => m.mountMysteryExchange),
   mysterysign: () => import('./games/mysterysign.js').then((m) => m.mountMysterySign),
+  garnetthief: () => import('./games/garnetthief.js').then((m) => m.mountGarnetThief),
 };
 
 const screen = $('#screen');

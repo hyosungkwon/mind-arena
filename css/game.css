@@ -7114,3 +7114,46 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
   font-size: 13px;
 }
 .msy-star { color: var(--gold-hi); font-size: 16px; margin: 0 2px; }
+
+/* ==========================================================================
+   v7.12.0 — 가넷도둑 (GARNET THIEF · 4~8인 보석 금고 눈치전)
+   ========================================================================== */
+.gt-vault {
+  margin-top: 10px;
+  padding: 12px 10px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--gold);
+  background: var(--gold-soft);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gt-vault span { font-size: 11px; font-weight: 800; color: var(--gold); letter-spacing: .04em; }
+.gt-vault b { font-family: var(--font-num); font-size: 24px; color: var(--gold-hi); }
+.gt-vault small { font-size: 11px; color: var(--ink-dim); }
+.gt-roles {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.gt-role-btn {
+  padding: 10px 9px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--ink);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  min-height: 76px;
+}
+.gt-role-btn:hover { border-color: var(--gold); background: var(--gold-soft); }
+.gt-role-btn:active { transform: scale(.98); }
+.gt-r-top { display: flex; align-items: center; gap: 6px; }
+.gt-r-top i { font-style: normal; font-size: 18px; }
+.gt-r-top b { font-size: 13.5px; color: var(--ink); }
+.gt-role-btn small { font-size: 11px; color: var(--ink-dim); line-height: 1.35; word-break: keep-all; }
