@@ -6826,3 +6826,98 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
   grid-template-columns: auto minmax(0, 1fr);
   gap: 8px;
 }
+
+/* ==========================================================================
+   v7.4.0 — 균형의 만칼라 (MANCALA BALANCE)
+   ========================================================================== */
+.mc-board {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mc-store {
+  padding: 9px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mc-store.is-turn { border-color: var(--gold); background: var(--gold-soft); }
+.mc-store.is-last { box-shadow: inset 0 0 0 1px rgba(99, 230, 255, .45); }
+.mc-st-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.mc-st-top b { font-family: var(--font-num); font-size: 18px; color: var(--gold-hi); }
+.mc-st-top i { font-style: normal; font-size: 11px; margin-left: 2px; color: var(--ink-mute); }
+.mc-st-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11.5px;
+  font-family: var(--font-num);
+  color: var(--ink);
+}
+.mc-bal {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--green);
+}
+.mc-dir-hint {
+  font-size: 10.5px;
+  color: var(--ink-mute);
+  letter-spacing: .04em;
+  display: flex;
+  justify-content: flex-start;
+}
+.mc-dir-hint.is-mine { justify-content: flex-end; color: var(--gold); }
+.mc-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.mc-pit {
+  height: 68px;
+  padding: 5px 3px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  transition: border-color .15s ease, transform .12s ease, background .15s ease;
+}
+.mc-pit.is-can { border-color: var(--gold); background: rgba(217, 182, 95, .1); cursor: pointer; }
+.mc-pit.is-can:active { transform: scale(.96); }
+.mc-pit.is-last { box-shadow: inset 0 0 0 2px rgba(63, 224, 161, .55); }
+.mc-cnt { font-family: var(--font-num); font-size: 15px; font-weight: 900; color: var(--ink); line-height: 1; }
+.mc-pit.is-can .mc-cnt { color: var(--gold-hi); }
+.mc-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  max-height: 36px;
+  overflow: hidden;
+}
+.mc-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.mc-dot.c-r { background: #ff5f6d; }
+.mc-dot.c-b { background: #4cc9f0; }
+.mc-dot.c-g { background: #f4c44e; }
+.mc-more { font-style: normal; font-size: 9px; font-weight: 800; color: var(--ink-mute); }

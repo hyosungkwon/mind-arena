@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.3.0';
+export const APP_VERSION = '7.4.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1139,6 +1139,22 @@ const RULES_NJ = `
 </ul>
 `;
 
+const RULES_MANCALA = `
+<div class="rb-kicker">한눈에</div>
+<p>6구멍 × 2줄 만칼라 보드에서 <b>빨강·파랑·골드 3색 구슬</b>을 반시계 방향으로 씨 뿌리며, 창고의 <b>총 구슬 수 + 3색 균형 보너스</b>로 겨루는 1:1 전략 보드게임입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 구성</span><b>2인 (1:1) · 12구멍 + 양쪽 창고 · 3색 구슬</b></div>
+  <div class="kv-row"><span>보너스 턴</span><b>마지막 구슬이 내 창고에 닿으면 한 번 더!</b></div>
+  <div class="kv-row"><span>가로채기</span><b>빈 내 구멍에 닿으면 맞은편 구슬 통째로 획득</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>씨 뿌리기</b> — 내 구멍 중 비어 있지 않은 칸을 탭하면 그 구슬을 모두 집어 반시계 방향으로 1개씩 놓습니다(상대 창고는 건너뜀).</li>
+  <li><b>3색 균형 보너스</b> — 최종 점수는 <b>창고 총 구슬 + (🔴·🔵·🟡 중 가장 적은 색 개수 × 2)</b>입니다. 세 색 개수가 완벽히 같으면 <b>+4점 추가 보너스</b>!</li>
+  <li><b>종료</b> — 한쪽 6구멍이 모두 비면 남은 구슬을 각자 창고로 회수하고 최종 점수가 높은 쪽이 승리합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1571,6 +1587,12 @@ export const GAMES = [
     genres: ['전략', '심리', '추리'], roundLabel: '5×4 보드 · 1>7 역전',
     desc: '👑왕과 숫자 1~7을 비공개 배치하고 부딪혀 승부하는 블라인드 장기! 1이 7을 잡는 역전 심리전으로 상대 왕을 노리세요.',
     playable: true, phase: 17, accent: 'gold', icon: '♟️', rules: RULES_NJ,
+  },
+  {
+    id: 'mancala', name: '균형의 만칼라', sub: 'MANCALA BALANCE', players: 2, playersLabel: '2인 (1:1)',
+    genres: ['전략', '수싸움', '퍼즐'], roundLabel: '3색 구슬 · 균형 보너스',
+    desc: '빨강·파랑·골드 3색 구슬을 씨 뿌려 연속 턴과 맞은편 가로채기를 노리세요! 총 구슬 + 3색 균형 보너스로 승부하는 만칼라.',
+    playable: true, phase: 17, accent: 'green', icon: '⚖️', rules: RULES_MANCALA,
   },
 ];
 

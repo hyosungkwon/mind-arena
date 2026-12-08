@@ -271,6 +271,7 @@ export const MATCH_DEFAULTS = {
   loyalists: { seats: 6, fillAi: true, timer: 35 },
   monsterrace: { seats: 5, fillAi: true, timer: 30 },
   numberjangki: { turns: 60, timer: 30 },
+  mancala: { perPit: 4, timer: 30 },
 };
 
 export function matchPrefs(gameId) {
