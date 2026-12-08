@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.12.0';
+export const APP_VERSION = '7.13.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1219,6 +1219,22 @@ const RULES_GT = `
 </ul>
 `;
 
+const RULES_HW = `
+<div class="rb-kicker">한눈에</div>
+<p>매 라운드 36개 단어 사전 속에 숨겨진 <b>정답 단어 1개</b>를 유사도(%) 단서로 먼저 찾아내는 2~6인 의미 추리전입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 라운드</span><b>2~6인 · 3라운드 (옵션 2·4R)</b></div>
+  <div class="kv-row"><span>단서 보너스</span><b>최고 유사도 갱신 +1점 · 100% 정답 적중 +5점</b></div>
+  <div class="kv-row"><span>단계별 힌트</span><b>3회 탐색 후 글자 수 공개 · 6회 탐색 후 초성 공개!</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>공유 유사도 보드</b> — 내가 탐색한 단어와 유사도(%)는 모든 참가자에게 공개됩니다. 남의 단서에서 갈래를 좁혀 정답을 가로채세요!</li>
+  <li><b>카테고리 필터</b> — 자연·음식·도시·감정·사물·동물 6개 분야 탭으로 후보를 빠르게 탐색할 수 있습니다.</li>
+  <li><b>10회 탐색 상한</b> — 10회 안에 정답이 나오지 않으면 가장 높은 유사도를 기록한 참가자가 +3점을 획득합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1683,6 +1699,12 @@ export const GAMES = [
     genres: ['심리', '정치', '다인'], roundLabel: '4역할 눈치전 · 금고 이월',
     desc: '마피아·경찰·카르텔·거지 4역할을 동시 비밀 선택! 경찰 없는 틈에 보석 금고를 털거나 마피아를 낚는 4~8인 심리전.',
     playable: true, phase: 18, accent: 'crimson', icon: '🕶️', rules: RULES_GT,
+  },
+  {
+    id: 'hiddenword', name: '히든 워드', sub: 'HIDDEN WORD', players: 6, playersLabel: '2~6인',
+    genres: ['추리', '퍼즐', '다인'], roundLabel: '유사도(%) · 초성 힌트',
+    desc: '단어 탐색으로 공개되는 의미 유사도(%)와 초성 힌트를 조합해 숨겨진 정답 단어를 가장 먼저 맞히는 2~6인 언어 추리전!',
+    playable: true, phase: 18, accent: 'cyan', icon: '🔤', rules: RULES_HW,
   },
 ];
 

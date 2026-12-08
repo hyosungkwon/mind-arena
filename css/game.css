@@ -7157,3 +7157,92 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .gt-r-top i { font-style: normal; font-size: 18px; }
 .gt-r-top b { font-size: 13.5px; color: var(--ink); }
 .gt-role-btn small { font-size: 11px; color: var(--ink-dim); line-height: 1.35; word-break: keep-all; }
+
+/* ==========================================================================
+   v7.13.0 — 히든 워드 (HIDDEN WORD · 2~6인 유사도 단어 추리)
+   ========================================================================== */
+.hw-status {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.hw-stat-cell {
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hw-stat-cell span { font-size: 10px; color: var(--ink-mute); font-weight: 700; }
+.hw-stat-cell b { font-family: var(--font-num); font-size: 13px; color: var(--gold-hi); }
+.hw-clues, .hw-picker {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+}
+.hw-clue-list { display: flex; flex-direction: column; gap: 6px; }
+.hw-clue-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 62px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.hw-cw { display: flex; flex-direction: column; min-width: 0; }
+.hw-cw b { font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hw-cw small { font-size: 10px; color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hw-cbar { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, .07); overflow: hidden; display: block; }
+.hw-cbar i { display: block; height: 100%; border-radius: 999px; background: var(--cyan); }
+.hw-clue-row.is-hot .hw-cbar i, .hw-clue-row.is-hit .hw-cbar i { background: var(--gold-hi); }
+.hw-clue-row.is-warm .hw-cbar i { background: var(--green); }
+.hw-csim { font-style: normal; font-family: var(--font-num); font-size: 12px; font-weight: 800; text-align: right; color: var(--ink); }
+.hw-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.hw-cat-btn {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hw-cat-btn.is-on { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-hi); }
+.hw-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.hw-word-btn {
+  padding: 7px 4px;
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+}
+.hw-word-btn:hover:not(:disabled) { border-color: var(--gold); background: var(--gold-soft); }
+.hw-word-btn.is-used { opacity: .45; border-style: dashed; }
+.hw-word-btn small { font-family: var(--font-num); font-size: 10px; color: var(--gold); }

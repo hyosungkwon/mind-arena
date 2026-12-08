@@ -656,6 +656,16 @@ function artFor(g) {
       <div class="art-vs">GARNET THIEF · 4~8P</div>
     </div>`;
   }
+  if (g.id === 'hiddenword') {
+    return `<div class="gc-art">
+      <div class="art-glow"></div>
+      <div class="art-tiles">
+        <div class="art-tile t-black"><span>🔥88%</span></div>
+        <div class="art-tile t-white"><span>🔤?</span></div>
+      </div>
+      <div class="art-vs">HIDDEN WORD · 2~6P</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

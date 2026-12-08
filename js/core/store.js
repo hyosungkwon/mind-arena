@@ -276,6 +276,7 @@ export const MATCH_DEFAULTS = {
   mysteryexchange: { seats: 5, rounds: 6, fillAi: true, timer: 40 },
   mysterysign: { wins: 3, timer: 30 },
   garnetthief: { seats: 5, rounds: 6, fillAi: true, timer: 30 },
+  hiddenword: { seats: 4, rounds: 3, fillAi: true, timer: 30 },
 };
 
 export function matchPrefs(gameId) {
