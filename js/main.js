@@ -80,6 +80,7 @@ const GAME_LOADERS = {
   garnetthief: () => import('./games/garnetthief.js').then((m) => m.mountGarnetThief),
   hiddenword: () => import('./games/hiddenword.js').then((m) => m.mountHiddenWord),
   hitstay: () => import('./games/hitstay.js').then((m) => m.mountHitStay),
+  piggybank: () => import('./games/piggybank.js').then((m) => m.mountPiggyBank),
 };
 
 const screen = $('#screen');

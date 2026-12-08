@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.17.0';
+export const APP_VERSION = '7.18.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1252,6 +1252,21 @@ const RULES_HS = `
 </ul>
 `;
 
+const RULES_PB = `
+<div class="rb-kicker">한눈에</div>
+<p>저금통에 <b>0~3개의 동전을 몰래 넣고</b> 새로운 누적 합계를 선언하며, 상대의 거짓말을 <b>🔨 저금통 깨기</b>로 적발하는 2~4인 블러핑 생존전입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 목숨</span><b>2~4인 · 시작 목숨 2개 (옵션 3개)</b></div>
+  <div class="kv-row"><span>투입 &amp; 선언</span><b>0~3개 비밀 투입 후 직전 선언보다 큰 수 선언</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>🔨 저금통 깨기 (의심)</b> — 직전 선언자가 거짓말을 했거나(실제 합 ≠ 선언) 한계를 넘겼다면 직전 선언자 목숨 <b>−1 ❤️</b>!</li>
+  <li><b>오인 의심 벌칙</b> — 저금통을 깼는데 실제 동전 수가 선언과 정확히 일치하면 도전자 목숨 <b>−1 ❤️</b>!</li>
+  <li><b>한계 도달</b> — 선언이 한계치에 닿으면 다음 차례는 반드시 저금통을 깨야 합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1729,6 +1744,14 @@ export const GAMES = [
     desc: '비공개 카드 1장과 추가 드로우로 목표 한계 숫자 직전까지 치고 올라가는 3~6인 베팅 심리전! 초과 시 즉시 BUST.',
     playable: true, phase: 18, accent: 'gold', icon: '🃏', rules: RULES_HS,
   },
+
+  /* ---------- Phase 19 (명작 4종 · 59~62종) ---------- */
+  {
+    id: 'piggybank', name: '돼지 저금통', sub: 'PIGGY BANK', players: 4, playersLabel: '2~4인',
+    genres: ['심리', '기억', '수싸움'], roundLabel: '0~3개 비밀 투입 · 의심 깨기',
+    desc: '저금통에 동전을 비밀 투입하고 누적 합계를 선언! 거짓말을 간파해 🔨저금통을 깨고 살아남는 2~4인 블러핑전.',
+    playable: true, phase: 19, accent: 'crimson', icon: '🐷', rules: RULES_PB,
+  },
 ];
 
 export const ORIGINAL_NAMES = {
@@ -1790,6 +1813,7 @@ export const ORIGINAL_NAMES = {
   garnetthief:     { name: '젬 하이스트', sub: 'GEM HEIST' },
   hiddenword:      { name: '시맨틱 헌트', sub: 'SEMANTIC HUNT' },
   hitstay:         { name: '리밋 21 베팅', sub: 'LIMIT CARD BETTING' },
+  piggybank:       { name: '피기 뱅크 블러프', sub: 'PIGGY BANK' },
 };
 
 export function useOriginalNames() {

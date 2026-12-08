@@ -7326,3 +7326,38 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
   gap: 6px;
 }
 .hs-stay-row .btn { padding: 9px 4px; font-size: 12px; }
+
+/* ==========================================================================
+   v7.18.0 — 돼지 저금통 (PIGGY BANK · 2~4인 동전 기억·의심 심리전)
+   ========================================================================== */
+.pb-jar {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--gold);
+  background: var(--gold-soft);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pb-jar-ico { font-size: 34px; line-height: 1; flex-shrink: 0; }
+.pb-jar-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pb-jar-info span { font-size: 12px; font-weight: 700; color: var(--gold); }
+.pb-jar-info b { font-family: var(--font-num); font-size: 24px; color: var(--gold-hi); line-height: 1.1; }
+.pb-jar-info small { font-size: 12px; color: var(--ink-dim); }
+.pb-panel {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pb-sec { display: flex; flex-direction: column; gap: 6px; }
+.pb-lbl { font-size: 12px; font-weight: 800; color: var(--ink-dim); }
+.pb-row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pb-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pb-acts { display: flex; gap: 8px; }
+.pb-acts .btn { flex: 1; font-size: 13.5px; }
