@@ -14,7 +14,7 @@ import { openRules } from '../views/lobby.js';
 import { SEAT_ORDER, settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const TIMER_OPTIONS = [0, 15, 30, 60];
@@ -271,6 +271,7 @@ export function mountWallGo(root, params, ctx) {
   const isOnline = modeParam === 'online' && !!room;
   const isHost = !isOnline || room.seat === 'A';
   const mySeat = isOnline ? room.seat : 'A';
+  const actSync = createActSync({ seat: mySeat, isHost });
   const isLocal = modeParam === 'local';
 
   const saved = loadState();
@@ -411,6 +412,8 @@ export function mountWallGo(root, params, ctx) {
 
   function startMatch() {
     clearTimeout(aiTimer);
+    if (isOnline && isHost) actSync.clearRejectHost();
+    resetOnlineRecord(S);
     buildParticipants();
     const n = S.size === 5 ? 5 : 7;
     S.size = n;
@@ -571,13 +574,18 @@ export function mountWallGo(root, params, ctx) {
       winner: S.winner,
       scores: S.scores,
       maxRegion: S.maxRegion,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || snap.gameId !== 'wallgo' || dead) return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
+    if (rejected) { sfx.error(); toast(rejected.reason || '판이 갱신되었습니다', 1800); }
     const wasEnd = S.phase === 'end';
     Object.assign(S, snap);
+    if (wasEnd && S.phase === 'play') resetOnlineRecord(S);
     if (S.phase === 'end' && !wasEnd) {
       recordMultiOnlineMatchOnce(S, {
         gameId: 'wallgo',
@@ -821,9 +829,10 @@ export function mountWallGo(root, params, ctx) {
       const p = S.pieces.find((x) => x.id === S.selectedId);
       if (!p || hasWall(S.walls, S.size, p.r, p.c, dir)) return;
       if (isOnline && !isHost) {
+        if (actSync.isLocked()) return;
         const orig = S.movedFrom || { id: p.id, r: p.r, c: p.c };
         // 게스트: 이동+벽을 단일 액션으로 호스트에 전달
-        sendAction({ t: 'turn', pieceId: orig.id, r: p.r, c: p.c, dir });
+        sendAction({ t: 'turn', pieceId: orig.id, r: p.r, c: p.c, dir, seq: actSync.nextSeq() });
         // 로컬 임시 이동은 스냅샷으로 확정
         S.step = 'move';
         S.movedFrom = null;
@@ -869,7 +878,8 @@ export function mountWallGo(root, params, ctx) {
       if (!dirs.length) {
         // 4면 모두 막혀있으면 벽 없이 턴 종료
         if (isOnline && !isHost) {
-          sendAction({ t: 'turn', pieceId: selPiece.id, r, c, dir: '' });
+          if (actSync.isLocked()) return;
+          sendAction({ t: 'turn', pieceId: selPiece.id, r, c, dir: '', seq: actSync.nextSeq() });
           S.movedFrom = null;
           paint();
         } else {
@@ -888,11 +898,16 @@ export function mountWallGo(root, params, ctx) {
     unsubs.push(watchRoomReturn(room, ctx, () => dead));
     if (isHost) {
       unsubs.push(room.onAction((act) => {
-        if (dead || S.phase !== 'play') return;
+        if (dead || !act) return;
+        actSync.ackHost(act);
+        if (act.t === 'sync') { flushPublish(makeSnapshot()); return; }
+        if (S.phase !== 'play') { if (act.seq) flushPublish(makeSnapshot()); return; }
         const cur = currentP();
-        if (!cur || act.seat !== cur.seat) return;
+        if (!cur || act.seat !== cur.seat) { if (act.seq) flushPublish(makeSnapshot()); return; }
         if (act.t === 'turn') {
           commitFullTurn({ pieceId: Number(act.pieceId), r: Number(act.r), c: Number(act.c), dir: String(act.dir || '') });
+          flushPublish(makeSnapshot());
+        } else if (act.seq) {
           flushPublish(makeSnapshot());
         }
       }));

@@ -6,9 +6,11 @@
    · 정산은 wallet.js의 정산 클레임으로 1회만 반영된다(이중 정산 방지).
    ========================================================================== */
 
-import { currentSession, backToLobby, closeRoom, closeSession, SEAT_ORDER } from './net.js';
+import { currentSession, backToLobby, closeRoom, closeSession, patchMeta, serverNow, SEAT_ORDER } from './net.js';
 import { finishOnlineMatch, finishMultiOnlineMatch, matchRecordKey, isMatchFinishing } from './netplay.js';
-import { toast } from './ui.js';
+import { addMatch } from './store.js';
+import { toast, esc } from './ui.js';
+import { sfx } from './sfx.js';
 
 const GRACE_MS = 15000;
 
@@ -117,12 +119,23 @@ export function mountOnlineGuard({ room, ctx, gameId }) {
     if (!list.length) return;
     list.forEach((p) => { if (peerOnline(p.seat)) sawOnline[p.seat] = true; });
 
-    // 명시적 이탈(나가기 버튼)은 남은 쪽이 즉시 판정할 수 있게 유예를 짧게 준다
+    // 명시적 이탈(나가기 확인 후 이탈)은 짧은 대기(1.5초) 후 즉시 몰수승 처리,
+    // 네트워크 끊김 등 비의도적 이탈은 기존 15초 재접속 유예(GRACE_MS)를 그대로 유지한다.
     let abandoned = null;
+    let explicitLeave = false;
     try {
       const ab = meta.abandon ? (typeof meta.abandon === 'string' ? JSON.parse(meta.abandon) : meta.abandon) : null;
-      if (ab && ab.seat && ab.seat !== room.seat) abandoned = ab.seat;
+      if (ab && ab.seat && ab.seat !== room.seat) {
+        abandoned = ab.seat;
+        explicitLeave = !!ab.explicit;
+      }
     } catch { /* noop */ }
+
+    if (abandoned && explicitLeave) {
+      if (pending) hideCard();
+      settleForfeit(abandoned, true);
+      return;
+    }
 
     const offlineSeats = list.filter((p) => !peerOnline(p.seat) && (sawOnline[p.seat] || abandoned)).map((p) => p.seat);
     const allGone = offlineSeats.length === list.length;
@@ -136,7 +149,7 @@ export function mountOnlineGuard({ room, ctx, gameId }) {
     showCard(abandoned || offlineSeats[0], abandoned ? 6000 : GRACE_MS);
   }
 
-  async function settleForfeit(seatLeft) {
+  async function settleForfeit(seatLeft, isExplicit = false) {
     if (dead || settled) return;
     if (status() !== 'playing') return;
     settled = true;
@@ -155,7 +168,7 @@ export function mountOnlineGuard({ room, ctx, gameId }) {
           winner: room.seat,
           participants,
           hasBots: false,
-          extra: { forfeit: true, forfeitSeat: seatLeft },
+          extra: { forfeit: true, forfeitSeat: seatLeft, explicitLeave: isExplicit },
         });
       } else {
         await finishOnlineMatch({
@@ -165,23 +178,46 @@ export function mountOnlineGuard({ room, ctx, gameId }) {
           scoreA: 0,
           scoreB: 0,
           names,
-          extra: { forfeit: true, forfeitSeat: seatLeft },
+          extra: { forfeit: true, forfeitSeat: seatLeft, explicitLeave: isExplicit },
         });
       }
     } catch (e) {
       console.warn('[guard] forfeit settle', e);
     }
-    showResult(seatLeft);
+    showResult(seatLeft, isExplicit);
   }
 
-  function showResult(seatLeft) {
+  function recordLocalForfeitWinOnce(seatLeft, isExplicit) {
+    const k = matchRecordKey(room);
+    if (k && room.__forfeitLocalWinKey === k) return;
+    if (k) room.__forfeitLocalWinKey = k;
+    const meta = room.meta || {};
+    const names = namesOf(meta);
+    const myName = (meta.seats && meta.seats[room.seat] && meta.seats[room.seat].name) || names[room.seat] || '나';
+    const leftName = (meta.seats && meta.seats[seatLeft] && meta.seats[seatLeft].name) || '상대';
+    addMatch({
+      gameId: gameId || meta.gameId || 'unknown',
+      mode: 'online',
+      winner: 'A',
+      scoreA: 0,
+      scoreB: 0,
+      names: { A: myName, B: leftName },
+      meta: { online: true, seat: room.seat, forfeit: true, forfeitSeat: seatLeft, explicitLeave: !!isExplicit, roomCode: room.code || '' },
+    });
+  }
+
+  function showResult(seatLeft, isExplicit = false) {
     const meta = room.meta || {};
     const nm = (meta.seats && meta.seats[seatLeft] && meta.seats[seatLeft].name) || '상대';
+    sfx.win();
+    toast(`🏆 ${nm}님이 대전에서 나가 승리(몰수승)로 처리되었습니다!`, 3200);
     resultWrap.innerHTML = `
       <div class="mf-card">
-        <span class="eyebrow">FORFEIT · 몰수 처리</span>
-        <h2>${nm}님 이탈<br>몰수승</h2>
-        <p>상대가 끝까지 남지 않아 이번 판은 <b>몰수승</b>으로 기록되었습니다.
+        <span class="eyebrow">FORFEIT · 몰수승</span>
+        <h2>${esc(nm)}님 이탈<br>승리 (몰수승)</h2>
+        <p>${isExplicit
+          ? '상대가 대전에서 나가기를 선택해 이번 판은 <b>승리(몰수승)</b>로 즉시 확정되었습니다.'
+          : '상대가 제한 시간 안에 복귀하지 않아 이번 판은 <b>승리(몰수승)</b>로 기록되었습니다.'}
         참가 포인트 정산과 전적은 한 번만 반영됩니다.</p>
         <div class="mf-actions">
           <button class="btn btn-ghost" data-mf="lobby" type="button">로비로</button>
@@ -210,7 +246,7 @@ export function mountOnlineGuard({ room, ctx, gameId }) {
   const offMeta = typeof room.onMetaChange === 'function' ? room.onMetaChange(() => { watch(); }) : () => {};
   const offPresence = typeof room.onPresence === 'function' ? room.onPresence(() => { watch(); }) : () => {};
 
-  // 결과가 이미 방송된 판(다른 쪽이 몰수 처리)을 받았을 때 안내
+  // 결과가 이미 방송된 판(다른 쪽이 명시적 이탈로 몰수 처리)을 받았을 때 즉시 승리 반영·안내
   const offMetaResult = typeof room.onMetaChange === 'function' ? room.onMetaChange((m) => {
     if (dead || settled) return;
     if (!m || m.status !== 'ended' || !m.result) return;
@@ -218,8 +254,10 @@ export function mountOnlineGuard({ room, ctx, gameId }) {
     try { r = typeof m.result === 'string' ? JSON.parse(m.result) : m.result; } catch { r = null; }
     if (!r || !r.forfeit || r.forfeitSeat === room.seat) return;
     settled = true;
+    room.__forfeitSettled = true;
     hideCard();
-    showResult(r.forfeitSeat);
+    recordLocalForfeitWinOnce(r.forfeitSeat, !!r.explicitLeave);
+    showResult(r.forfeitSeat, !!r.explicitLeave);
   }) : () => {};
 
   watch();
@@ -241,7 +279,7 @@ export function mountOnlineGuard({ room, ctx, gameId }) {
  * 진행 중인 온라인 판을 떠날 때(뒤로가기·나가기) 몰수패로 정산한다.
  * 이미 끝난 판이면 아무것도 하지 않는다.
  */
-export async function abandonOnlineMatch(room) {
+export async function abandonOnlineMatch(room, { explicit = true } = {}) {
   const s = room || currentSession();
   if (!s || s.isSpectator) return false;
   const meta = s.meta || {};
@@ -250,19 +288,38 @@ export async function abandonOnlineMatch(room) {
   if (s.__forfeitSettled) return false;
   if (matchRecordKey(s) && s.__abandonedKey === matchRecordKey(s)) return true;
   s.__abandonedKey = matchRecordKey(s);
+  s.__forfeitSettled = true;
   const names = namesOf(meta);
-  const winner = s.seat === 'A' ? 'B' : 'A';
+  const seats = participantSeats(meta);
+  const otherHuman = seats.find((p) => p.seat !== s.seat);
+  const winner = (otherHuman && otherHuman.seat) || (s.seat === 'A' ? 'B' : 'A');
   try {
-    await finishOnlineMatch({
-      room: s,
-      gameId: meta.gameId,
-      winner,
-      scoreA: 0,
-      scoreB: 0,
-      names,
-      extra: { forfeit: true, forfeitSeat: s.seat },
-    });
-    toast('진행 중인 대전에서 나가 몰수패로 기록되었습니다', 2800);
+    if (explicit) {
+      await patchMeta({
+        abandon: JSON.stringify({ seat: s.seat, explicit: true, at: serverNow() }),
+      }).catch(() => {});
+    }
+    if (Number(meta.maxSeats) > 2) {
+      await finishMultiOnlineMatch({
+        room: s,
+        gameId: meta.gameId,
+        winner,
+        participants: seats,
+        hasBots: false,
+        extra: { forfeit: true, forfeitSeat: s.seat, explicitLeave: !!explicit },
+      });
+    } else {
+      await finishOnlineMatch({
+        room: s,
+        gameId: meta.gameId,
+        winner,
+        scoreA: 0,
+        scoreB: 0,
+        names,
+        extra: { forfeit: true, forfeitSeat: s.seat, explicitLeave: !!explicit },
+      });
+    }
+    toast('대전에서 나가 패배(몰수패)로 기록되었고 상대에게 승리가 반영되었습니다', 3000);
     return true;
   } catch (e) {
     console.warn('[guard] abandon', e);

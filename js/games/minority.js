@@ -16,7 +16,7 @@ import { waxSealSVG } from '../core/art.js';
 import { SEAT_ORDER, settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const ALL_SEATS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
@@ -95,6 +95,7 @@ export function mountMinority(root, params, ctx) {
   const isOnline = modeParam === 'online' && !!room;
   const isHost = !isOnline || room.seat === 'A';
   const mySeat = isOnline ? room.seat : 'A';
+  const actSync = createActSync({ seat: mySeat, isHost });
   const mode = isOnline ? 'online' : (modeParam === 'local' ? 'local' : 'ai');
 
   const saved = loadState();
@@ -260,6 +261,7 @@ export function mountMinority(root, params, ctx) {
       history: S.history.slice(-8),
       winners: S.winners,
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
@@ -292,6 +294,8 @@ export function mountMinority(root, params, ctx) {
     S.history = [];
     S.winners = [];
     S.recorded = false;
+    if (isOnline && isHost) actSync.clearRejectHost();
+    resetOnlineRecord(S);
     if (S.remoteSnap) resetOnlineRecord(S.remoteSnap);
     sfx.deal();
     beginRound();
@@ -697,11 +701,11 @@ export function mountMinority(root, params, ctx) {
       const choice = voteBtn.dataset.vote;
       if (isOnline && !isHost) {
         const me = participantOf(mySeat);
-        if (!me.alive || S.votedSeats.includes(mySeat)) return;
+        if (!me.alive || S.votedSeats.includes(mySeat) || actSync.isLocked()) return;
         sfx.place();
         S.votedSeats = [...new Set([...S.votedSeats, mySeat])];
+        sendAction({ t: 'vote', d: { choice }, seq: actSync.nextSeq() });
         paint();
-        sendAction({ t: 'vote', d: { choice } });
         return;
       }
       const actor = S.mode === 'local' ? (aliveList()[S.localVoterIdx] && aliveList()[S.localVoterIdx].seat) : mySeat;
@@ -773,12 +777,16 @@ export function mountMinority(root, params, ctx) {
     if (isHost) {
       unsubs.push(room.onAction((act) => {
         if (dead || !act) return;
+        actSync.ackHost(act);
         if (act.t === 'sync') {
           pushSnap();
           return;
         }
         if (act.t === 'vote' && act.d && act.seat) {
-          submitVote(act.seat, act.d.choice);
+          const ok = submitVote(act.seat, act.d.choice);
+          if (!ok && act.seq) pushSnap();
+        } else if (act.seq) {
+          pushSnap();
         }
       }));
       startMatch();
@@ -786,6 +794,9 @@ export function mountMinority(root, params, ctx) {
       renderConnecting(root, '마이너리티 게임 연결 중', '호스트의 라운드를 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'minority') return;
+        const { apply, rejected } = actSync.onSnapshot(snap);
+        if (!apply) return;
+        if (rejected) { sfx.error(); toast(rejected.reason || '판이 갱신되었습니다', 1800); }
         const wasEnd = S.phase === 'end';
         S.remoteSnap = snap;
         S.phase = snap.phase || 'vote';

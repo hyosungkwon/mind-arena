@@ -16,7 +16,7 @@ import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const N = 7;
@@ -211,6 +211,7 @@ export function mountMemoryMaze(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('memorymaze');
 
   const S = {
@@ -406,8 +407,10 @@ export function mountMemoryMaze(root, params, ctx) {
     if (S.stepsTaken > 0 || S.doubleUsedThisTurn || S.doubleLeft[p] <= 0) return;
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       sfx.point();
-      sendAction({ t: 'double' });
+      sendAction({ t: 'double', seq: actSync.nextSeq() });
+      paint(false);
       return;
     }
 
@@ -428,10 +431,11 @@ export function mountMemoryMaze(root, params, ctx) {
     if (!inBounds(nr, nc)) return;
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       S.busy = true;
       sfx.tap();
+      sendAction({ t: 'step', dr, dc, seq: actSync.nextSeq() });
       paint(false);
-      sendAction({ t: 'step', dr, dc });
       return;
     }
 
@@ -632,12 +636,16 @@ export function mountMemoryMaze(root, params, ctx) {
       score: reveal ? { ...S.score } : null,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'memorymaze') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
+    if (rejected) { sfx.error(); toast(rejected.reason || '판이 갱신되었습니다', 1800); }
     const wasResult = S.screen === 'result';
     const prevHitSeq = S.hitSeq;
 
@@ -1010,9 +1018,10 @@ export function mountMemoryMaze(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'double') activateDouble('B');
         else if (a.t === 'step') doStep('B', Number(a.dr), Number(a.dc));
-        else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
         publishState(guestSnapshot());
         flushPublish();
       }));

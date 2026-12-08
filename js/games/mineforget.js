@@ -19,7 +19,7 @@ import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 export const GRID_N = 11;
@@ -97,6 +97,7 @@ export function mountMineForget(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('mineforget');
 
   const S = {
@@ -333,12 +334,13 @@ export function mountMineForget(root, params, ctx) {
     }
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       S.planted.B = true;
       S.plantDraft = new Set();
       S.busy = true;
       sfx.place();
+      sendAction({ t: 'plant', cells, seq: actSync.nextSeq() });
       paint(false);
-      sendAction({ t: 'plant', cells });
       return;
     }
 
@@ -391,10 +393,11 @@ export function mountMineForget(root, params, ctx) {
     if (!legal) return;
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       S.busy = true;
       sfx.tap();
+      sendAction({ t: 'move', r, c, seq: actSync.nextSeq() });
       paint(false);
-      sendAction({ t: 'move', r, c });
       return;
     }
 
@@ -585,12 +588,16 @@ export function mountMineForget(root, params, ctx) {
       minesB: reveal ? Array.from(S.minesB) : null,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'mineforget') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
+    if (rejected) { sfx.error(); toast(rejected.reason || '판이 갱신되었습니다', 1800); }
     const wasResult = S.screen === 'result';
     const prevBoomSeq = S.boomSeq;
 
@@ -985,9 +992,10 @@ export function mountMineForget(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'plant') confirmPlant('B', a.cells);
         else if (a.t === 'move') doMove('B', Number(a.r), Number(a.c));
-        else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
         publishState(guestSnapshot());
         flushPublish();
       }));

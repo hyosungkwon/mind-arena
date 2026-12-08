@@ -202,6 +202,10 @@ export function mountBlackWhite(root, params, ctx) {
     S.forcedEnd = false;
     S.pendingReset = false;
     S.finalWinner = null;
+    if (online && isHost) {
+      actSync.clearRejectHost();
+      resetOnlineRecord(S);
+    }
     S.screen = 'play';
     S.leader = Math.random() < 0.5 ? 'A' : 'B';
     startRound();

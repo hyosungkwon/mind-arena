@@ -17,7 +17,7 @@ import { societyVaultSVG } from '../core/art.js';
 import { SEAT_ORDER, settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 const SEAT_COUNTS = [4, 5, 6];
@@ -75,6 +75,7 @@ export function mountSociety(root, params, ctx) {
   const isOnline = modeParam === 'online' && !!room;
   const isHost = !isOnline || room.seat === 'A';
   const mySeat = isOnline ? room.seat : 'A';
+  const actSync = createActSync({ seat: mySeat, isHost });
   const mode = isOnline ? 'online' : (modeParam === 'local' ? 'local' : 'ai');
 
   const saved = loadState();
@@ -226,6 +227,7 @@ export function mountSociety(root, params, ctx) {
       history: S.history.slice(-6),
       winners: S.winners,
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
@@ -255,6 +257,8 @@ export function mountSociety(root, params, ctx) {
     S.history = [];
     S.winners = [];
     S.recorded = false;
+    if (isOnline && isHost) actSync.clearRejectHost();
+    resetOnlineRecord(S);
     if (S.remoteSnap) resetOnlineRecord(S.remoteSnap);
     sfx.deal();
     beginRound();
@@ -584,11 +588,11 @@ export function mountSociety(root, params, ctx) {
     if (cBtn && S.phase === 'commit') {
       const amt = Number(cBtn.dataset.contrib);
       if (isOnline && !isHost) {
-        if (S.committedSeats.includes(mySeat)) return;
+        if (S.committedSeats.includes(mySeat) || actSync.isLocked()) return;
         sfx.chip();
         S.committedSeats = [...new Set([...S.committedSeats, mySeat])];
+        sendAction({ t: 'contrib', d: { amount: amt }, seq: actSync.nextSeq() });
         paint();
-        sendAction({ t: 'contrib', d: { amount: amt } });
         return;
       }
       const actor = S.mode === 'local' ? (S.participants[S.localIdx] && S.participants[S.localIdx].seat) : mySeat;
@@ -633,14 +637,23 @@ export function mountSociety(root, params, ctx) {
     if (isHost) {
       unsubs.push(room.onAction((act) => {
         if (dead || !act) return;
+        actSync.ackHost(act);
         if (act.t === 'sync') { pushSnap(); return; }
-        if (act.t === 'contrib' && act.d && act.seat) submitContrib(act.seat, act.d.amount);
+        if (act.t === 'contrib' && act.d && act.seat) {
+          const ok = submitContrib(act.seat, act.d.amount);
+          if (!ok && act.seq) pushSnap();
+        } else if (act.seq) {
+          pushSnap();
+        }
       }));
       startMatch();
     } else {
       renderConnecting(root, '게임 오브 소사이어티 연결 중', '호스트의 라운드를 받아오고 있습니다');
       unsubs.push(room.onSnapshot((snap) => {
         if (dead || !snap || snap.gameId !== 'society') return;
+        const { apply, rejected } = actSync.onSnapshot(snap);
+        if (!apply) return;
+        if (rejected) { sfx.error(); toast(rejected.reason || '판이 갱신되었습니다', 1800); }
         const wasEnd = S.phase === 'end';
         S.remoteSnap = snap;
         S.phase = snap.phase || 'commit';

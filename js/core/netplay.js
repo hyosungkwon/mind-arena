@@ -5,7 +5,7 @@
    ========================================================================== */
 
 import { addMatch } from './store.js';
-import { publishState, flushPublish, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession, closeSession } from './net.js';
+import { publishState, flushPublish, sendAction, endGame as netEndGame, recordLeaderboard, backToLobby, currentSession, closeSession, patchMeta, serverNow } from './net.js';
 import { settleOnlinePoints, settleMultiOnlinePoints, loadWallet, formatPoints } from './wallet.js';
 import { loadCurrentSeason, loadMySeason, recordSeasonMatch } from './season.js';
 import { recordGameWin } from './records.js';
@@ -33,26 +33,31 @@ export function backToRoom(ctx, room) {
   }
   const code = room && room.code;
   const meta = (room && room.meta) || {};
-  /* 진행 중인 판에서 나가면 그대로 이탈된다. 먼저 몰수패가 된다는 것을 알리고 확인을 받는다. */
-  if (room && meta.status === 'playing') {
-    let confirmed = false;
+  const target = code ? `#/room/${code}` : '#/online';
+  /* 진행 중인 판에서 나가면 확인 팝업(예/아니오)을 띄우고, 예 선택 시 즉시 몰수패·상대 몰수승으로 처리한다. */
+  if (room && meta.status === 'playing' && !isMatchFinishing(room) && !room.__forfeitSettled) {
+    if (ctx && typeof ctx.confirmLeave === 'function') {
+      ctx.confirmLeave({ isOnline: true, room, targetHash: target });
+      return false;
+    }
     const api = openModal({
-      kicker: 'LEAVE MATCH',
+      kicker: 'LEAVE MATCH · 나가기 확인',
       title: '대전에서 나갈까요?',
-      body: `<p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.65">지금 나가면 <b>몰수패</b>로 기록되고 참가 포인트가 정산됩니다.<br>상대 화면에는 몰수승으로 결과가 남습니다.</p>`,
-      foot: `<button class="btn btn-ghost" data-act="stay" type="button">계속하기</button>
-             <button class="btn btn-danger" data-act="leave" type="button">몰수패로 나가기</button>`,
+      body: `<p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.65">지금 나가면 <b>패배(몰수패)</b>로 처리되며,<br>상대방은 <b>승리(몰수승)</b>로 기록됩니다.<br><small style="color:var(--ink-mute)">※ 네트워크 끊김 등 예기치 않은 이탈은 기존처럼 15초 재접속 유예가 적용됩니다.</small></p>`,
+      foot: `<button class="btn btn-ghost" data-act="stay" type="button">아니오</button>
+             <button class="btn btn-danger" data-act="leave" type="button">예 · 나가기 (패배)</button>`,
     });
     api.foot.querySelector('[data-act="stay"]').addEventListener('click', () => api.close());
     api.foot.querySelector('[data-act="leave"]').addEventListener('click', () => {
-      confirmed = true;
+      try { window.__maAllowLeaveOnce = true; } catch { /* noop */ }
       api.close();
-      ctx.go(code ? `#/room/${code}` : '#/online');
+      ctx.go(target);
     });
-    return confirmed;
+    return false;
   }
+  try { window.__maAllowLeaveOnce = true; } catch { /* noop */ }
   if (room) backToLobby().catch(() => {});
-  ctx.go(code ? `#/room/${code}` : '#/online');
+  ctx.go(target);
 }
 
 /** 상대가 대기실로 돌아갔을 때 이 기기도 대기실로 함께 이동한다 */
@@ -267,6 +272,25 @@ export function recordOnlineMatchOnce(state, { gameId, winner, scoreA, scoreB, n
 
 export function resetOnlineRecord(state) {
   if (state && recorded.has(state)) recorded.delete(state);
+  const s = currentSession();
+  if (s && s.code) {
+    const key = matchRecordKey(s);
+    if (key) {
+      recordedKeys.delete(key);
+      finishingKeys.delete(key);
+    }
+    s.__forfeitSettled = false;
+    // 같은 방에서 결과 화면 → '다시 겨루기'로 즉시 2판째를 시작할 때 방 메타도 playing으로 되돌려
+    // 다음 판의 몰수·이탈 감시·전적 키가 새로 동작하도록 보장
+    if (s.isHost && s.meta && s.meta.status === 'ended') {
+      const startedAt = serverNow();
+      s.meta.status = 'playing';
+      s.meta.result = '';
+      s.meta.abandon = '';
+      s.meta.startedAt = startedAt;
+      patchMeta({ status: 'playing', result: '', abandon: '', startedAt }).catch(() => {});
+    }
+  }
 }
 
 /** 호스트: 경기 종료 → 포인트 정산 + 시즌 집계 + 방 상태 + 로컬 전적 + 온라인 랭킹(양쪽) */

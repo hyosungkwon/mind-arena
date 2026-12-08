@@ -679,6 +679,7 @@ export async function startGame({ gameId, settings, stake = 0, maxSeats = null }
     status: 'playing',
     guestReady: false,
     result: '',
+    abandon: '',
     startedAt: serverNow(),
     updatedAt: serverNow(),
   };
@@ -722,7 +723,7 @@ export async function backToLobby() {
     dbApi.remove(dbApi.ref(db, `${base}/priv`)).catch(() => {}),
     dbApi.remove(dbApi.ref(db, `${base}/acts`)).catch(() => {}),
   ]);
-  const patch = { status: 'lobby', result: '', guestReady: false };
+  const patch = { status: 'lobby', result: '', abandon: '', guestReady: false };
   const seatsMap = (session.meta && session.meta.seats) || {};
   for (const st of SEAT_ORDER.slice(1)) {
     if (seatsMap[st] && seatsMap[st].pid) patch[`seats/${st}/ready`] = false;

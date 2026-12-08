@@ -15,6 +15,7 @@ import { renderStats } from './views/stats.js';
 import { renderOnline, renderRoom } from './views/online.js';
 import { currentSession, resumeRoom, normalizeCode, closeSession } from './core/net.js';
 import { mountOnlineGuard, abandonOnlineMatch } from './core/online-guard.js';
+import { isMatchFinishing, resetOnlineRecord } from './core/netplay.js';
 import { rewardMatchCoins, formatCoins } from './core/wallet.js';
 import { rewardMatchPassXp } from './core/seasonpass.js';
 
@@ -78,6 +79,110 @@ let socialOverlay = null;
 let rafPending = false;
 let mountedOnline = null; // 진행 중인 온라인 게임(화면을 떠날 때 몰수 처리 판단용)
 let renderSeq = 0; // 동적 import 경합 방지 토큰
+let activeGame = null; // 현재 마운트된 게임 화면 정보(모바일 뒤로가기 가드용)
+let leaveModalOpen = false;
+let suppressHashOnce = false;
+let navSeq = 0;
+let currentNavSeq = 0;
+
+function stampHistorySeq() {
+  try {
+    const st = history.state;
+    if (st && typeof st.maSeq === 'number') {
+      currentNavSeq = st.maSeq;
+      if (st.maSeq > navSeq) navSeq = st.maSeq;
+      return;
+    }
+    const next = ++navSeq;
+    history.replaceState({ ...(st && typeof st === 'object' ? st : {}), maSeq: next }, '', location.href);
+    currentNavSeq = next;
+  } catch { /* noop */ }
+}
+
+function isScreenOnSetupOrResult() {
+  if (!screen) return true;
+  if (screen.querySelector('.setup, .online-wait')) return true;
+  if (screen.querySelector('.result, .result-screen, .result-card, .result-hero, .res-card, .end-card, [data-act="rematch"], [data-act="again"]')) return true;
+  return false;
+}
+
+function isActiveMatchPlaying() {
+  if (!activeGame) return false;
+  if (activeGame.isOnline) {
+    if (!mountedOnline || !mountedOnline.room) return false;
+    const rm = mountedOnline.room;
+    if (rm.isSpectator || rm._closed) return false;
+    const st = (rm.meta && rm.meta.status) || '';
+    return st === 'playing' && !isMatchFinishing(rm) && !rm.__forfeitSettled;
+  }
+  return !isScreenOnSetupOrResult();
+}
+
+function armBackGuard(hash, href) {
+  try {
+    if (window.__maAllowLeaveOnce) return;
+    if (location.hash !== hash) return;
+    if (history.state && history.state.maBackGuard && history.state.hash === hash) {
+      if (typeof history.state.maSeq === 'number') currentNavSeq = history.state.maSeq;
+      return;
+    }
+    stampHistorySeq();
+    const gSeq = ++navSeq;
+    history.pushState({ maBackGuard: true, hash, maSeq: gSeq }, '', href || location.href);
+    currentNavSeq = gSeq;
+  } catch { /* noop */ }
+}
+
+function openLeaveConfirmModal({ isOnline = false, room = null, targetHash = '' } = {}) {
+  if (leaveModalOpen) return;
+  leaveModalOpen = true;
+  const fallbackTarget = isOnline
+    ? (room && room.code ? `#/room/${room.code}` : '#/online')
+    : '#/lobby';
+  const dest = targetHash || fallbackTarget;
+
+  const api = openModal({
+    kicker: isOnline ? 'LEAVE MATCH · 나가기 확인' : 'LEAVE GAME · 나가기 확인',
+    title: isOnline ? '대전에서 나갈까요?' : '게임에서 나갈까요?',
+    body: isOnline
+      ? `<p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.68">
+          지금 나가면 <b style="color:var(--crimson)">패배(몰수패)</b>로 처리되며,<br>
+          상대방은 <b style="color:var(--green)">승리(몰수승)</b>로 즉시 반영됩니다.<br>
+          <span style="display:block;margin-top:8px;font-size:12px;color:var(--ink-mute)">※ 네트워크 끊김 등 예기치 않은 이탈은 기존처럼 15초 재접속 유예가 적용됩니다.</span>
+        </p>`
+      : `<p style="margin:0;color:var(--ink-dim);font-size:14px;line-height:1.68">진행 중인 게임에서 나가면 현재 판이 종료됩니다.<br>정말 나가시겠습니까?</p>`,
+    foot: isOnline
+      ? `<button class="btn btn-ghost" data-act="stay" type="button">아니오</button>
+         <button class="btn btn-danger" data-act="leave" type="button">예 · 나가기 (패배)</button>`
+      : `<button class="btn btn-ghost" data-act="stay" type="button">아니오</button>
+         <button class="btn btn-gold" data-act="leave" type="button">예 · 나가기</button>`,
+  });
+
+  const backEl = api.root && api.root.parentElement;
+  if (backEl) {
+    backEl.dataset.leaveModal = '1';
+    backEl.style.zIndex = '110';
+  }
+  api.setOnClose(() => { leaveModalOpen = false; });
+
+  api.foot.querySelector('[data-act="stay"]').addEventListener('click', () => {
+    sfx.tap();
+    api.close();
+  });
+
+  const leaveBtn = api.foot.querySelector('[data-act="leave"]');
+  leaveBtn.addEventListener('click', async () => {
+    sfx.tap();
+    leaveBtn.disabled = true;
+    if (isOnline && room) {
+      try { await abandonOnlineMatch(room, { explicit: true }); } catch { /* noop */ }
+    }
+    suppressHashOnce = false;
+    window.__maAllowLeaveOnce = true;
+    api.close();
+    go(dest);
+  });
+}
 
 function parseHash() {
   const raw = (location.hash || '').replace(/^#\/?/, '');
@@ -110,10 +215,12 @@ function teardown() {
     try { mountedOnline.guard.destroy(); } catch { /* noop */ }
   }
   mountedOnline = null;
+  activeGame = null;
   current = null;
 }
 
 function render() {
+  stampHistorySeq();
   const { segs, params } = parseHash();
   const route = segs[0] || 'lobby';
   /* 화면을 떠나는 순간에도 진행 중이던 온라인 판이면 몰수패로 정산한다.
@@ -162,7 +269,36 @@ function render() {
       const loader = GAME_LOADERS[id];
       if (!loader) { go('#/lobby'); return; }
       const seq = renderSeq;
-      const gameCtx = { go, room: currentSession() };
+      const isOnlineMode = params.get('mode') === 'online';
+      const gameGo = (target) => {
+        if (window.__maAllowLeaveOnce) {
+          go(target);
+          return;
+        }
+        const sameGame = typeof target === 'string' && target.startsWith(`#/game/${id}`);
+        if (!sameGame && isActiveMatchPlaying()) {
+          openLeaveConfirmModal({
+            isOnline: isOnlineMode,
+            room: mountedOnline ? mountedOnline.room : null,
+            targetHash: target,
+          });
+          return;
+        }
+        go(target);
+      };
+      const gameCtx = {
+        go: gameGo,
+        confirmLeave: openLeaveConfirmModal,
+        room: currentSession(),
+      };
+      activeGame = {
+        id,
+        hash: location.hash,
+        href: location.href,
+        isOnline: isOnlineMode,
+        code: normalizeCode(params.get('room') || ''),
+      };
+      if (isOnlineMode) armBackGuard(location.hash, location.href);
       screen.innerHTML = `<div class="empty-state"><div class="big">⏳</div>게임을 불러오는 중…</div>`;
       loader().then((mountFn) => {
         if (seq !== renderSeq) return;
@@ -236,7 +372,76 @@ export function go(hash) {
   else location.hash = hash;
 }
 
+function onPopState(e) {
+  const st = e && e.state;
+  const stSeq = st && typeof st.maSeq === 'number' ? st.maSeq : null;
+  const isBackward = stSeq !== null && stSeq < currentNavSeq;
+  if (stSeq !== null) currentNavSeq = stSeq;
+
+  if (window.__maAllowLeaveOnce) {
+    window.__maAllowLeaveOnce = false;
+    return;
+  }
+  // 프로그래밍 방식의 location.hash 변경(stSeq === null)은 뒤로가기가 아니므로 onHashChange에 맡긴다
+  if (!isBackward) return;
+  if (!activeGame) return;
+  if (!isActiveMatchPlaying()) {
+    // 설정·결과·관전 화면에서는 확인 팝업 없이 뒤로가기 1회로 바로 나간다
+    if (location.hash === activeGame.hash) {
+      window.__maAllowLeaveOnce = true;
+      const dest = activeGame.isOnline
+        ? (activeGame.code ? `#/room/${activeGame.code}` : '#/online')
+        : '#/lobby';
+      go(dest);
+    }
+    return;
+  }
+
+  // 모바일 하드웨어 뒤로가기·제스처 백을 가로채 게임 화면을 유지하고 확인 팝업을 띄운다
+  const targetHash = location.hash !== activeGame.hash
+    ? (location.hash || (activeGame.isOnline ? (activeGame.code ? `#/room/${activeGame.code}` : '#/online') : '#/lobby'))
+    : (activeGame.isOnline ? (activeGame.code ? `#/room/${activeGame.code}` : '#/online') : '#/lobby');
+
+  if (location.hash !== activeGame.hash) {
+    suppressHashOnce = true;
+    window.setTimeout(() => { suppressHashOnce = false; }, 60);
+  }
+  try {
+    const gSeq = ++navSeq;
+    history.pushState({ maBackGuard: true, hash: activeGame.hash, maSeq: gSeq }, '', activeGame.href);
+    currentNavSeq = gSeq;
+  } catch { /* noop */ }
+
+  openLeaveConfirmModal({
+    isOnline: activeGame.isOnline,
+    room: mountedOnline ? mountedOnline.room : null,
+    targetHash,
+  });
+}
+
 function onHashChange() {
+  if (suppressHashOnce) {
+    suppressHashOnce = false;
+    return;
+  }
+  if (window.__maAllowLeaveOnce) {
+    window.__maAllowLeaveOnce = false;
+  } else if (activeGame && activeGame.isOnline && isActiveMatchPlaying() && location.hash !== activeGame.hash) {
+    const dest = location.hash || (activeGame.code ? `#/room/${activeGame.code}` : '#/online');
+    suppressHashOnce = true;
+    window.setTimeout(() => { suppressHashOnce = false; }, 60);
+    try {
+      const gSeq = ++navSeq;
+      history.pushState({ maBackGuard: true, hash: activeGame.hash, maSeq: gSeq }, '', activeGame.href);
+      currentNavSeq = gSeq;
+    } catch { /* noop */ }
+    openLeaveConfirmModal({
+      isOnline: true,
+      room: mountedOnline ? mountedOnline.room : null,
+      targetHash: dest,
+    });
+    return;
+  }
   if (rafPending) return;
   rafPending = true;
   Promise.resolve().then(() => {
@@ -405,7 +610,31 @@ function boot() {
   });
   $('#btn-settings').addEventListener('click', () => { sfx.tap(); openSettings(); });
 
+  window.addEventListener('popstate', onPopState);
   window.addEventListener('hashchange', onHashChange);
+  // 실제 사용자 제스처(시작 버튼·보드 탭 등) 시점에 뒤로가기 가드를 보강해
+  // 모바일 Chrome의 History Manipulation Intervention으로 가드가 생략되지 않도록 보장
+  document.addEventListener('click', (e) => {
+    if (!activeGame || window.__maAllowLeaveOnce) return;
+    if (e.target && e.target.closest) {
+      if (e.target.closest('[data-leave-modal="1"]')) return;
+      if (mountedOnline && mountedOnline.room && mountedOnline.room.isHost
+        && e.target.closest('[data-act="rematch"], [data-act="again"]')) {
+        resetOnlineRecord(null);
+      }
+    }
+    window.setTimeout(() => {
+      if (activeGame && !window.__maAllowLeaveOnce && location.hash === activeGame.hash && isActiveMatchPlaying()) {
+        armBackGuard(activeGame.hash, activeGame.href);
+      }
+    }, 0);
+  }, true);
+  window.addEventListener('beforeunload', (e) => {
+    if (activeGame && activeGame.isOnline && isActiveMatchPlaying()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
   window.addEventListener('ma:match-recorded', (e) => {
     const m = (e && e.detail) || {};
     rewardMatchPassXp({ winner: m.winner, mode: m.mode });
@@ -417,6 +646,7 @@ function boot() {
   });
   window.addEventListener('ma:room-closed', () => {
     toast('방이 종료되었습니다', 2200);
+    window.__maAllowLeaveOnce = true;
     if (/^#\/(game|room)/.test(location.hash)) location.hash = '#/online';
   });
   // 초대 링크(https://…/mind-arena/?room=ABC123)로 들어온 경우

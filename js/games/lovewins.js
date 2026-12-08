@@ -21,7 +21,7 @@ import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
-  renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
+  renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
 
 export const CARD_META = {
@@ -172,6 +172,7 @@ export function mountLoveWins(root, params, ctx) {
   const online = mode === 'online';
   const isHost = online && room.seat === 'A';
   const seat = online ? room.seat : 'A';
+  const actSync = createActSync({ seat, isHost });
   const prefs = online ? { ...settingsOf(room.meta) } : matchPrefs('lovewins');
 
   const S = {
@@ -391,10 +392,11 @@ export function mountLoveWins(root, params, ctx) {
     if (dead || (S.phase !== 'bet1' && S.phase !== 'bet2') || S.turn !== p || S.busy) return;
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       S.busy = true;
       sfx.tap();
+      sendAction({ t: 'bet', action, amount, seq: actSync.nextSeq() });
       paint(false);
-      sendAction({ t: 'bet', action, amount });
       return;
     }
 
@@ -509,11 +511,12 @@ export function mountLoveWins(root, params, ctx) {
     if (!Number.isInteger(i) || i < 0 || i >= S.hands[p].length) return;
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       S.openIdx.B = i;
       S.busy = true;
       sfx.place();
+      sendAction({ t: 'open', idx: i, seq: actSync.nextSeq() });
       paint(false);
-      sendAction({ t: 'open', idx: i });
       return;
     }
 
@@ -562,12 +565,13 @@ export function mountLoveWins(root, params, ctx) {
     if (dead || S.phase !== 'declare' || S.turn !== p || S.declared[p]) return;
 
     if (online && !isHost) {
+      if (actSync.isLocked()) return;
       S.declared.B = rankName;
       S.liarAs.B = liarChoice;
       S.busy = true;
       sfx.place();
+      sendAction({ t: 'declare', rankName, liarChoice, seq: actSync.nextSeq() });
       paint(false);
-      sendAction({ t: 'declare', rankName, liarChoice });
       return;
     }
 
@@ -654,7 +658,9 @@ export function mountLoveWins(root, params, ctx) {
   function nextRoundOrFinish() {
     if (dead || S.phase !== 'showdown') return;
     if (online && !isHost) {
-      sendAction({ t: 'next' });
+      if (actSync.isLocked()) return;
+      sendAction({ t: 'next', seq: actSync.nextSeq() });
+      paint(false);
       return;
     }
     if (S.chips.A <= 0 || S.chips.B <= 0 || S.round >= MAX_ROUNDS) {
@@ -783,12 +789,16 @@ export function mountLoveWins(root, params, ctx) {
       lastNotice: S.lastNotice,
       finalWinner: S.finalWinner,
       timerSec: S.timerSec,
+      ...actSync.snapFields(),
     };
   }
 
   function applySnapshot(snap) {
     if (!snap || !snap.screen || dead) return;
     if (snap.gameId && snap.gameId !== 'lovewins') return;
+    const { apply, rejected } = actSync.onSnapshot(snap);
+    if (!apply) return;
+    if (rejected) { sfx.error(); toast(rejected.reason || '판이 갱신되었습니다', 1800); }
     const wasResult = S.screen === 'result';
 
     S.screen = snap.screen;
@@ -1187,11 +1197,12 @@ export function mountLoveWins(root, params, ctx) {
     if (isHost) {
       netUnsubs.push(room.onAction((a) => {
         if (dead || !a) return;
+        actSync.ackHost(a);
         if (a.t === 'bet') handleBet('B', a.action, a.amount);
         else if (a.t === 'open') pickOpenCard('B', a.idx);
         else if (a.t === 'declare') submitDeclare('B', a.rankName, a.liarChoice);
         else if (a.t === 'next') nextRoundOrFinish();
-        else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
         publishState(guestSnapshot());
         flushPublish();
       }));
