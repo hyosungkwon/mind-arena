@@ -93,7 +93,7 @@ svg { display: block; }
   left: 50%; top: -34%;
   width: 150%; height: 72%;
   transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgba(127, 196, 219, .12), transparent 72%);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .04), transparent 72%);
   filter: blur(26px);
   animation: studio-breathe 9s ease-in-out infinite;
 }
@@ -102,7 +102,7 @@ svg { display: block; }
   left: 50%; top: -18%;
   width: 48%; height: 54%;
   transform: translateX(-50%) rotate(8deg);
-  background: linear-gradient(180deg, rgba(143, 183, 255, .09), transparent 78%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 78%);
   filter: blur(30px);
   opacity: .78;
   animation: beam-drift 13s ease-in-out infinite;
@@ -150,8 +150,6 @@ svg { display: block; }
   #app {
     border-left: 1px solid rgba(255, 255, 255, .05);
     border-right: 1px solid rgba(255, 255, 255, .05);
-    background: linear-gradient(180deg, rgba(255, 255, 255, .012), transparent 30%);
-    box-shadow: 0 0 100px -30px rgba(0, 0, 0, 1);
   }
 }
 
@@ -176,8 +174,8 @@ svg { display: block; }
   display: grid; place-items: center;
   border-radius: 11px;
   color: #0a1a20;
-  background: linear-gradient(150deg, #eefaff, var(--gold) 72%, #5daabf);
-  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .55);
+  background: var(--gold);
+  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, .9);
 }
 .brand-mark svg { width: 19px; height: 19px; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
@@ -268,9 +266,8 @@ svg { display: block; }
   transform: translateX(-50%);
   border-radius: 2px;
   background: var(--gold);
-  box-shadow: 0 0 14px rgba(127, 196, 219, .8);
 }
-.tabbar a.is-active .tab-ico { filter: drop-shadow(0 0 8px rgba(127, 196, 219, .45)); }
+.tabbar a.is-active .tab-ico { color: var(--gold-hi); }
 
 /* ---------- 타이포 유틸 ---------- */
 .eyebrow {
@@ -322,12 +319,12 @@ svg { display: block; }
 
 .btn-gold {
   position: relative;
-  background: linear-gradient(160deg, #a9dcec, var(--gold) 62%, #63aec3);
+  background: var(--gold);
   color: #08191f;
   border-color: rgba(190, 232, 244, .5);
-  box-shadow: 0 10px 22px -16px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .4);
+  box-shadow: 0 8px 18px -14px rgba(0, 0, 0, .95);
 }
-.btn-gold:hover { background: linear-gradient(160deg, #c4ebf6, var(--gold) 58%, #74b9cc); color: #08191f; }
+.btn-gold:hover { background: var(--gold-hi); color: #08191f; }
 
 .btn-ghost { background: transparent; border-color: var(--line); color: var(--ink-dim); }
 .btn-ghost:hover { color: var(--ink); background: rgba(255, 255, 255, .05); }
@@ -587,15 +584,14 @@ svg { display: block; }
   display: flex;
   padding: 4px;
   gap: 4px;
-  border-radius: 13px;
-  border: 1px solid var(--line);
-  background: rgba(0, 0, 0, .28);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .04);
 }
 .seg button {
   flex: 1;
   min-height: 38px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
   background: transparent;
   color: var(--ink-mute);
   font-size: 14px;
@@ -604,7 +600,7 @@ svg { display: block; }
   word-break: keep-all;
   transition: .18s ease;
 }
-.seg button.is-active.gold { background: linear-gradient(170deg, var(--gold-hi), var(--gold)); color: #08191f; }
+.seg button.is-active.gold { background: var(--gold); color: #08191f; }
 .seg button.is-active {
   background: linear-gradient(170deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .05));
   color: var(--ink);
@@ -699,7 +695,7 @@ svg { display: block; }
 .hero-top-btns { flex: 0 0 auto; }
 .hero-mission-btn, .hero-av-btn { white-space: nowrap; flex: 0 0 auto; }
 @media (max-width: 380px) {
-  .hero-top-row .hero-kicker { font-size: 10px; letter-spacing: .1em; padding: 6px 9px; }
+  .hero-top-row .hero-kicker { font-size: 11px; letter-spacing: .08em; padding: 6px 9px; }
   .hero-mission-btn, .hero-av-btn { font-size: 11px; padding: 5px 8px; }
 }
 .hero-av-btn {
@@ -941,13 +937,13 @@ svg { display: block; }
 .hero-mission-btn:active { transform: scale(.95); }
 .hm-dot {
   font-style: normal;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
   border-radius: 999px;
-  background: var(--red);
+  background: #c82338;
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   display: inline-grid;
   place-items: center;

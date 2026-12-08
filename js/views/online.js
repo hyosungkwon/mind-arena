@@ -386,9 +386,8 @@ export function renderOnline(root, params, ctx) {
 
   root.innerHTML = `
     <section class="online-hero">
-      <span class="eyebrow">ONLINE · ${esc(season.name)} (${esc(daysLeftLabel(season))})</span>
       <h1 class="oh-title">온라인 방</h1>
-      <p class="oh-sub">6자리 코드나 초대 링크로 친구와 <b>실시간 대전</b>.<br>로그인 없이 닉네임만 있으면 바로 시작합니다.</p>
+      <p class="oh-sub"><b>${esc(season.name)} (${esc(daysLeftLabel(season))})</b> · 6자리 코드나 초대 링크로 친구와 실시간 대전.</p>
     </section>
 
     ${walletHTML(wallet, season, mySeason)}

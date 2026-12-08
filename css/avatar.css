@@ -107,7 +107,7 @@
   background: rgba(10, 12, 18, .82);
   border: 1px solid rgba(255, 255, 255, .16);
   color: var(--ink-mute);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   line-height: 15px;
 }
@@ -180,9 +180,9 @@
   border: 1px solid rgba(232, 198, 122, .65);
   color: var(--gold-hi);
   font-family: var(--font-num);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
-  line-height: 14px;
+  line-height: 15px;
   z-index: 4;
 }
 .av-card-tag.is-owned {

@@ -46,7 +46,7 @@
   color: var(--gold-hi);
 }
 .donut .donut-c b small { font-size: 13px; color: var(--gold); margin-left: 1px; }
-.donut .donut-c span { font-size: 10.5px; letter-spacing: .14em; color: var(--ink-mute); text-transform: uppercase; font-weight: 800; }
+.donut .donut-c span { font-size: 11px; letter-spacing: .12em; color: var(--ink-mute); text-transform: uppercase; font-weight: 800; }
 
 .ring-side { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mini-stat {
@@ -152,7 +152,7 @@
   width: 26px; height: 26px; flex: 0 0 26px;
   border-radius: 8px;
   display: grid; place-items: center;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 0;
 }
@@ -176,5 +176,6 @@
   border: 1px solid rgba(255, 95, 109, .18);
   background: rgba(255, 95, 109, .04);
 }
+.danger-zone h3,
 .danger-zone h4 { font-size: 13px; font-weight: 800; color: #ffb3ba; letter-spacing: .04em; }
 .danger-zone p { margin: 6px 0 12px; font-size: 12.5px; color: var(--ink-dim); line-height: 1.6; }

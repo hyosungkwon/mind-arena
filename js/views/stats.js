@@ -65,7 +65,6 @@ export function renderStats(root, params) {
   let tab = initTab === 'online' ? 'online' : (initTab === 'games' ? 'games' : 'mine');
 
   root.innerHTML = `<div class="stats-head">
-      <span class="eyebrow">RECORD</span>
       <h1>전적 관리</h1>
       <p>개인 전적 · 시즌 랭킹 · 게임별 난이도 최고 기록을 확인하세요.</p>
     </div>
@@ -356,7 +355,7 @@ export function renderStats(root, params) {
       </div>
 
       <div class="danger-zone">
-        <h4>전적 초기화</h4>
+        <h3>전적 초기화</h3>
         <p>이 기기에 저장된 모든 경기 기록·연승·승률이 사라집니다. 되돌릴 수 없습니다.</p>
         <button class="btn btn-danger btn-block btn-sm" id="reset-btn" type="button">전적 초기화</button>
       </div>
