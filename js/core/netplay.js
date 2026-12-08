@@ -11,6 +11,38 @@ import { loadCurrentSeason, loadMySeason, recordSeasonMatch } from './season.js'
 import { recordGameWin } from './records.js';
 import { toast, openModal } from './ui.js';
 
+/** v7.17.0 — 방 메타의 3게임 미니 토너먼트(series) 진행 자동 집계 (호스트 전용) */
+function advanceRoomSeries(room, gameId, winnerSeat, winnerName) {
+  if (!room || !room.isHost || !room.meta || !room.meta.series) return;
+  let ser = null;
+  try {
+    ser = typeof room.meta.series === 'string' ? JSON.parse(room.meta.series) : room.meta.series;
+  } catch { ser = null; }
+  if (!ser || !ser.active || !Array.isArray(ser.games)) return;
+  const idx = Math.max(0, Number(ser.idx) || 0);
+  if (idx >= ser.games.length) return;
+  const log = Array.isArray(ser.log) ? ser.log.slice() : [];
+  if (log.length > idx) return; // 이미 이 라운드 집계 완료
+  const scores = { ...(ser.scores || {}) };
+  if (winnerSeat && winnerSeat !== 'draw') {
+    scores[winnerSeat] = (Number(scores[winnerSeat]) || 0) + 1;
+  }
+  log.push({ gameId, winner: winnerSeat || 'draw', winnerName: winnerName || '' });
+  const nextIdx = idx + 1;
+  const nextSeries = { ...ser, idx: nextIdx, scores, log };
+  const patch = { series: JSON.stringify(nextSeries) };
+  if (nextIdx < ser.games.length) {
+    patch.gameId = ser.games[nextIdx];
+  }
+  room.meta.series = patch.series;
+  patchMeta(patch).catch(() => {});
+  if (nextIdx < ser.games.length) {
+    toast(`🏆 토너먼트 ${nextIdx}/${ser.games.length} 완료! 대기실로 돌아가면 다음 경기가 준비됩니다`, 2800);
+  } else {
+    toast(`🏆 3게임 미니 토너먼트 완료! 대기실에서 최종 우승자를 확인하세요`, 2800);
+  }
+}
+
 export function roomOf(ctx) {
   return (ctx && ctx.room) || null;
 }
@@ -361,6 +393,9 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
     }
   }
 
+  const winName = winner === 'A' ? myNames.A : (winner === 'B' ? myNames.B : '무승부');
+  advanceRoomSeries(room, gameId, winner, winName);
+
   try {
     await netEndGame(result, room && room.code);
   } catch (e) { console.warn('[netplay] end', e); }
@@ -486,6 +521,9 @@ export async function finishMultiOnlineMatch({ room, gameId, winner, participant
   } else if (hasBots && stake > 0) {
     toast('AI 봇 포함 경기는 친선(0P)으로 처리됩니다', 2400);
   }
+
+  const winP = participants.find((p) => p.seat === winner);
+  advanceRoomSeries(room, gameId, winner, winP ? winP.name : '무승부');
 
   try {
     await netEndGame({

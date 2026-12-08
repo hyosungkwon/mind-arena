@@ -885,6 +885,37 @@ export function renderRoom(root, params, ctx) {
     let lastBalKey = '';
     let roomGameQuery = '';
     let roomGameBucket = 'all'; // 'all' | '2' | '3-4' | '5+' | 'fav'
+    function parseSeries(metaObj) {
+      if (!metaObj || !metaObj.series) return null;
+      try {
+        const s = typeof metaObj.series === 'string' ? JSON.parse(metaObj.series) : metaObj.series;
+        return s && s.active && Array.isArray(s.games) && s.games.length ? s : null;
+      } catch { return null; }
+    }
+    function pickRandomSeriesGames(count, humanCount) {
+      const wantMulti = humanCount >= 3;
+      const eligible = PLAYABLE_ONLINE.filter((id) => {
+        const gm = getGame(id);
+        if (!gm) return false;
+        return wantMulti ? gm.players >= humanCount : true;
+      });
+      const pool = (eligible.length >= count ? eligible : PLAYABLE_ONLINE).slice();
+      for (let i = pool.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, count);
+    }
+    function quickNextPicks() {
+      const pool = PLAYABLE_ONLINE.filter((id) => id !== pickedGame);
+      const out = [];
+      const seed = (code || 'ABC').split('').reduce((a, c) => a + c.charCodeAt(0), pickedGame.length * 7);
+      for (let i = 0; i < 3 && pool.length; i += 1) {
+        const idx = (seed + i * 17) % pool.length;
+        out.push(pool.splice(idx, 1)[0]);
+      }
+      return out;
+    }
     function filteredRoomGames() {
       const favSet = new Set(favoriteIds());
       const q = roomGameQuery.trim().toLowerCase();
@@ -1134,6 +1165,57 @@ export function renderRoom(root, params, ctx) {
             ${h2h.gameTotal > 0 ? `<small>· ${esc(gameName(pickedGame))} ${h2h.gameWins}승 ${h2h.gameLosses}패</small>` : ''}
           </div>`
         : '';
+      const series = parseSeries(m);
+      const seriesDone = !!(series && series.idx >= series.games.length);
+      let seriesHtml = '';
+      if (series) {
+        const scoreRows = SEAT_ORDER.slice(0, maxSeats)
+          .map((st) => {
+            const info = seatInfo(st);
+            if (!info || !info.pid) return null;
+            return { seat: st, name: info.name || st, pts: Number((series.scores || {})[st]) || 0 };
+          })
+          .filter(Boolean)
+          .sort((a, b) => b.pts - a.pts);
+        const topPts = scoreRows.length ? scoreRows[0].pts : 0;
+        const champs = scoreRows.filter((r) => r.pts === topPts && topPts > 0);
+        seriesHtml = `<div class="series-card ${seriesDone ? 'is-done' : ''}">
+          <div class="ser-head">
+            <b>🏆 3게임 미니 토너먼트</b>
+            <span>${seriesDone ? '최종 완료' : `${Math.min(series.idx + 1, series.games.length)} / ${series.games.length}경기`}</span>
+          </div>
+          <div class="ser-steps">
+            ${series.games.map((gid, i) => {
+              const done = i < series.idx;
+              const cur = i === series.idx && !seriesDone;
+              const lg = (series.log || [])[i];
+              return `<div class="ser-step ${done ? 'is-done' : ''} ${cur ? 'is-cur' : ''}">
+                <span>${i + 1}경기</span>
+                <b>${esc(gameName(gid))}</b>
+                ${done && lg ? `<small>${lg.winner === 'draw' ? '무승부' : `${esc(lg.winnerName)} 승`}</small>` : (cur ? '<small>다음 경기</small>' : '<small>대기</small>')}
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="ser-scores">
+            ${scoreRows.map((r) => `<span class="ser-sc ${seriesDone && r.pts === topPts && topPts > 0 ? 'is-champ' : ''}">${esc(r.name)} <b>${r.pts}승</b></span>`).join('')}
+          </div>
+          ${seriesDone ? `<p class="ser-win">${champs.length === 1 ? `🎉 ${esc(champs[0].name)} 최종 우승!` : (champs.length > 1 ? `🤝 ${champs.map((c) => esc(c.name)).join(' · ')} 공동 우승!` : '3경기 모두 종료되었습니다!')}</p>` : ''}
+          ${isHost ? `<div class="ser-acts">
+            <button type="button" class="btn btn-gold btn-sm" data-act="series-new">🔄 새 3게임 토너먼트</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-act="series-stop">일반 모드로</button>
+          </div>` : ''}
+        </div>`;
+      } else if (isHost) {
+        const quickIds = quickNextPicks();
+        seriesHtml = `<div class="series-bar">
+          <div class="ser-quick-row">
+            <span class="ser-qlbl">⚡ 빠른 전환</span>
+            ${quickIds.map((gid) => `<button type="button" class="rg-chip" data-game="${gid}">${esc(gameName(gid))}</button>`).join('')}
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm btn-block" data-act="series-new">🏆 랜덤 3게임 미니 토너먼트 시작</button>
+        </div>`;
+      }
+
       const visibleGames = filteredRoomGames();
       root.innerHTML = `
         <div class="room-head">
@@ -1166,6 +1248,7 @@ export function renderRoom(root, params, ctx) {
 
         ${playersHtml}
         ${h2hHtml}
+        ${seriesHtml}
 
         <div class="section-head"><h2>참가 포인트 선택</h2><span class="sub">${stakeSub}</span></div>
         <div class="room-settings" style="margin-bottom:4px">
@@ -1186,7 +1269,7 @@ export function renderRoom(root, params, ctx) {
             : `<span class="sub">호스트가 고르는 중</span>`}
         </div>
         ${isHost ? `<div class="rg-tools">
-          <input class="input rg-search" id="rg-search" type="search" value="${esc(roomGameQuery)}" placeholder="54종 게임 검색 (예: 흑과 백, 장기, 포커…)" autocomplete="off">
+          <input class="input rg-search" id="rg-search" type="search" value="${esc(roomGameQuery)}" placeholder="${PLAYABLE_ONLINE.length}종 게임 검색 (예: 흑과 백, 장기, 포커…)" autocomplete="off">
           <div class="rg-chips">
             ${[['all', '전체'], ['2', '1:1'], ['3-4', '3~4인'], ['5+', '5인+'], ['fav', '★ 즐겨찾기']].map(([k, lbl]) => `
               <button type="button" class="rg-chip ${roomGameBucket === k ? 'is-active' : ''}" data-rgb="${k}">${lbl}</button>
@@ -1198,7 +1281,7 @@ export function renderRoom(root, params, ctx) {
             const gm = getGame(id);
             if (!gm) return '';
             return `<button class="room-game ${id === pickedGame ? 'is-active' : ''}" data-game="${id}" type="button" ${isHost ? '' : 'disabled'}>
-              <span class="rg-name">${esc(gm.name)}</span>
+              <span class="rg-name">${esc(gameTitle(gm))}</span>
               <span class="rg-sub">${esc(gm.playersLabel || '')} · ${esc(gm.sub || '')}</span>
             </button>`;
           }).join('') : `<p class="dim" style="grid-column:1/-1;text-align:center;padding:12px 0">조건에 맞는 게임이 없습니다.</p>`}
@@ -1302,6 +1385,32 @@ export function renderRoom(root, params, ctx) {
       }
 
       const act = btn.dataset.act;
+      if (act === 'series-new') {
+        if (!isHost) return;
+        const humans = onlineHumans(maxSeatsOf());
+        const picks = pickRandomSeriesGames(3, humans.length);
+        const ser = { active: true, games: picks, idx: 0, scores: {}, log: [] };
+        sfx.flip();
+        pickedGame = picks[0];
+        settings = storedSettings(pickedGame);
+        await patchMeta({
+          gameId: pickedGame,
+          settings: JSON.stringify(settings),
+          maxSeats: maxSeatsOf(),
+          series: JSON.stringify(ser),
+        }).catch(() => {});
+        toast(`🏆 3게임 토너먼트 생성: ${picks.map(gameName).join(' → ')}`, 2400);
+        paint();
+        return;
+      }
+      if (act === 'series-stop') {
+        if (!isHost) return;
+        sfx.tap();
+        await patchMeta({ series: '' }).catch(() => {});
+        toast('일반 자유 선택 모드로 전환했습니다', 1600);
+        paint();
+        return;
+      }
       if (act === 'random-game') {
         if (!isHost) return;
         const pool = filteredRoomGames().filter((id) => id !== pickedGame);

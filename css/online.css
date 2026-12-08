@@ -1076,5 +1076,88 @@ body.is-spectator #screen {
   font-size: 13px;
 }
 .room-players.multi.is-eight .rp-tag {
-  font-size: 10.5px;
+  font-size: 11px;
 }
+
+/* ==========================================================================
+   v7.17.0 — 온라인 방 빠른 전환 · 3게임 미니 토너먼트
+   ========================================================================== */
+.series-bar {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ser-quick-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ser-qlbl {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.series-card {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(127, 196, 219, .45);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.series-card.is-done { border-color: var(--green); }
+.ser-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.ser-head b { color: var(--gold-hi); }
+.ser-head span { font-family: var(--font-num); font-size: 12px; color: var(--ink-dim); font-weight: 700; }
+.ser-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ser-step {
+  padding: 7px 6px;
+  border-radius: 9px;
+  background: var(--panel);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ser-step span { font-size: 11px; color: var(--ink-mute); font-weight: 700; }
+.ser-step b { font-size: 12px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ser-step small { font-size: 11px; color: var(--ink-dim); }
+.ser-step.is-cur { outline: 1.5px solid var(--gold); }
+.ser-step.is-done { opacity: .82; }
+.ser-step.is-done small { color: var(--green); font-weight: 700; }
+.ser-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+.ser-sc b { font-family: var(--font-num); color: var(--ink); margin-left: 3px; }
+.ser-sc.is-champ b { color: var(--gold-hi); }
+.ser-win {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--green);
+  text-align: center;
+}
+.ser-acts {
+  display: flex;
+  gap: 7px;
+}
+.ser-acts .btn { flex: 1; }
