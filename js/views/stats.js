@@ -3,7 +3,7 @@
    ========================================================================== */
 
 import { loadState, setPlayers, clearHistory } from '../core/store.js';
-import { summarize, timeAgo, matchLabel } from '../core/stats.js';
+import { summarize, rivalsSummary, timeAgo, matchLabel } from '../core/stats.js';
 import { GAMES, getGame } from '../data.js';
 import { esc, toast, confirmSheet } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
@@ -289,6 +289,15 @@ export function renderStats(root, params) {
         ${sum.local.total ? splitRow('📱', '이전 로컬 기록', sum.local, localExtra) : ''}
         ${splitRow('🌐', '온라인 대전', sum.online, sum.online.total ? `승률 ${sum.online.winRate}% · 최고 연승 ${sum.online.best}` : '아직 기록이 없습니다')}
       </div>
+
+      ${(() => {
+        const rivals = rivalsSummary(6);
+        if (!rivals.length) return '';
+        return `<div class="section-head"><h2>온라인 상대별 전적</h2><span class="sub">상위 ${rivals.length}명</span></div>
+        <div class="split-list">
+          ${rivals.map((r) => splitRow('⚔️', r.name, r, `승률 ${r.winRate}% · 최근 ${timeAgo(r.lastPlayed)}`)).join('')}
+        </div>`;
+      })()}
 
       <div class="section-head"><h2>게임별</h2><span class="sub">${sum.games.length}종</span></div>
       <div id="stats-games">

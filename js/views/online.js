@@ -18,8 +18,9 @@ import {
   cachedSeason, cachedMySeason, loadCurrentSeason, loadMySeason,
   fetchSeasonLeaderboard, daysLeftLabel, tierOf, nextTierOf,
 } from '../core/season.js';
-import { MATCH_DEFAULTS, matchPrefs, loadState } from '../core/store.js';
-import { GAMES, getGame, APP_VERSION } from '../data.js';
+import { MATCH_DEFAULTS, matchPrefs, loadState, favoriteIds } from '../core/store.js';
+import { headToHead } from '../core/stats.js';
+import { GAMES, getGame, playerBucket, APP_VERSION } from '../data.js';
 import { esc, toast, icons, openModal } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { openShareCardModal } from '../core/share.js';
@@ -860,6 +861,29 @@ export function renderRoom(root, params, ctx) {
     }
 
     let lastBalKey = '';
+    let roomGameQuery = '';
+    let roomGameBucket = 'all'; // 'all' | '2' | '3-4' | '5+' | 'fav'
+    function filteredRoomGames() {
+      const favSet = new Set(favoriteIds());
+      const q = roomGameQuery.trim().toLowerCase();
+      return PLAYABLE_ONLINE.filter((id) => {
+        const gm = getGame(id);
+        if (!gm) return false;
+        if (roomGameBucket === 'fav' && !favSet.has(id)) return false;
+        if (roomGameBucket !== 'all' && roomGameBucket !== 'fav' && playerBucket(gm) !== roomGameBucket) return false;
+        if (q) {
+          const hay = `${gm.name} ${gm.sub || ''} ${(gm.genres || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+    function buildInviteText(link) {
+      const gm = getGame(pickedGame);
+      const maxS = maxSeatsOf();
+      const stakeLabel = stake > 0 ? `${formatPoints(stake)} 대전` : '친선전';
+      return `🎮 [MIND ARENA] ${gm ? gm.name : pickedGame} 한 판 해요!\n👥 ${maxS}인 · ${stakeLabel}\n🔑 방 코드: ${code}\n👉 ${link}`;
+    }
     function refreshWallets(force = false) {
       if (force) lastBalKey = '';
       const activeSeats = SEAT_ORDER.slice(0, maxSeatsOf());
@@ -1079,6 +1103,16 @@ export function renderRoom(root, params, ctx) {
           : '초대 링크를 보내 상대를 기다리세요.';
 
       const isPub = m.isPublic !== false;
+      const rivalHuman = humans.find((h) => h.seat !== session.seat);
+      const h2h = rivalHuman ? headToHead(rivalHuman.name, pickedGame) : null;
+      const h2hHtml = rivalHuman && h2h && h2h.total > 0
+        ? `<div class="room-h2h">
+            <span>⚔️ <b>${esc(rivalHuman.name)}</b>님과 상대 전적</span>
+            <b>${h2h.wins}승 ${h2h.losses}패${h2h.draws ? ` ${h2h.draws}무` : ''} <em>(${h2h.winRate}%)</em></b>
+            ${h2h.gameTotal > 0 ? `<small>· ${esc(gameName(pickedGame))} ${h2h.gameWins}승 ${h2h.gameLosses}패</small>` : ''}
+          </div>`
+        : '';
+      const visibleGames = filteredRoomGames();
       root.innerHTML = `
         <div class="room-head">
           <button class="ghead-back" data-act="leave" type="button" aria-label="나가기">${icons.back}</button>
@@ -1101,13 +1135,15 @@ export function renderRoom(root, params, ctx) {
               : `<span class="rc-pub-badge">${isPub ? '🌐 공개 방' : '🔒 비공개'}</span>`}
           </div>
           <div class="rc-actions">
-            <button class="btn btn-gold btn-sm" data-act="copy" type="button">${copied ? '복사됨 ✓' : '초대 링크 복사'}</button>
-            <button class="btn btn-ghost btn-sm" data-act="share" type="button">링크 공유</button>
+            <button class="btn btn-gold btn-sm" data-act="share" type="button">📤 카톡·앱 공유</button>
+            <button class="btn btn-ghost btn-sm" data-act="copy" type="button">${copied ? '복사됨 ✓' : '링크 복사'}</button>
+            <button class="btn btn-ghost btn-sm" data-act="copy-msg" type="button">초대 문구</button>
           </div>
           <p class="rc-note">6자리 코드를 알려주거나 초대 링크를 보내세요.${isPub ? ' 공개 방으로 설정되어 온라인 허브 목록에 표시됩니다.' : ''}${maxSeats > 2 ? ` 최대 ${maxSeats}명까지 함께 입장할 수 있습니다.` : ''}</p>
         </div>
 
         ${playersHtml}
+        ${h2hHtml}
 
         <div class="section-head"><h2>참가 포인트 선택</h2><span class="sub">${stakeSub}</span></div>
         <div class="room-settings" style="margin-bottom:4px">
@@ -1121,16 +1157,29 @@ export function renderRoom(root, params, ctx) {
           </div>
         </div>
 
-        <div class="section-head"><h2>게임 선택</h2><span class="sub">${isHost ? '호스트가 정합니다' : '호스트가 고르는 중'}</span></div>
+        <div class="section-head">
+          <h2>게임 선택 <small style="font-size:12px;color:var(--ink-mute);font-weight:600">(${visibleGames.length}/${PLAYABLE_ONLINE.length})</small></h2>
+          ${isHost
+            ? `<button class="btn btn-ghost btn-sm" data-act="random-game" type="button">🎲 랜덤</button>`
+            : `<span class="sub">호스트가 고르는 중</span>`}
+        </div>
+        ${isHost ? `<div class="rg-tools">
+          <input class="input rg-search" id="rg-search" type="search" value="${esc(roomGameQuery)}" placeholder="54종 게임 검색 (예: 흑과 백, 장기, 포커…)" autocomplete="off">
+          <div class="rg-chips">
+            ${[['all', '전체'], ['2', '1:1'], ['3-4', '3~4인'], ['5+', '5인+'], ['fav', '★ 즐겨찾기']].map(([k, lbl]) => `
+              <button type="button" class="rg-chip ${roomGameBucket === k ? 'is-active' : ''}" data-rgb="${k}">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>` : ''}
         <div class="room-games">
-          ${PLAYABLE_ONLINE.map((id) => {
+          ${visibleGames.length ? visibleGames.map((id) => {
             const gm = getGame(id);
             if (!gm) return '';
             return `<button class="room-game ${id === pickedGame ? 'is-active' : ''}" data-game="${id}" type="button" ${isHost ? '' : 'disabled'}>
               <span class="rg-name">${esc(gm.name)}</span>
-              <span class="rg-sub">${esc(gm.sub || '')}</span>
+              <span class="rg-sub">${esc(gm.playersLabel || '')} · ${esc(gm.sub || '')}</span>
             </button>`;
-          }).join('')}
+          }).join('') : `<p class="dim" style="grid-column:1/-1;text-align:center;padding:12px 0">조건에 맞는 게임이 없습니다.</p>`}
         </div>
 
         <div class="section-head"><h2>경기 설정</h2><span class="sub">${isHost ? '변경하면 바로 반영됩니다' : '호스트 설정'}</span></div>
@@ -1202,6 +1251,15 @@ export function renderRoom(root, params, ctx) {
         return;
       }
 
+      const rgbBtn = e.target.closest('[data-rgb]');
+      if (rgbBtn) {
+        if (!isHost) return;
+        sfx.tap();
+        roomGameBucket = rgbBtn.dataset.rgb || 'all';
+        paint();
+        return;
+      }
+
       const btn = e.target.closest('[data-act], [data-game]');
       if (!btn) return;
 
@@ -1222,6 +1280,35 @@ export function renderRoom(root, params, ctx) {
       }
 
       const act = btn.dataset.act;
+      if (act === 'random-game') {
+        if (!isHost) return;
+        const pool = filteredRoomGames().filter((id) => id !== pickedGame);
+        const list = pool.length ? pool : PLAYABLE_ONLINE.filter((id) => id !== pickedGame);
+        if (!list.length) return;
+        const pick = list[Math.floor(Math.random() * list.length)];
+        sfx.flip();
+        pickedGame = pick;
+        settings = storedSettings(pick);
+        await patchMeta({
+          gameId: pick,
+          settings: JSON.stringify(settings),
+          maxSeats: maxSeatsOf(),
+        }).catch(() => {});
+        toast(`🎲 랜덤 선택: ${gameName(pick)}`, 1800);
+        paint();
+        return;
+      }
+      if (act === 'copy-msg') {
+        sfx.tap();
+        const txt = buildInviteText(inviteLink(code));
+        try {
+          await navigator.clipboard.writeText(txt);
+          toast('카톡·메신저용 초대 문구를 복사했습니다', 1800);
+        } catch {
+          window.prompt('초대 문구를 복사하세요', txt);
+        }
+        return;
+      }
       if (act === 'toggle-public') {
         if (!isHost) return;
         sfx.tap();
@@ -1248,10 +1335,16 @@ export function renderRoom(root, params, ctx) {
       if (act === 'share') {
         sfx.tap();
         const link = inviteLink(code);
+        const text = buildInviteText(link);
         if (navigator.share) {
-          try { await navigator.share({ title: 'MIND ARENA 온라인 대전', text: `방 코드 ${code}`, url: link }); } catch { /* noop */ }
+          try { await navigator.share({ title: `MIND ARENA · ${gameName(pickedGame)}`, text, url: link }); } catch { /* noop */ }
         } else {
-          window.prompt('초대 링크를 복사하세요', link);
+          try {
+            await navigator.clipboard.writeText(text);
+            toast('초대 문구와 링크를 복사했습니다', 1800);
+          } catch {
+            window.prompt('초대 링크를 복사하세요', link);
+          }
         }
         return;
       }
@@ -1324,8 +1417,22 @@ export function renderRoom(root, params, ctx) {
       }
     }
 
+    const onRoomInput = (e) => {
+      if (e.target && e.target.id === 'rg-search') {
+        const pos = e.target.selectionStart;
+        roomGameQuery = e.target.value || '';
+        paint();
+        const nextInp = root.querySelector('#rg-search');
+        if (nextInp) {
+          nextInp.focus();
+          try { nextInp.setSelectionRange(pos, pos); } catch { /* noop */ }
+        }
+      }
+    };
     root.addEventListener('click', onRoomClick);
+    root.addEventListener('input', onRoomInput);
     cleanups.push(() => root.removeEventListener('click', onRoomClick));
+    cleanups.push(() => root.removeEventListener('input', onRoomInput));
 
     paint();
   }

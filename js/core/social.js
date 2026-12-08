@@ -154,6 +154,10 @@ export function mountGameSocial({ mode = 'ai', room = null, persona = 'cautious'
           <div class="soc-emotes">
             ${EMOTES.map((em) => `<button type="button" class="soc-em-btn" data-emote="${em.id}"><i>${em.ico}</i><span>${esc(em.txt)}</span></button>`).join('')}
           </div>
+          ${isOnline ? `<div class="soc-quicks">
+            <button type="button" class="soc-quick-btn" data-quick="rematch">🔁 한 판 더 요청</button>
+            <button type="button" class="soc-quick-btn" data-quick="switch">🎮 다른 게임 제안</button>
+          </div>` : ''}
           <div class="soc-chat-log" id="soc-log">${listHtml}</div>
           ${isOnline ? `
             <form class="soc-chat-form" id="soc-form">
@@ -215,6 +219,18 @@ export function mountGameSocial({ mode = 'ai', room = null, persona = 'cautious'
     const emBtn = e.target.closest('[data-emote]');
     if (emBtn) {
       sendEmote(emBtn.dataset.emote);
+      return;
+    }
+    const qBtn = e.target.closest('[data-quick]');
+    if (qBtn && isOnline) {
+      const now = Date.now();
+      if (now - lastSendAt < 1200) { toast('잠시 후 다시 요청해 주세요', 1200); return; }
+      lastSendAt = now;
+      const q = qBtn.dataset.quick;
+      const txt = q === 'rematch' ? '🔁 한 판 더 해요!' : '🎮 대기실에서 다른 게임 골라요!';
+      sfx.point();
+      sendRoomChat({ kind: 'quick', quick: q, text: txt, avatar: myAv });
+      toast(q === 'rematch' ? '상대에게 한 판 더를 요청했습니다' : '상대에게 다른 게임을 제안했습니다', 1800);
     }
   }
 
@@ -257,7 +273,10 @@ export function mountGameSocial({ mode = 'ai', room = null, persona = 'cautious'
       if (messages.length > 40) messages.splice(0, messages.length - 40);
       if (!msg.ts || msg.ts >= mountedAt) {
         showBubble(entry.seat, entry.text);
-        if (!open && !isMe) {
+        if (!isMe && msg.kind === 'quick') {
+          sfx.point();
+          toast(`${entry.name}: ${entry.text}`, 2600);
+        } else if (!open && !isMe) {
           unread += 1;
           sfx.tap();
         }

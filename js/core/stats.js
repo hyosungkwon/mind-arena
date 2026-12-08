@@ -108,3 +108,55 @@ export function timeAgo(ts) {
   const dt = new Date(ts);
   return `${dt.getMonth() + 1}.${dt.getDate()}`;
 }
+
+/** 특정 온라인 상대와의 상대 전적(Head-to-Head) 집계 */
+export function headToHead(opponentName, gameId = '') {
+  const norm = String(opponentName || '').trim().toLowerCase();
+  if (!norm) return { total: 0, wins: 0, losses: 0, draws: 0, winRate: 0, gameTotal: 0, gameWins: 0, gameLosses: 0, gameDraws: 0 };
+  const state = loadState();
+  const list = (state.history || []).filter((m) => {
+    if (m.mode !== 'online') return false;
+    const opp = String((m.names && m.names.B) || '').trim().toLowerCase();
+    if (!opp) return false;
+    if (opp === norm) return true;
+    // 다인전 names.B ("유아빠·AI 베타...")에 상대 닉네임이 포함된 경우도 매칭
+    return opp.split('·').map((s) => s.trim()).includes(norm);
+  });
+  const all = tally(list);
+  const byG = gameId ? tally(list.filter((m) => m.gameId === gameId)) : emptyBucket();
+  return {
+    total: all.total,
+    wins: all.wins,
+    losses: all.losses,
+    draws: all.draws,
+    winRate: all.winRate,
+    gameTotal: byG.total,
+    gameWins: byG.wins,
+    gameLosses: byG.losses,
+    gameDraws: byG.draws,
+  };
+}
+
+/** 온라인 상대별 전적 요약 (자주 만난 상대 순) */
+export function rivalsSummary(limit = 6) {
+  const state = loadState();
+  const map = new Map();
+  for (const m of (state.history || [])) {
+    if (m.mode !== 'online') continue;
+    const rawOpp = String((m.names && m.names.B) || '').trim();
+    if (!rawOpp || rawOpp === '상대' || rawOpp === '참가자') continue;
+    // 1:1 및 첫 번째 인간 상대 닉네임 기준으로 집계
+    const primary = rawOpp.split('·')[0].trim();
+    if (!primary || /^AI\b/i.test(primary)) continue;
+    if (!map.has(primary)) map.set(primary, []);
+    map.get(primary).push(m);
+  }
+  return Array.from(map.entries())
+    .map(([name, list]) => ({
+      name,
+      lastPlayed: list[list.length - 1]?.ts || 0,
+      ...tally(list),
+    }))
+    .sort((a, b) => (b.total - a.total) || (b.lastPlayed - a.lastPlayed))
+    .slice(0, limit);
+}
