@@ -6,6 +6,7 @@ import { $, esc, openModal, toast, icons, closeAllModals } from './core/ui.js';
 import { loadState, setPlayers, setPref, hiddenAutoRuleCount, resetAutoRules } from './core/store.js';
 import { setSound, soundOn, setBgm, bgmOn, sfx } from './core/sfx.js';
 import { initFx } from './core/fx.js';
+import { getAccountState, linkOrSignInGoogle, signOutGoogleToAnon, initAuthSync } from './core/auth.js';
 import { myAvatar, renderAvatarSVG, openAvatarModal } from './core/avatar.js';
 import { SKINS, HATS } from './core/avatar-skins.js';
 import { mountGameSocial } from './core/social.js';
@@ -512,11 +513,29 @@ export async function promptInstallApp() {
 
 function openSettings() {
   const state = loadState();
+  const acc = getAccountState();
   const api = openModal({
     kicker: 'SETTINGS',
     title: '플레이어 설정',
     body: `
       <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="auth-card ${acc.linked ? 'is-linked' : ''}" id="st-auth-card">
+          <div class="auth-top">
+            <span class="auth-ico">${acc.linked ? '☁️' : '🔒'}</span>
+            <div class="auth-info">
+              <b>${acc.linked ? 'Google 계정 연동됨' : '익명 모드 (이 기기 전용)'}</b>
+              <small>${acc.linked
+                ? `${esc(acc.email || acc.displayName || '클라우드 동기화 활성')}`
+                : '기기 변경·캐시 삭제 시 기록 보호를 위해 Google 연동 가능'}</small>
+            </div>
+          </div>
+          <div class="auth-acts">
+            <button class="btn ${acc.linked ? 'btn-ghost' : 'btn-gold'} btn-sm" id="st-google" type="button">
+              ${acc.linked ? '☁️ 지금 동기화' : 'G Google 계정 연동 (무손실)'}
+            </button>
+            ${acc.linked ? `<button class="btn btn-ghost btn-sm" id="st-google-out" type="button">해제</button>` : ''}
+          </div>
+        </div>
         <button class="av-settings-btn" id="st-avatar" type="button">
           ${renderAvatarSVG(myAvatar(), { height: 66, full: true })}
           <span><b>아바타 · 의상실</b><i>2등신 SD 스킨 ${SKINS.length}종 · 모자 ${HATS.length - 1}종으로 갈아입기</i></span>
@@ -544,6 +563,27 @@ function openSettings() {
   });
 
   api.foot.querySelector('[data-act="close"]').addEventListener('click', () => api.close());
+  const gBtn = api.body.querySelector('#st-google');
+  if (gBtn) {
+    gBtn.addEventListener('click', async () => {
+      sfx.tap();
+      gBtn.disabled = true;
+      const res = await linkOrSignInGoogle();
+      gBtn.disabled = false;
+      if (res && res.ok) {
+        api.close();
+        render();
+      }
+    });
+  }
+  const gOut = api.body.querySelector('#st-google-out');
+  if (gOut) {
+    gOut.addEventListener('click', async () => {
+      sfx.tap();
+      await signOutGoogleToAnon();
+      api.close();
+    });
+  }
   api.body.querySelector('#st-avatar').addEventListener('click', () => {
     sfx.tap();
     api.close();
@@ -594,6 +634,7 @@ function openSettings() {
 /* ---------- 부트 ---------- */
 function boot() {
   initFx();
+  initAuthSync();
   const state = loadState();
   setSound(state.prefs.sound !== false);
   if (state.prefs.bgm === true) {

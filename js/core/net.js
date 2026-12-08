@@ -79,6 +79,13 @@ export function playerId() {
   return pid;
 }
 
+export function setPlayerId(newPid) {
+  const clean = String(newPid || '').trim();
+  if (!clean) return playerId();
+  writeNet({ pid: clean });
+  return clean;
+}
+
 export function nickname() {
   return readNet().name || '';
 }
@@ -140,7 +147,7 @@ async function firebase() {
         }, 9000);
       });
     }
-    fb = { app, db, auth, dbApi: dbMod };
+    fb = { app, db, auth, dbApi: dbMod, authApi: authMod };
     return fb;
   })();
   return fbPromise;

@@ -1660,3 +1660,29 @@ a:focus-visible,
   outline: 2px solid var(--gold-hi);
   outline-offset: 2px;
 }
+
+/* v7.9.0 — 설정 모달 Google 계정·클라우드 동기화 카드 */
+.auth-card {
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.auth-card.is-linked {
+  border-color: rgba(63, 224, 161, .45);
+  background: var(--green-soft);
+}
+.auth-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.auth-ico { font-size: 20px; line-height: 1; flex-shrink: 0; }
+.auth-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.auth-info b { font-size: 13.5px; color: var(--ink); }
+.auth-info small { font-size: 11.5px; color: var(--ink-dim); line-height: 1.4; word-break: keep-all; }
+.auth-acts { display: flex; gap: 6px; }
+.auth-acts .btn { flex: 1 1 auto; }
