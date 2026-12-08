@@ -8,17 +8,20 @@
 ## 0. 시작하기 전에 — 이 순서로 읽기
 
 ```
-README.md      → 지금 되는 것 (게임 20종 · 온라인 · 경제/시즌 · 아바타 · 실행 방법)
-ROADMAP.md     → 왜/어디로 가는가 (방향 · 구현/미구현 총괄 · Phase 9~12 · **§11 아바타 사양** · **§11.12 PNG 스킨 사양**)
+README.md      → 지금 되는 것 (게임 50종 · 온라인 최대 8인 · 경제/시즌 · 아바타 · 실행 방법)
+ROADMAP.md     → 왜/어디로 가는가 (방향 · 구현/미구현 총괄 · §8 Phase 8~16 + 운영 트랙 · **§11 아바타 사양** · **§11.12 PNG 스킨 사양**)
 AGENTS.md      → 어떻게 작업하는가 (버전 · 검증 · 커밋 · 아키텍처 · 금지 사항)
 assets/avatar/README.md → 아바타 PNG 규격·파일 목록·합성·모션 코드 (그림은 피클 제작)
 ```
 
-- **공유 아이디어·도구 문서**: 새 자동화·AI 도구·공통 규칙을 참고하거나 추가할 때는 비공개 저장소 `hyosungkwon/n8n-backup`의 `ideas/README.md`를 먼저 읽는다
-  (로컬 사본이 없으면 `git clone`, 있으면 `git pull`. 적용 결과와 새 아이디어는 그 문서 §3 규칙대로 반영).
-- **오늘의 최우선 작업은 `ROADMAP.md` §8 Phase 10 — 1:1 게임 구현이다(소유자 확정 2026-11-29: "1대1게임을 어느정도 가고, 다음 다인으로").** 1:1 후보의 상세 룰은 **§7.3.1**에 정리되어 있다. 1:1을 충분히 채운 뒤에 Phase 11 다인으로 넘어간다.
-- **`ROADMAP.md` §11 아바타 리뉴얼은 PC Gemini(`agy`) 병행 트랙**이다. 게임 로직 작업자는 아바타 파츠·렌더러를 손대지 않는다(충돌 방지). §11을 읽지 않고 아바타를 손대지 말 것. 뱃지 초상을 크게 그려서 "개편"이라고 부르면 안 된다.
-- 다음 작업은 `ROADMAP.md` §8(Phase 9~12)에서 고른다. 새 방향을 임의로 만들지 않는다.
+- **공유 아이디어·도구 문서**: 새 자동화·AI 도구·공통 규칙을 참고하거나 추가할 때는 비공개 저장소 `hyosungkwon/n8n-backup`의 `ideas/`를 읽는다
+  (로컬 사본이 없으면 `git clone https://github.com/hyosungkwon/n8n-backup`, 있으면 `git pull`).
+  - **`ideas/master-role-and-architecture.md`** — 피클(최소화) · PC Gemini/24시간 PC(최대화) · NAS n8n · 효성님 4주체 역할 구분표와 프로젝트별 적용 맵. **"이 일은 누가 하지?"가 헷갈리면 이 문서가 기준**이다.
+  - **`ideas/ai-tools-and-automation.md`** — AI 도구·자동화 아이디어 카탈로그와 적용 방안(어느 기계에 올릴지).
+  - **`ideas/README.md`** — 위 둘의 색인·상태 표. 적용 결과와 새 아이디어는 그 문서 §3 규칙대로 반영한다.
+- **지금 할 일은 `ROADMAP.md` §8의 트랙 B(운영 2~3단계)와 `GEMINI_NEXT_TASKS.md` 작업 8~9다.** 게임 확장(트랙 A · Phase 13~16)은 **50종으로 끝났다**(v7.0.0 마일스톤). **새 게임은 소유자가 고른 1종만** 만든다(Phase 17 후보는 `GEMINI_NEXT_TASKS.md` §8-6).
+- **`ROADMAP.md` §11 아바타 리뉴얼은 v4.7.0~v4.7.1에서 PNG 방식으로 적용 완료**다 — 새 스킨·모자를 코드로 그리지 말고, 필요하면 §11.12 "필요 에셋"에 적어 피클에게 넘긴다.
+- **UI(로비·게임 카드·상점·랭킹)를 바꾸면 커밋 전에 `npx impeccable detect`를 돌린다** (`GEMINI_NEXT_TASKS.md` 작업 9).
 - **미확정 기획 값(시작 포인트·판돈·시즌 길이 등, `ROADMAP.md` §3.4)은 임의로 정하지 않는다.**
 - 이 저장소에서 Gemini의 주 담당은 **그래픽·비주얼·사운드 연출**이다. 게임 로직·DB 스키마·전적 형식은 `AGENTS.md` 규칙대로 유지하고, 바꿔야 하면 먼저 `ROADMAP.md`에 적는다.
 
@@ -30,11 +33,11 @@ assets/avatar/README.md → 아바타 PNG 규격·파일 목록·합성·모션 
 빌드 없는 정적 웹앱(HTML + CSS + ES Modules), GitHub Pages 배포, Firebase RTDB 기반 실시간 온라인 방.
 
 - 라이브: https://hyosungkwon.github.io/mind-arena/
-- 현재 버전: **v4.11.0** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
-- 게임: **26종 전부 플레이 가능**(AI · 돌려쓰기 · 온라인 2~6인) — 1:1 10종(흑과 백 II · 시크릿 넘버 · 인디언 홀덤 · 그라데이션 · 수식 신호등 · 기억의 미로 · 더블스 플랜 · 망각의 지뢰 · 러브 윈즈 올 · 컬러 링크) 추가
+- 현재 버전: **v7.2.0** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
+- 게임: **50종 전부 플레이 가능**(AI · 온라인 2~8인) — Phase 1~16 완료 · 50종 390/360px QA ALL-PASS(v7.0.1)
 - 경제: 포인트 `P`(참가 포인트·랭킹) · 코인 `C`(의상) · 젬 `💎`(시즌 보상) — 3재화 분리
 - 성장: 4주 시즌 · 12단계 시즌 패스 · 일일 미션 3종 · 7일 출석 · 칭호 11종
-- 아바타: **2등신 SD 「풀세트 스킨 + 모자」 PNG** (`js/core/avatar-skins.js` + `assets/avatar/` 14장 · 남 6·여 4·모자 4 · v4.7.1 완료, §7.4) — 스킨 1장 + 모자 1장을 겹쳐 그린다. 이전 `assets/avatar2/` 33파츠는 마이그레이션·호환용으로만 남아 있고 화면에 쓰지 않는다.
+- 아바타: **2등신 SD 「풀세트 스킨 + 모자」 PNG** (`js/core/avatar-skins.js` + `assets/avatar/` — 스킨 10장(남 6·여 4) · 모자 4장, v4.7.1 완료, §7.4) — 스킨 1장 + 모자 1장을 겹쳐 그린다.
 
 ---
 
@@ -88,7 +91,7 @@ css/game.css        게임 셸·보드·결과 화면
 css/stats.css       전적·랭킹
 css/online.css      온라인 허브·대기실·관전
 js/main.js          라우터: #/lobby, #/stats, #/online, #/room, #/game/<id>?mode=ai|local|online
-js/data.js          GAMES 카탈로그(20종) + 규칙서 + PERSONAS + APP_VERSION
+js/data.js          GAMES 카탈로그(50종) + 규칙서 + PERSONAS + APP_VERSION
 js/core/store.js    localStorage('mind_arena_v1')  ← 아바타 마이그레이션 위치(§11.8)
 js/core/stats.js    전적 집계
 js/core/ui.js       toast / modal / confirmSheet / curtain / icons
@@ -111,7 +114,7 @@ js/core/share.js    전적·시즌 공유 카드(PNG)
 js/views/lobby.js   renderLobby / 규칙서
 js/views/stats.js   renderStats (+ 온라인 랭킹)
 js/views/online.js  온라인 허브·대기실·관전
-js/games/*.js       20종 게임 모듈 mountXxx(root, params, ctx) → { destroy }
+js/games/*.js       50종 게임 모듈 mountXxx(root, params, ctx) → { destroy } (동적 import)
 dev/preview.html    390×844 미리보기 (?h=해시)
 dev/firebase-rules.backup.json  보안 규칙 백업
 ```
@@ -148,7 +151,7 @@ dev/firebase-rules.backup.json  보안 규칙 백업
 
 ---
 
-## 7. 아바타 리뉴얼 작업 지침 (최우선 · `ROADMAP.md` §11 요약)
+## 7. 아바타 리뉴얼 작업 지침 (v4.7.0~v4.7.1 **적용 완료** · 이후 참조용 · `ROADMAP.md` §11 요약)
 
 > **2026-12-01 소유자 확정: 방식은 「풀세트 스킨 + 모자」(폴짝 스타일)다.** 그림은 이미 `assets/avatar/`에 커밋되어 있으니 **새로 그리지 말고 불러오기만 한다.** 규격·파일 목록은 `assets/avatar/README.md`, 사양은 `ROADMAP.md` §11.12, 작업 순서는 이 문서 §7.4.
 
@@ -201,15 +204,16 @@ dev/firebase-rules.backup.json  보안 규칙 백업
 
 ---
 
-## 8. 다음 작업 대기열 (ROADMAP §8 발췌)
+## 8. 다음 작업 대기열 (2026-12-08 현행 · 상세는 `GEMINI_NEXT_TASKS.md`)
 
-1. **Phase 10 (v4.1.0) — 1:1 심리·추리 4종** ← **현재 최우선** (흑과 백 II · 시크릿 넘버 · 인디언 홀덤 · 그라데이션, 상세 룰 §7.3.1)
-2. **Phase 10+ — 1:1 백로그 확장** (수식 신호등 · 기억의 미로 · 전략 윷놀이 · 더블스 플랜 …) — 1:1을 충분히 채운 뒤에 다인으로
-3. **Phase 9 (v4.0.0)** — 아바타 & 의상실 전면 개편 — **PC Gemini 병행 트랙**
-4. **Phase 11 (v4.2.0)** — 보석 경매 · 경매 빙고 · 별자리 게임 · 사기 경마
-5. **Phase 12 (v5.0.0)** — 8~12인 좌석 확장 + 스파이/마피아 · 바이러스 게임 · 규칙 레이스 · 부패 경찰
+> 게임 확장(트랙 A · Phase 13~16)은 **50종으로 완료**(v7.0.0). 지금은 **트랙 B(품질·운영)** 이다.
 
-착수 전 `ROADMAP.md` §10(열린 질문)에서 아직 정해지지 않은 값을 확인한다.
+1. **작업 9 (신규) — `npx impeccable detect`로 로비·게임 카드 UI 다듬기** (50종 카드 밀도·가독성·대비·터치)
+2. **작업 8 잔여** — 8-2 시즌 2 무배포 전환(코드 완료 · **소유자 DB `__seasons/current` 전환만 남음**) · 8-3 아바타 시즌 2(PNG 입고 후 매니페스트 등록) · 8-4 온라인 잔여 · 8-6 Phase 17 후보(소유자 선택)
+3. **트랙 B 운영 3단계** — Google 로그인 연동·정산 서버 검증·오리지널 명칭 전환(공개 출시, Phase 8 최종). 설계는 `docs/design-public-launch.md`에 있다
+4. **Phase 17+** — 미스터리 거래소 · 시드 포커 · 숫자 장기 · 균형의 만칼라 중 **소유자가 고른 것만**(각 1종 = 1 커밋 + QA)
+
+착수 전 `ROADMAP.md` §10(열린 질문)과 §3.4(미확정 값)를 확인하고, 소유자 결정 없는 값은 임의로 정하지 않는다.
 
 ---
 

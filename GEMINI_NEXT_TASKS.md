@@ -2,9 +2,10 @@
 
 > **읽는 사람**: PC에서 Antigravity(`agy`) / Gemini CLI로 이 저장소를 구현하는 작업자.
 > **먼저 읽을 것**: `AGENTS.md` → `GEMINI.md`(§7 작업 순서, §9 하지 말 것) → `ROADMAP.md`(§7 게임 색인, §8 Phase, §10 열린 질문, §11 아바타) → 이 문서.
-> **작성 기준**: 2026-12-07 01:10 KST · `main` = `5440096` (`v7.0.1`) · 라이브 <https://hyosungkwon.github.io/mind-arena/> · **배포 50종 · 50종 전수 390/360px QA ALL-PASS** *(디지털 관리 대상 124종 중 52건 = 42% · 신체/현장 40종 제외)*
-> **작업 순서**: 작업 0~7 **전부 완료**(Phase 16 = 50종 마일스톤 · v7.0.1) → **작업 8(운영 2단계·온라인 안정화·상점/랭킹 다듬기)** 진행. 각 작업 끝에 `APP_VERSION`·`sw.js` `VERSION`·`ROADMAP.md`를 함께 갱신한다(`GEMINI.md` §7).
-> **PC에서 붙여넣을 한 줄**: `E:\project\2027\mind-arena 폴더에서 git pull 후 GEMINI_NEXT_TASKS.md의 작업 8-2(시즌 2 무배포 전환)·8-3(시즌 2 PNG 매니페스트 반영)을 순서대로 구현하고 dev/preview.html?bench=1&w=360 50종 QA 실패 0 확인 후 push해줘`
+> **작성 기준**: 2026-12-08 23:00 KST · `main` = `bd9bfdf` (`v7.2.0`) · 라이브 <https://hyosungkwon.github.io/mind-arena/> · **배포 50종 · 50종 전수 390/360px QA ALL-PASS** *(디지털 관리 대상 124종 중 52건 = 42% · 신체/현장 40종 제외)*
+> **작업 순서**: 작업 0~7 **전부 완료**(Phase 16 = 50종 마일스톤 · v7.0.1) → 작업 8 중 **8-2·8-3·8-6이 소유자/Pickle 대기** → **작업 9(신규 · Impeccable UI)** 를 지금 진행한다. 각 작업 끝에 `APP_VERSION`·`sw.js` `VERSION`·`ROADMAP.md`를 함께 갱신한다(`GEMINI.md` §3).
+> **갱신(2026-12-08 23:00)**: 기준을 `v7.1.0` → **`v7.2.0`** 으로 올렸다(`v7.1.1` 50종 온라인 desync·`maxSeats`·`flushPublish`·결과화면 넘침 수정 → `v7.2.0` 모바일 뒤로가기 확인 가드·명시적 이탈 몰수·50/50 `createActSync`). **작업 9(npx impeccable detect 로비·게임 카드 UI)를 신설**했다.
+> **PC에서 붙여넣을 한 줄**: `E:\project\2027\mind-arena 폴더에서 git pull 후 GEMINI_NEXT_TASKS.md 작업 9(npx impeccable detect baseline → 로비·게임 카드 UI 다듬기)를 진행하고, dev/preview.html?bench=1&w=360 50종 QA 실패 0과 콘솔 0을 확인해 push해줘`
 
 ---
 
@@ -12,13 +13,13 @@
 
 | 항목 | 값 |
 |---|---|
-| 버전 | `js/data.js` `APP_VERSION = '7.0.1'` |
+| 버전 | `js/data.js` `APP_VERSION = '7.2.0'` · `sw.js` `VERSION = 'mind-arena-v7.2.0'` |
 | 카탈로그 | **50종 배포 완료 (🎉 50종 마일스톤 + 50종 전수 390/360px QA ALL-PASS!)** |
-| 아바타 | 2등신 SD PNG 스킨 10종 · 모자 4종(`js/core/avatar-skins.js`) |
+| 아바타 | 2등신 SD PNG 스킨 10종(남 6·여 4) · 모자 4종(`js/core/avatar-skins.js`) |
 | 온라인 | `mind_arena/rooms` · 랭킹 `mind_arena/leaderboard` (Firebase 익명 로그인) |
 | 로비 | 하단에 통합 포털 링크 `← 통합 포털로`(`https://hyosungkwon.github.io/`) 추가됨 (v4.12.0) |
 
-**이미 끝난 것** — Phase 9-8 · v4.3.4(UI 순화·온라인 안정화) · v4.6.1(360px 접근성) · **Phase 13~16(게임 34→50종)** · v7.0.1(50종 전수 QA). **다시 만들지 않는다.**
+**이미 끝난 것** — Phase 9-8 · v4.3.4(UI 순화·온라인 안정화) · v4.6.1(360px 접근성) · **Phase 13~16(게임 34→50종)** · v7.0.1(50종 전수 QA) · **v7.1.1(50종 온라인 desync·`maxSeats`·`flushPublish`·결과화면 넘침 수정)** · **v7.2.0(모바일 뒤로가기 확인 가드·명시적 이탈 몰수 정산·50/50 `createActSync`)** . **다시 만들지 않는다.**
 
 ---
 
@@ -442,6 +443,48 @@ https://hyosungkwon.github.io/mind-arena/dev/preview.html?bench=1&only=quattro,y
 
 ---
 
+## 작업 9. 로비·게임 카드 UI 다듬기 — `npx impeccable detect` (2026-12-08 신규 · **P1 · 지금 할 작업**)
+
+**왜** — 게임은 50종으로 끝났고 390/360px 넘침·콘솔 에러도 0이지만, **50장 카드가 한 화면에 몰리면서** 밀도·가독성·대비는 아직 한 번도 도구로 재지 않았다. `preview.html` 벤치는 넘침·콘솔만 보므로 **글씨가 작아 안 읽히거나 대비가 약한 문제는 못 줄인다.**
+
+**무엇** — `impeccable`은 AI가 만든 UI의 상투 패턴(보라·파랑 그라디언트, 글자 그라디언트, 둥근 아이콘 타일, 카드 속 카드, 전부 가운데 정렬)과 품질·접근성 문제(대비 부족, 10px 본문, 좁은 패딩, 터치 타깃 44px 미만, 넘치는 글자)를 **결정적 62규칙**으로 잡는 CLI다. LLM 호출이 없어 사용량을 쓰지 않는다. Node **18.19+** 필요.
+
+**① baseline 먼저(코드 수정 전)**
+```bash
+python -m http.server 5173          # 터미널 1 (GEMINI.md 표준 검증 서버)
+npx impeccable detect css/ js/ index.html                          # 소스 스캔
+npx impeccable detect --viewport 390x844 http://localhost:5173      # 로비 모바일(렌더)
+npx impeccable detect --viewport 390x844 "http://localhost:5173/#/stats"
+npx impeccable detect --viewport 1280x800 http://localhost:5173      # 데스크톱(셸 620px 중앙)
+```
+- 종료 코드: `0` 위반 없음 · `2` primary finding 있음 · `1` 스캔 실패. **규칙 id별 건수를 이 문서에 붙인다.**
+
+**② 확인할 화면** — `#/lobby`(50장 카드 그리드 · 필터칩 · 아바타 스트립) · `#/stats`(전적·랭킹) · `#/online`(대기실 8석) · 게임 셸 1개(`#/game/gradation?mode=ai` → 시작·배치) · **의상실 모달**(상점 카드·가격·한정 카운트다운)
+
+**③ 고칠 것(우선순위)**
+1. **50장 카드 밀도·가독성**: 카드 제목·메타(인원·장르)가 10px 아래로 내려가지 않게, 두 줄으로 클램프, `line-height` 확보. 가로 2열(360px)에서 제목이 잘리지 않게.
+2. **카드 속 카드·과한 장식**: `.game-card` 안에 배지·칩·테두리를 중첩해 "카드 속 카드"가 되면 한 겹을 없앤다(디자인 토큰은 유지).
+3. **대비**: 파우더 블루 톤(v4.2.0)에서 `--muted` 계열 글자가 배경 대비 4.5:1 미달이면 토큰만 조정. **다크+골드/스튜디오 톤 정체성은 유지**한다.
+4. **터치 타깃**: 카드 전체가 버튼이므로 최소 높이·필터칩·⭐ 즐겨찾기 버튼이 44px 이상인지.
+5. **모션**: `transition: all`·레이아웃 속성 전환·bounce 이징이 잡히면 `transform`/`opacity`로. 50장 카드 스크롤이 60fps인지 함께 확인.
+6. **AI 티**: 보라·파랑 그라디언트 히어로·글자 그라디언트가 잡히면 교체. **상승/하락·정답/오답 같은 게임 의미 색은 의도된 선택이므로 예외로 등록.**
+
+**④ 금지·예외**
+- 디자인 시스템을 새로 만들지 않는다(`DESIGN.md`는 이번 작업 아님). `css/base.css` 토큰 안에서만 고친다.
+- **게임 로직·전적·지갑 경로를 UI 명목으로 바꾸지 않는다**(`GEMINI.md` §5·7.3).
+- 의도된 규칙은 `npx impeccable ignores add-value <rule> <value> --reason "..."`로 좁게 남긴다.
+- 이미지 에셋은 직접 그리지 않는다(그림=피클).
+
+**수용 기준**
+- [ ] `npx impeccable detect css/ js/ index.html` exit `0`(또는 예외마다 사유 기록)
+- [ ] `--viewport 390x844` URL 스캔: 대비·터치 타깃 위반 0
+- [ ] `dev/preview.html?bench=1`(390) + `&w=360` **50종 실패 0** · 콘솔 에러 0 · 매니페스트 50/50 정합 유지
+- [ ] 로비 첫 카드 < 1.5s · 스크롤 60fps(동적 `import()` 유지 — 게임 코드를 로비에서 당기지 않는다)
+- [ ] 로비·의상실 개선 전/후 스크린샷(390px) 4장 경로를 커밋 메시지에 남긴다
+- [ ] `APP_VERSION`/`VERSION`을 패치 올림(`v7.2.1`)하고 `ROADMAP.md` 버전 로그에 한 줄 추가
+
+---
+
 ## 사용자 결정 대기 (Gemini가 정하지 말 것)
 
 | 항목 | 현재 | 정할 사람 |
@@ -492,4 +535,4 @@ gh run list -R hyosungkwon/mind-arena --limit 5
 git add -A && git commit -m "feat(v4.x.x): ..." && git push origin main
 ```
 
-*기준 버전 `v7.1.0` · 2026-12-07 · 50종 · 남은 사용자/Pickle 대기: 8-1(Firebase 테스트 전적 수동 정리) · 8-2(DB `__seasons/current` S2 전환) · 8-3(Pickle 시즌 2 PNG 입고) · 8-6(Phase 17 후보 선택)*
+*기준 버전 `v7.2.0`(`bd9bfdf`) · 2026-12-08 23:00 · 50종 · 남은 사용자/Pickle 대기: 8-1(Firebase 테스트 전적 수동 정리) · 8-2(DB `__seasons/current` S2 전환) · 8-3(Pickle 시즌 2 PNG 입고) · 8-6(Phase 17 후보 선택) · 지금 할 일: **작업 9(Impeccable UI)***
