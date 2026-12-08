@@ -7361,3 +7361,25 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .pb-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .pb-acts { display: flex; gap: 8px; }
 .pb-acts .btn { flex: 1; font-size: 13.5px; }
+
+/* ==========================================================================
+   v7.19.0 — 저격 홀덤 (SNIPER HOLD'EM · 2~6인 족보 저격 포커)
+   ========================================================================== */
+.sn-board-card {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sn-b-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.sn-k { display: block; font-size: 11.5px; font-weight: 800; color: var(--ink-mute); margin-bottom: 5px; }
+.sn-cards { display: flex; gap: 5px; }
+.sn-my-rank { font-size: 12.5px; color: var(--ink-dim); padding-top: 6px; border-top: 1px solid var(--line); }
+.sn-my-rank b { color: var(--gold-hi); }
+.sn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sn-bets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sn-grid .btn, .sn-bets .btn { font-size: 12px; padding: 0 6px; }

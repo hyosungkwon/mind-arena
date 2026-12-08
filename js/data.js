@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.18.0';
+export const APP_VERSION = '7.19.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1267,6 +1267,21 @@ const RULES_PB = `
 </ul>
 `;
 
+const RULES_SNIPER = `
+<div class="rb-kicker">한눈에</div>
+<p>공용 카드 3장과 내 비밀 카드 2장으로 홀덤 족보를 만들며, 상대가 만들 것 같은 <b>특정 족보 1종을 비밀 저격</b>해 무효화하는 2~6인 심리 포커입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 라운드</span><b>2~6인 · 5라운드 (옵션 4·6R)</b></div>
+  <div class="kv-row"><span>족보 서열</span><b>포카드 &gt; 풀하우스 &gt; 스트레이트(4연속) &gt; 트리플 &gt; 투페어 &gt; 원페어 &gt; 하이카드</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>🎯 족보 저격</b> — 베팅과 동시에 저격할 족보를 선택합니다. 쇼다운에서 누군가가 저격한 족보가 등장하면 그 족보는 <b>💥 무효화</b>됩니다!</li>
+  <li><b>저격 보너스</b> — 저격에 적중한 참가자는 승패와 무관하게 <b>+2칩 보너스</b>를 획득합니다.</li>
+  <li><b>생존 최고 족보 승리</b> — 저격을 피해 살아남은 참가자 중 최고 족보가 팟을 독식합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1752,6 +1767,12 @@ export const GAMES = [
     desc: '저금통에 동전을 비밀 투입하고 누적 합계를 선언! 거짓말을 간파해 🔨저금통을 깨고 살아남는 2~4인 블러핑전.',
     playable: true, phase: 19, accent: 'crimson', icon: '🐷', rules: RULES_PB,
   },
+  {
+    id: 'sniperholdem', name: '저격 홀덤', sub: "SNIPER HOLD'EM", players: 6, playersLabel: '2~6인',
+    genres: ['심리', '수싸움', '다인'], roundLabel: '공용 3장 · 족보 저격 무효화',
+    desc: '공용 보드 3장을 보고 상대의 예상 족보를 비밀 저격! 저격당한 최강 족보는 무효화되고 저격자는 보너스 칩을 챙기는 홀덤.',
+    playable: true, phase: 19, accent: 'gold', icon: '🎯', rules: RULES_SNIPER,
+  },
 ];
 
 export const ORIGINAL_NAMES = {
@@ -1814,6 +1835,7 @@ export const ORIGINAL_NAMES = {
   hiddenword:      { name: '시맨틱 헌트', sub: 'SEMANTIC HUNT' },
   hitstay:         { name: '리밋 21 베팅', sub: 'LIMIT CARD BETTING' },
   piggybank:       { name: '피기 뱅크 블러프', sub: 'PIGGY BANK' },
+  sniperholdem:    { name: '스나이퍼 홀덤', sub: "SNIPER HOLD'EM" },
 };
 
 export function useOriginalNames() {

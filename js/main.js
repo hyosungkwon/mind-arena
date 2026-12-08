@@ -81,6 +81,7 @@ const GAME_LOADERS = {
   hiddenword: () => import('./games/hiddenword.js').then((m) => m.mountHiddenWord),
   hitstay: () => import('./games/hitstay.js').then((m) => m.mountHitStay),
   piggybank: () => import('./games/piggybank.js').then((m) => m.mountPiggyBank),
+  sniperholdem: () => import('./games/sniperholdem.js').then((m) => m.mountSniperHoldem),
 };
 
 const screen = $('#screen');
