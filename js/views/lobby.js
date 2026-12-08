@@ -666,6 +666,16 @@ function artFor(g) {
       <div class="art-vs">HIDDEN WORD · 2~6P</div>
     </div>`;
   }
+  if (g.id === 'hitstay') {
+    return `<div class="gc-art gc-art-poker">
+      <div class="art-cards">
+        <div class="art-card c1">?</div>
+        <div class="art-card c2">10</div>
+        <div class="art-card c3">-2</div>
+      </div>
+      <div class="art-vs">HIT, STAY · 3~6P</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

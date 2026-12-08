@@ -7246,3 +7246,87 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .hw-word-btn:hover:not(:disabled) { border-color: var(--gold); background: var(--gold-soft); }
 .hw-word-btn.is-used { opacity: .45; border-style: dashed; }
 .hw-word-btn small { font-family: var(--font-num); font-size: 10px; color: var(--gold); }
+
+/* ==========================================================================
+   v7.14.0 — HIT, STAY (3~6인 한계 숫자 카드 베팅)
+   ========================================================================== */
+.hs-hero {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.hs-metric {
+  padding: 9px 6px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hs-metric span { font-size: 10.5px; color: var(--ink-mute); font-weight: 700; }
+.hs-metric b { font-family: var(--font-num); font-size: 18px; color: var(--gold-hi); }
+.hs-metric b.is-bust { color: var(--crimson); }
+.hs-table {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.hs-row {
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hs-row.is-me { border-color: rgba(217, 182, 95, .45); }
+.hs-row.is-turn { border-color: var(--gold-hi); background: var(--gold-soft); }
+.hs-row.is-bust { opacity: .68; border-color: rgba(232, 93, 117, .45); }
+.hs-row.is-win { border-color: var(--green); }
+.hs-r-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+.hs-name { font-weight: 800; color: var(--ink); display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.hs-st { font-size: 11px; font-weight: 800; color: var(--ink-dim); margin-left: auto; }
+.hs-cards { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.hs-card {
+  min-width: 30px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--font-num);
+  font-size: 14px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hs-card.is-hid { background: var(--panel-2); color: var(--gold); border-style: dashed; }
+.hs-card.is-hid-open { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-hi); }
+.hs-card.is-neg { border-color: var(--cyan); color: var(--cyan); }
+.hs-sum { margin-left: auto; font-family: var(--font-num); font-size: 12px; font-weight: 800; color: var(--ink-dim); }
+.hs-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.hs-hit-btn { width: 100%; }
+.hs-stay-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.hs-stay-row .btn { padding: 9px 4px; font-size: 12px; }

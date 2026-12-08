@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.13.0';
+export const APP_VERSION = '7.14.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1235,6 +1235,23 @@ const RULES_HW = `
 </ul>
 `;
 
+const RULES_HS = `
+<div class="rb-kicker">한눈에</div>
+<p>매 라운드 정해지는 <b>목표 한계 숫자(19~24)</b>를 넘지 않으면서 가장 가까운 카드 합을 만들어 팟을 차지하는 3~6인 심리 베팅전입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 라운드</span><b>3~6인 · 5라운드 (옵션 4·6R)</b></div>
+  <div class="kv-row"><span>카드 덱</span><b>1~10 (각 4장) + 특수 음수 카드 -1, -2 (각 2장)</b></div>
+  <div class="kv-row"><span>비공개 핸드</span><b>각자 첫 카드 1장은 본인에게만 공개!</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>🃏 HIT (+1장)</b> — 공개 카드를 1장 더 받습니다. 합계가 한계 숫자를 초과하면 즉시 <b>💥 BUST</b>로 해당 라운드에서 탈락합니다.</li>
+  <li><b>✋ STAY (+0/+2/+4칩)</b> — 현재 합계를 잠그고 추가 베팅을 팟에 올립니다.</li>
+  <li><b>🎯 PERFECT STAY</b> — 합계가 정확히 한계 숫자와 일치하면 자동 잠금되며 쇼다운 승리 시 <b>+2칩 보너스</b>!</li>
+  <li><b>전원 BUST</b> — 모두 한계를 넘기면 해당 팟은 다음 라운드로 그대로 이월됩니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1705,6 +1722,12 @@ export const GAMES = [
     genres: ['추리', '퍼즐', '다인'], roundLabel: '유사도(%) · 초성 힌트',
     desc: '단어 탐색으로 공개되는 의미 유사도(%)와 초성 힌트를 조합해 숨겨진 정답 단어를 가장 먼저 맞히는 2~6인 언어 추리전!',
     playable: true, phase: 18, accent: 'cyan', icon: '🔤', rules: RULES_HW,
+  },
+  {
+    id: 'hitstay', name: 'HIT, STAY', sub: 'LIMIT CARD BETTING', players: 6, playersLabel: '3~6인',
+    genres: ['심리', '수싸움', '다인'], roundLabel: '한계 19~24 · -1/-2 역전',
+    desc: '비공개 카드 1장과 추가 드로우로 목표 한계 숫자 직전까지 치고 올라가는 3~6인 베팅 심리전! 초과 시 즉시 BUST.',
+    playable: true, phase: 18, accent: 'gold', icon: '🃏', rules: RULES_HS,
   },
 ];
 

@@ -79,6 +79,7 @@ const GAME_LOADERS = {
   mysterysign: () => import('./games/mysterysign.js').then((m) => m.mountMysterySign),
   garnetthief: () => import('./games/garnetthief.js').then((m) => m.mountGarnetThief),
   hiddenword: () => import('./games/hiddenword.js').then((m) => m.mountHiddenWord),
+  hitstay: () => import('./games/hitstay.js').then((m) => m.mountHitStay),
 };
 
 const screen = $('#screen');
