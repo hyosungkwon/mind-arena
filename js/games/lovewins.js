@@ -18,7 +18,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
   renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
@@ -1192,6 +1192,8 @@ export function mountLoveWins(root, params, ctx) {
         else if (a.t === 'declare') submitDeclare('B', a.rankName, a.liarChoice);
         else if (a.t === 'next') nextRoundOrFinish();
         else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newMatch();
     } else {

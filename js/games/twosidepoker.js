@@ -1238,7 +1238,7 @@ export function mountTwoSidePoker(root, params, ctx) {
         if (a.t === 'act') act('B', a.d && a.d.a, Number((a.d && a.d.amt) || 1), a.d && a.d.side);
         else if (a.t === 'next' && S.roundResult) nextRound();
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

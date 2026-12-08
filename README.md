@@ -66,7 +66,14 @@
 
 50종 게임 모두 **AI 대전**(신중형 / 공격형 / 블러핑형)과 **온라인 방 실시간 대전**(6자리 코드 · 초대 링크 · 최대 8석 · 참가 포인트)을 지원하고, 1인 모드가 있는 게임은 기록 도전을 지원합니다.
 
-## 최근 수정 (v7.1.0 — 운영 2단계 시즌 무배포 전환 · 로비 동적 로드 · 8인 재접속·관전 안정화 · 랭킹/상점 UX)
+## 최근 수정 (v7.1.1 — 50종 호스트·게스트·3인+ 멀티플레이 전수 시뮬레이션 QA 및 동기화·레이아웃 버그 일괄 수정)
+
+- **Phase 14~16 다인 11종 3인+ 입장 불가(`full`) 수정**: [online.js](js/views/online.js) `isMultiGameId`/`maxSeatsOf` 및 [net.js](js/core/net.js) `createRoom`/`joinRoom`을 카탈로그(`GAMES`/`MATCH_DEFAULTS`/`SETTING_SCHEMA`) 기반 동적 계산으로 교체해 11종 다인 게임이 3~8인 방을 정상 생성·입장하도록 수정했습니다.
+- **호스트↔게스트 라운드 어긋남(16종) & 종료 스냅샷 잠금 수정**: `blackwhite`·`blackwhite2`·`secretnumber`·`indianholdem`·`gradation`·`formula`·`doubleplan`·`colorlink`·`indianpoker`·`twosidepoker`·`gyeolhap`·`samepicture`·`mathpuzzle`·`twelve`·`betrps`·`monorail`에서 `onAction`이 `ackHost(a)` 후 `else return;`으로 `flushPublish`를 건너뛰어 게스트가 이전 라운드 결과 화면에 멈추던 경합 버그를 일괄 수정하고, [netplay.js](js/core/netplay.js) `createActSync`의 `isTerminal`에 `phase === 'end'`를 추가했습니다.
+- **직전 판 비동기 정산의 새 방 덮어쓰기 방지**: [net.js](js/core/net.js) `endGame(result, expectedCode)`에 방 코드 검증을 추가해 이전 판 종료 정산이 새 방 상태를 `ended`로 덮어쓰던 경합을 차단했습니다.
+- **지연 6종 즉시 반영(`flushPublish`) & 런타임/UX 수정**: `memorymaze`·`mineforget`·`lovewins`·`minority`·`society`·`wallgo`에 `flushPublish`를 적용해 게스트 반영 지연을 4~26ms 수준으로 단축하고, `yuttactics` 게스트 `cur === null` 예외 가드, `blackwhite2` 연장전(`match-end`) 종료 처리, `memento` 결과 카드 `VICTORY`/`DEFEAT`/`DRAW` 표기 통일, [game.css](css/game.css) `.confetti`(6px) 및 `blackwhite2` `.mini-t`(75px) 결과 화면 가로 넘침을 `0px`로 수정했습니다.
+
+## 이전 수정 (v7.1.0 — 운영 2단계 시즌 무배포 전환 · 로비 동적 로드 · 8인 재접속·관전 안정화 · 랭킹/상점 UX)
 
 - **시즌 1→2 무배포 전환 & 로비 배너 (8-2)**: `js/core/season.js` 경계 계산을 `resolveCurrentSeason`/`getCurrentSeason` 단일 함수로 통합(만료 시 클라이언트 임의 시즌 생성 금지, 종료 시즌 1회 아카이브 정산·`__season_ranks/{s1}` 보존·지갑 이월·시즌 포인트만 리셋), 로비 `시즌 N · 남은 D일` / `마지막 D일`(3일 전 강조) 배너 및 12단계 `시즌 보상 미리보기` 1줄 추가.
 - **아바타 시즌 한정 인프라 & 상점 UX (8-3 · 8-5)**: `seasonOnly` 카운트다운 배지(`⏳ D-N`), 젬 차감(`spendGems`), 보유/미보유 필터, 실수 방지 1단계 구매 확인 바, 44px 터치 영역 반영.

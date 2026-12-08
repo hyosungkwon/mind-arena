@@ -1262,14 +1262,13 @@ export function mountGradation(root, params, ctx) {
         } else if (a.t === 'rematch' && S.screen === 'result') {
           actSync.clearRejectHost();
           newMatch();
-        } else {
+        } else if (!a.seq) {
           return;
         }
         if (!ok) {
           actSync.rejectHost(a, '지금은 실행할 수 없습니다 — 화면이 갱신되었습니다');
-          publishState(guestSnapshot());
         }
-        flushPublish();
+        flushPublish(guestSnapshot());
       }));
       newMatch();
     } else {

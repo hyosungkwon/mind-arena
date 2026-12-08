@@ -16,7 +16,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { settingsOf, publishState, sendAction } from '../core/net.js';
+import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord,
   renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
@@ -988,6 +988,8 @@ export function mountMineForget(root, params, ctx) {
         if (a.t === 'plant') confirmPlant('B', a.cells);
         else if (a.t === 'move') doMove('B', Number(a.r), Number(a.c));
         else if (a.t === 'rematch' && S.screen === 'result') newMatch();
+        publishState(guestSnapshot());
+        flushPublish();
       }));
       newMatch();
     } else {

@@ -1167,7 +1167,7 @@ export function mountIndianPoker(root, params, ctx) {
           if (shouldEnd()) endGame();
           else nextRound();
         } else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

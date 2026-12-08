@@ -191,7 +191,7 @@ export function createActSync({ seat = 'B', isHost = false } = {}) {
         actSeq = acked;
         writeStoredSeq(actSeq);
       }
-      const isTerminal = snap.screen === 'result' || snap.phase === 'result' || snap.phase === 'over';
+      const isTerminal = snap.screen === 'result' || snap.phase === 'result' || snap.phase === 'over' || snap.phase === 'end';
       const timedOut = actPending > 0 && actPendingAt && (Date.now() - actPendingAt > LOCK_TIMEOUT_MS);
 
       if (actPending > 0) {
@@ -338,7 +338,7 @@ export async function finishOnlineMatch({ room, gameId, winner, scoreA, scoreB, 
   }
 
   try {
-    await netEndGame(result);
+    await netEndGame(result, room && room.code);
   } catch (e) { console.warn('[netplay] end', e); }
 
   if (settled.alreadySettled) return; // 랭킹·시즌은 이미 반영됨
@@ -474,7 +474,7 @@ export async function finishMultiOnlineMatch({ room, gameId, winner, participant
       delta: settled.deltas,
       at: Date.now(),
       ...extra,
-    });
+    }, room && room.code);
   } catch (e) { console.warn('[netplay] multi end', e); }
 
   if (hasBots) return; // AI 봇 포함 방은 랭킹 제외

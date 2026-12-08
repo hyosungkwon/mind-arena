@@ -1261,7 +1261,7 @@ export function mountColorLink(root, params, ctx) {
         } else if (a.t === 'giveup') giveUpProof('B');
         else if (a.t === 'next') nextRound();
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

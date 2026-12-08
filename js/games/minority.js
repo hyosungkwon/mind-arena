@@ -13,7 +13,7 @@ import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
 import { waxSealSVG } from '../core/art.js';
-import { SEAT_ORDER, settingsOf, publishState, sendAction } from '../core/net.js';
+import { SEAT_ORDER, settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
   renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
@@ -264,7 +264,7 @@ export function mountMinority(root, params, ctx) {
   }
 
   function pushSnap() {
-    if (isOnline && isHost) publishState(makeSnapshot());
+    if (isOnline && isHost) flushPublish(makeSnapshot());
   }
 
   function beginRound() {

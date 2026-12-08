@@ -1112,7 +1112,7 @@ export function mountMathPuzzle(root, params, ctx) {
         else if (a.t === 'fail' && S.turn === 'B') failRound((a.d && a.d.reason) || '시간 초과');
         else if (a.t === 'next' && S.phase === 'round-end') nextRound();
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

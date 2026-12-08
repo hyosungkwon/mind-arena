@@ -1037,7 +1037,7 @@ export function mountBetRps(root, params, ctx) {
         else if (a.t === 'bet') submitBet('B', a.d && a.d.pred, a.d && a.d.amt);
         else if (a.t === 'next' && S.phase === 'round-end') nextRound();
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

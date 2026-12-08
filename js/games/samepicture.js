@@ -1023,7 +1023,7 @@ export function mountSamePicture(root, params, ctx) {
         if (a.t === 'flip') tryFlip(Number(a.d && a.d.idx), 'B');
         else if (a.t === 'pass') passTurn('B', (a.d && a.d.reason) || '턴 넘김');
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

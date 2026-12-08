@@ -1190,7 +1190,7 @@ export function mountBlackWhite(root, params, ctx) {
         else if (a.t === 'next' && (S.phase === 'round-end' || S.phase === 'match-end')) doNext();
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); beginMatch(); }
         else if (a.t === 'finish' && S.forcedEnd && S.phase === 'round-end') endMatch();
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

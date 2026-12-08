@@ -11,7 +11,7 @@ import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
 import { openRules } from '../views/lobby.js';
-import { SEAT_ORDER, settingsOf, publishState, sendAction } from '../core/net.js';
+import { SEAT_ORDER, settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
   renderConnecting, onlineBanner, backToRoom, watchRoomReturn,
@@ -893,6 +893,7 @@ export function mountWallGo(root, params, ctx) {
         if (!cur || act.seat !== cur.seat) return;
         if (act.t === 'turn') {
           commitFullTurn({ pieceId: Number(act.pieceId), r: Number(act.r), c: Number(act.c), dir: String(act.dir || '') });
+          flushPublish(makeSnapshot());
         }
       }));
       startMatch();

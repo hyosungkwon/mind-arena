@@ -708,9 +708,11 @@ export function mountYutTactics(root, params, ctx) {
         ? (myCanPick
           ? turnBannerHTML({ state: 'mine', label: `R${S.round} 전략 윷 카드 선택`, detail: '같은 패를 고르면 💥상쇄! 다르면 작은 패가 먼저 이동합니다' })
           : turnBannerHTML({ state: 'wait', label: '선택 완료', detail: isSpec ? '두 플레이어가 윷 카드를 선택 중…' : '상대의 카드 선택을 기다리는 중…' }))
-        : myCanMove
+        : myCanMove && cur
           ? turnBannerHTML({ state: 'mine', label: `[${CARD_MAP[cur.cardId].name} ${CARD_MAP[cur.cardId].tag}] 이동할 말 선택`, detail: '아래 내 말 버튼을 눌러 이동시키세요' })
-          : turnBannerHTML({ state: 'opp', label: '상대 말 이동 중', detail: `${S.names[cur.seat]}님이 [${CARD_MAP[cur.cardId].name}] 이동 중…` });
+          : cur
+            ? turnBannerHTML({ state: 'opp', label: '상대 말 이동 중', detail: `${S.names[cur.seat]}님이 [${CARD_MAP[cur.cardId].name}] 이동 중…` })
+            : '';
 
     const handViewSeat = isSpec ? 'A' : mySeat;
     const myHand = S.hands[handViewSeat] || [];

@@ -783,27 +783,26 @@ export function renderRoom(root, params, ctx) {
     stake = Number.isFinite(Number(meta0.stake)) ? Number(meta0.stake) : 0;
 
     function isMultiGameId(id) {
-      return id === 'quattro' || id === 'minority' || id === 'yut' || id === 'society' || id === 'wallgo' || id === 'minusauction' || id === 'gemauction' || id === 'auctionbingo' || id === 'constellation' || id === 'fakederby' || id === 'spymafia' || id === 'virusgame' || id === 'rulerace' || id === 'corruptcops';
+      const g = getGame(id);
+      if (g && Number(g.players) > 2) return true;
+      const schema = SETTING_SCHEMA[id] || [];
+      return schema.some((x) => x.k === 'seats');
     }
 
     function maxSeatsOf() {
-      if (pickedGame === 'rulerace') {
-        return Math.max(4, Math.min(8, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 5));
+      const schema = SETTING_SCHEMA[pickedGame] || [];
+      const seatField = schema.find((x) => x.k === 'seats');
+      if (seatField && Array.isArray(seatField.opts) && seatField.opts.length) {
+        const nums = seatField.opts.map((o) => Number(o[0])).filter((n) => Number.isFinite(n));
+        const minS = Math.min(...nums);
+        const maxS = Math.max(...nums);
+        const defS = Number((MATCH_DEFAULTS[pickedGame] && MATCH_DEFAULTS[pickedGame].seats) || maxS);
+        const wanted = Number(settings.seats) || Number((session.meta || {}).maxSeats) || defS;
+        return Math.max(minS, Math.min(maxS, wanted));
       }
-      if (pickedGame === 'spymafia' || pickedGame === 'virusgame' || pickedGame === 'corruptcops') {
-        return Math.max(5, Math.min(8, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 6));
-      }
-      if (pickedGame === 'minority') {
-        return Math.max(5, Math.min(6, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 6));
-      }
-      if (pickedGame === 'society' || pickedGame === 'constellation' || pickedGame === 'fakederby') {
-        return Math.max(4, Math.min(6, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 5));
-      }
-      if (pickedGame === 'minusauction' || pickedGame === 'gemauction' || pickedGame === 'auctionbingo') {
-        return Math.max(3, Math.min(5, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 4));
-      }
-      if (pickedGame === 'quattro' || pickedGame === 'yut' || pickedGame === 'wallgo') {
-        return Math.max(2, Math.min(4, Number(settings.seats) || Number((session.meta || {}).maxSeats) || 4));
+      const g = getGame(pickedGame);
+      if (g && Number(g.players) > 2) {
+        return Math.max(2, Math.min(8, Number((session.meta || {}).maxSeats) || Number(g.players)));
       }
       return 2;
     }

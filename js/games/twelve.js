@@ -1276,7 +1276,7 @@ export function mountTwelve(root, params, ctx) {
         actSync.ackHost(a);
         if (a.t === 'act' && S.turn === 'B') executeAction('B', a.d);
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

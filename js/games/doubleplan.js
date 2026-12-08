@@ -1083,7 +1083,7 @@ export function mountDoublePlan(root, params, ctx) {
         else if (a.t === 'play') playCard('B', a.card);
         else if (a.t === 'next') nextStep();
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

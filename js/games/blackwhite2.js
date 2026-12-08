@@ -987,7 +987,7 @@ export function mountBlackWhite2(root, params, ctx) {
       const resTxt = res === 'd' ? '무' : res === 'w' ? '승' : '패';
       return `<div class="log-row">
         <span class="lr-r">${h.ot ? 'OT' : 'R'}${h.round}</span>
-        <span class="mini-t" style="display:flex;gap:6px;align-items:center">
+        <span style="display:flex;gap:6px;align-items:center">
           <b style="font-family:var(--font-num);font-size:13px">${mine}P</b>
           <span style="opacity:.5;font-size:11px">vs</span>
           <b class="bw2-mini-color ${oppColor}">${COLOR_KO[oppColor]}</b>
@@ -1128,7 +1128,7 @@ export function mountBlackWhite2(root, params, ctx) {
       if (a === 'next-round') {
         sfx.tap();
         if (online && !isHost) { if (actSync.isLocked()) return; sendAction({ t: 'next', seq: actSync.nextSeq() }); paint(false); return; }
-        if (S.settle) endMatch();
+        if (S.settle || S.phase === 'match-end') endMatch();
         else nextRound();
         return;
       }
@@ -1187,11 +1187,11 @@ export function mountBlackWhite2(root, params, ctx) {
         if (dead || !a) return;
         actSync.ackHost(a);
         if (a.t === 'bid') submitBid('B', Number(a.amt));
-        else if (a.t === 'next' && S.phase === 'round-end') {
-          if (S.settle) endMatch();
+        else if (a.t === 'next' && (S.phase === 'round-end' || S.phase === 'match-end')) {
+          if (S.settle || S.phase === 'match-end') endMatch();
           else nextRound();
         } else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

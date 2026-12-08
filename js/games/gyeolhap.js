@@ -1178,7 +1178,7 @@ export function mountGyeolHap(root, params, ctx) {
         else if (a.t === 'gyeol' && S.turn === 'B') declareGyeol('B');
         else if (a.t === 'pass' && S.turn === 'B') passTurn('B', (a.d && a.d.reason) || '패스');
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newGame(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

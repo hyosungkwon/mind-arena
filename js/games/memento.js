@@ -454,7 +454,7 @@ export function mountMemento(root, params, ctx) {
 
     const endPanel = isEnd
       ? `<div class="result-card qt-res">
-          <div class="rc-kicker">${S.subMode === 'solo' ? (S.scoreA >= Math.round(S.rounds * 60) ? 'CLEAR' : 'FINISH') : (S.scoreA === S.scoreB ? 'DRAW' : 'RESULT')}</div>
+          <div class="rc-kicker">${S.subMode === 'solo' ? (S.scoreA >= Math.round(S.rounds * 60) ? 'CLEAR' : 'FINISH') : (S.scoreA === S.scoreB ? 'DRAW' : ((S.scoreA > S.scoreB ? 'A' : 'B') === (isOnline ? mySeat : 'A') ? 'VICTORY' : 'DEFEAT'))}</div>
           <h2 class="rc-title">${S.subMode === 'solo' ? `${S.scoreA}점 달성` : (S.scoreA === S.scoreB ? '무승부' : `${esc(S.scoreA > S.scoreB ? S.names.A : S.names.B)} 승리`)}</h2>
           <p class="rc-sub">${S.gridSize}×${S.gridSize} · ${S.rounds}라운드${S.subMode !== 'solo' ? ` · ${S.scoreA} vs ${S.scoreB}` : ` · 완벽 복원 ${S.perfectsA}회`}</p>
           <div class="rc-btns">

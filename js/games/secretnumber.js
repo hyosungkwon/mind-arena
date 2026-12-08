@@ -1135,7 +1135,7 @@ export function mountSecretNumber(root, params, ctx) {
         if (a.t === 'pick') pickTicket('B', a.ticket);
         else if (a.t === 'guess') submitGuess('B', { own: a.own, opp: a.opp });
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));

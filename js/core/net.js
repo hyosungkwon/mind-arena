@@ -6,6 +6,16 @@
    ========================================================================== */
 
 import { myAvatar } from './avatar.js';
+import { getGame } from '../data.js';
+import { MATCH_DEFAULTS } from './store.js';
+
+function defaultMaxSeatsFor(gameId) {
+  const def = gameId && MATCH_DEFAULTS[gameId] && Number(MATCH_DEFAULTS[gameId].seats);
+  if (def && def >= 2) return Math.min(8, def);
+  const g = gameId ? getGame(gameId) : null;
+  if (g && Number(g.players) >= 2) return Math.min(8, Number(g.players));
+  return 2;
+}
 
 const FB_CONFIG = {
   apiKey: 'AIzaSyBuNpR-J_BrDQ0-kzG239QAY6IbqG6huz4',
@@ -520,7 +530,7 @@ export async function createRoom({ gameId, seat = 'A', isPublic = true } = {}) {
     const ref = dbApi.ref(db, `mind_arena/rooms/${code}`);
     const snap = await dbApi.get(ref);
     if (snap.exists()) continue;
-    const maxSeats = (gameId === 'minority' || gameId === 'society') ? 6 : (gameId === 'minusauction' ? 5 : ((gameId === 'quattro' || gameId === 'yut' || gameId === 'wallgo') ? 4 : 2));
+    const maxSeats = defaultMaxSeatsFor(gameId);
     const av = myAvatar();
     const meta = {
       code,
@@ -572,7 +582,7 @@ export async function joinRoom(code) {
     return { ok: false, reason: 'same_browser' };
   }
 
-  const maxSeats = Math.max(2, Math.min(SEAT_ORDER.length, Number(meta.maxSeats) || ((meta.gameId === 'minority' || meta.gameId === 'society') ? 6 : (meta.gameId === 'minusauction' ? 5 : ((meta.gameId === 'quattro' || meta.gameId === 'yut' || meta.gameId === 'wallgo') ? 4 : 2)))));
+  const maxSeats = Math.max(2, Math.min(SEAT_ORDER.length, Number(meta.maxSeats) || defaultMaxSeatsFor(meta.gameId)));
   const candidates = SEAT_ORDER.slice(1, maxSeats);
   const beatsSnap = await dbApi.get(dbApi.ref(db, `mind_arena/rooms/${code}/beats`));
   const beats = beatsSnap.exists() ? (beatsSnap.val() || {}) : {};
@@ -684,17 +694,20 @@ export async function startGame({ gameId, settings, stake = 0, maxSeats = null }
   }
 }
 
-export async function endGame(result) {
+export async function endGame(result, expectedCode = null) {
   if (!session) return;
+  if (expectedCode && session.code !== expectedCode) return;
+  const code = session.code;
   const { db, dbApi } = await firebase();
-  await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${session.code}/meta`), {
+  if (!session || session.code !== code) return;
+  await dbApi.update(dbApi.ref(db, `mind_arena/rooms/${code}/meta`), {
     status: 'ended',
     result: JSON.stringify(result || {}),
     endedAt: serverNow(),
     updatedAt: serverNow(),
   });
-  if (session.isHost) {
-    const merged = { ...(session.meta || {}), status: 'ended', code: session.code };
+  if (session && session.code === code && session.isHost) {
+    const merged = { ...(session.meta || {}), status: 'ended', code };
     syncPublicRoom(merged, session.onlineSeats ? session.onlineSeats().length : 1).catch(() => {});
   }
 }

@@ -1260,7 +1260,7 @@ export function mountMonorail(root, params, ctx) {
         else if (a.t === 'impossible') ok = declareImpossible('B');
         else if (a.t === 'giveup') ok = giveUpProve('B');
         else if (a.t === 'rematch' && S.screen === 'result') { newGame(); ok = true; }
-        else return;
+        else if (!a.seq) return;
         if (!ok) {
           actSync.rejectHost(a, '지금은 놓을 수 없습니다 — 판이 갱신되었습니다');
           publishState(guestSnapshot());

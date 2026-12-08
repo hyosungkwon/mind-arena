@@ -1535,7 +1535,7 @@ export function mountFormula(root, params, ctx) {
         if (a.t === 'secret') submitSecret('B', a.eq);
         else if (a.t === 'guess') submitGuess('B', a.eq);
         else if (a.t === 'rematch' && S.screen === 'result') { actSync.clearRejectHost(); newMatch(); }
-        else return;
+        else if (!a.seq) return;
         publishState(guestSnapshot());
         flushPublish();
       }));
