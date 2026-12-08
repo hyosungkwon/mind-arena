@@ -4,7 +4,7 @@
 
 import { loadState, setPlayers, clearHistory } from '../core/store.js';
 import { summarize, rivalsSummary, timeAgo, matchLabel } from '../core/stats.js';
-import { GAMES, getGame } from '../data.js';
+import { GAMES, getGame, gameTitle } from '../data.js';
 import { esc, toast, confirmSheet } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
 import { renderRankList } from './online.js';
@@ -93,6 +93,7 @@ export function renderStats(root, params) {
   let grGame = RECORD_CATALOG[0].id;
   let grBucket = RECORD_CATALOG[0].buckets[0].id;
   let grWinGame = 'blackwhite';
+  let grWinQuery = '';
 
   function paintGameRanks() {
     const meta = recordMeta(grGame) || RECORD_CATALOG[0];
@@ -125,8 +126,11 @@ export function renderStats(root, params) {
           <b>${myBest ? `${formatRecordValue(meta.id, myBest.value)}${myBest.sub ? ` <small>${esc(myBest.sub)}</small>` : ''}` : '아직 기록 없음'}</b>
         </div>
       ` : `
+        <div style="margin-bottom:8px">
+          <input type="search" class="input" id="gr-win-search" value="${esc(grWinQuery)}" placeholder="🔍 ${GAMES.length}종 게임 랭킹 검색…" aria-label="게임 랭킹 검색" style="min-height:38px;padding:7px 12px;font-size:13px">
+        </div>
         <div class="gr-chips">
-          ${GAMES.map((g) => `<button type="button" class="gr-chip ${g.id === grWinGame ? 'is-active' : ''}" data-grw="${g.id}">${esc(g.name)}</button>`).join('')}
+          ${GAMES.filter((g) => !grWinQuery || `${g.name} ${gameTitle(g)} ${g.sub || ''}`.toLowerCase().includes(grWinQuery.toLowerCase())).map((g) => `<button type="button" class="gr-chip ${g.id === grWinGame ? 'is-active' : ''}" data-grw="${g.id}">${esc(gameTitle(g))}</button>`).join('')}
         </div>
       `}
 
@@ -157,6 +161,26 @@ export function renderStats(root, params) {
         paintGameRanks();
       });
     });
+    const grSearch = body.querySelector('#gr-win-search');
+    if (grSearch) {
+      grSearch.addEventListener('input', (e) => {
+        grWinQuery = e.target.value.trim();
+        const chipsHost = body.querySelector('.gr-chips');
+        if (chipsHost) {
+          chipsHost.innerHTML = GAMES
+            .filter((g) => !grWinQuery || `${g.name} ${gameTitle(g)} ${g.sub || ''}`.toLowerCase().includes(grWinQuery.toLowerCase()))
+            .map((g) => `<button type="button" class="gr-chip ${g.id === grWinGame ? 'is-active' : ''}" data-grw="${g.id}">${esc(gameTitle(g))}</button>`)
+            .join('');
+          chipsHost.querySelectorAll('[data-grw]').forEach((b) => {
+            b.addEventListener('click', () => {
+              sfx.tap();
+              grWinGame = b.dataset.grw;
+              paintGameRanks();
+            });
+          });
+        }
+      });
+    }
     body.querySelectorAll('[data-grw]').forEach((b) => {
       b.addEventListener('click', () => {
         sfx.tap();
@@ -303,12 +327,13 @@ export function renderStats(root, params) {
         ${sum.games.length
           ? sum.games.map((g) => {
             const gmeta = getGame(g.id);
-            const initial = gmeta ? gmeta.name.slice(0, 1) : '?';
+            const gLabel = gmeta ? gameTitle(gmeta) : g.name;
+            const initial = gLabel.slice(0, 1) || '?';
             return `<div class="game-stat">
               <div class="gs-badge">${esc(initial)}</div>
               <div class="gs-main">
                 <div class="t">
-                  <b>${esc(g.name)}</b>
+                  <b>${esc(gLabel)}</b>
                   <span>${g.total}전 · <em>${g.winRate}%</em></span>
                 </div>
                 <div class="bar gs-bar">
@@ -336,7 +361,7 @@ export function renderStats(root, params) {
               return `<div class="recent-row">
                 <span class="rr-mark ${r}">${mark}</span>
                 <span class="rr-main">
-                  <span class="a">${esc(g ? g.name : m.gameId)}<span class="mode">${m.mode === 'ai' ? 'AI' : m.mode === 'online' ? '온라인' : '돌려쓰기'}</span></span>
+                  <span class="a">${esc(g ? gameTitle(g) : m.gameId)}<span class="mode">${m.mode === 'ai' ? 'AI' : m.mode === 'online' ? '온라인' : '돌려쓰기'}</span></span>
                   <span class="b">${vs} · ${timeAgo(m.ts)}</span>
                 </span>
                 <span class="rr-score">${esc(score)}</span>

@@ -6,7 +6,7 @@
 
 import { loadState, update } from './store.js';
 import { summarize } from './stats.js';
-import { GAMES, getGame } from '../data.js';
+import { GAMES, getGame, gameTitle } from '../data.js';
 import { openModal, esc, toast } from './ui.js';
 import { sfx } from './sfx.js';
 import { todayKST, grantCoins, cachedWallet, loadWallet, formatCoins } from './wallet.js';
@@ -19,10 +19,12 @@ export const CHECKIN_REWARDS = [20, 25, 30, 35, 40, 50, 100];
 export const TITLES = [
   { id: 'novice', name: '아레나 도전자', ico: '✦', kind: 'free', label: '기본 칭호' },
   { id: 'strategist', name: '흑과 백 전략가', ico: '♟', kind: 'game', games: ['blackwhite'], target: 3, label: '흑과 백 3승' },
-  { id: 'highroller', name: '프리미엄', ico: '🃏', kind: 'game', games: ['indianpoker', 'twosidepoker'], target: 3, label: '포커류 합산 3승' },
-  { id: 'memory_ace', name: '기억의 달인', ico: '🧠', kind: 'game', games: ['samepicture', 'memento'], target: 2, label: '같은 그림 찾기/메멘토 2승' },
-  { id: 'wall_architect', name: '벽바둑 건축가', ico: '🧱', kind: 'game', games: ['wallgo'], target: 2, label: '벽바둑 2승 달성' },
-  { id: 'auction_master', name: '경매 승부사', ico: '🏷', kind: 'game', games: ['minusauction'], target: 2, label: '마이너스 경매 2승 달성' },
+  { id: 'highroller', name: '포커 승부사', ico: '🃏', kind: 'game', games: ['indianpoker', 'twosidepoker', 'indianholdem', 'seedpoker', 'hitstay', 'lovewins', 'formulahighlow'], target: 3, label: '포커·카드류 합산 3승' },
+  { id: 'memory_ace', name: '기억의 달인', ico: '🧠', kind: 'game', games: ['samepicture', 'memento', 'memorymaze', 'mineforget'], target: 2, label: '기억 계열 합산 2승' },
+  { id: 'wall_architect', name: '보드 전략가', ico: '♟️', kind: 'game', games: ['wallgo', 'numberjangki', 'mancala', 'cardjangki', 'twelve', 'pointgomoku'], target: 3, label: '보드·장기류 합산 3승' },
+  { id: 'auction_master', name: '경매 승부사', ico: '🏷', kind: 'game', games: ['minusauction', 'gemauction', 'auctionbingo', 'mysteryexchange', 'stormmarket'], target: 2, label: '경매·경제류 합산 2승' },
+  { id: 'deduction_ace', name: '추리 마스터', ico: '🔍', kind: 'game', games: ['mysterysign', 'hiddenword', 'secretnumber', 'formula', 'secretprop'], target: 3, label: '추리·연산류 합산 3승' },
+  { id: 'heist_legend', name: '심리전 달인', ico: '🎭', kind: 'game', games: ['garnetthief', 'spymafia', 'identityswap', 'loyalists', 'corruptcops'], target: 3, label: '정치·역할전 합산 3승' },
   { id: 'streak_king', name: '파죽지세', ico: '🔥', kind: 'streak', target: 3, label: '최고 3연승 달성' },
   { id: 'social_star', name: '온라인 승부사', ico: '🌐', kind: 'online_wins', target: 1, label: '온라인 대전 1승' },
   { id: 'collector', name: '2.5D 컬렉터', ico: '🎨', kind: 'wardrobe', target: 1, label: '상점 아바타/의상 1개 이상 구매' },
@@ -107,7 +109,7 @@ export function dailyMissionsStatus() {
   const claimedSet = new Set(box.claimedDay === today ? box.claimedIds : []);
   const rows = todayHistory();
   const pick = todayRecommendedGame();
-  const pickName = (pick && pick.name) || '오늘의 게임';
+  const pickName = (pick && gameTitle(pick)) || '오늘의 게임';
 
   const playedPick = rows.filter((m) => pick && m.gameId === pick.id).length;
   const winsToday = rows.filter((m) => m.winner === 'A').length;
