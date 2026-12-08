@@ -18,6 +18,13 @@ import { myTitle, claimableCount, openMissionsModal } from '../core/missions.js'
 import { passProgress, passClaimableCount, passRewardSummary, openSeasonPassModal } from '../core/seasonpass.js';
 
 const GENRE_FILTERS = ['전체', '심리', '전략', '수싸움', '기억', '퍼즐', '경매'];
+const CURATIONS = [
+  { id: 'new',    label: '✨ 신작',        fn: (g) => Number(g.phase) >= 17 },
+  { id: 'duel',   label: '🔥 1:1 데스매치', fn: (g) => g.players === 2 },
+  { id: 'mafia',  label: '🕵️ 마피아·정치',  fn: (g) => (g.genres || []).some((x) => /정치|생존/.test(x)) || ['spymafia', 'virusgame', 'corruptcops', 'zombietag', 'identityswap', 'loyalists', 'garnetthief'].includes(g.id) },
+  { id: 'econ',   label: '💰 경매·경제',    fn: (g) => (g.genres || []).some((x) => /경매|협상/.test(x)) || ['stormmarket', 'mysteryexchange', 'investdonate', 'minershare', 'feastfamine'].includes(g.id) },
+  { id: 'puzzle', label: '⚡ 빠른 퍼즐',    fn: (g) => (g.genres || []).some((x) => /퍼즐|기억/.test(x)) },
+];
 
 export function openRules(gameId, opts = {}) {
   const g = getGame(gameId);
@@ -713,6 +720,7 @@ export function renderLobby(root, params, ctx) {
   const sum = summarize();
   let filter = 'all';
   let genre = '전체';
+  let curation = '';
   let sortBy = 'default'; // 'default' | 'newest' | 'fav'
   let query = '';
   let viewMode = (state.prefs && state.prefs.lobbyView) === 'detail' ? 'detail' : 'compact';
@@ -824,6 +832,10 @@ export function renderLobby(root, params, ctx) {
       </div>
     </section>` : ''}
 
+    <div class="lb-curate-row" role="tablist" aria-label="테마 컬렉션">
+      ${CURATIONS.map((c) => `<button type="button" class="lb-curate-chip" data-curate="${c.id}">${c.label}</button>`).join('')}
+    </div>
+
     <div class="filter-wrap">
       <div class="lb-search-row">
         <input type="search" class="input lb-search-in" id="lb-search" placeholder="🔍 ${GAMES.length}종 게임 이름·장르 검색…" autocomplete="off" aria-label="게임 검색">
@@ -863,6 +875,10 @@ export function renderLobby(root, params, ctx) {
   const listEl = root.querySelector('#lobby-list');
 
   function matchesFilter(g, favSet) {
+    if (curation) {
+      const cur = CURATIONS.find((c) => c.id === curation);
+      if (cur && !cur.fn(g)) return false;
+    }
     if (filter === 'fav') {
       if (!favSet.has(g.id)) return false;
     } else if (filter !== 'all' && playerBucket(g) !== filter) return false;
@@ -945,8 +961,15 @@ export function renderLobby(root, params, ctx) {
   }
 
   function onClick(e) {
-    const t = e.target.closest('[data-fav], [data-sort], [data-go], [data-rule], [data-soon], [data-filter], [data-genre], [data-act]');
+    const t = e.target.closest('[data-fav], [data-sort], [data-go], [data-rule], [data-soon], [data-filter], [data-genre], [data-curate], [data-act]');
     if (!t) return;
+    if (t.dataset.curate) {
+      sfx.tap();
+      curation = curation === t.dataset.curate ? '' : t.dataset.curate;
+      root.querySelectorAll('[data-curate]').forEach((b) => b.classList.toggle('is-active', b.dataset.curate === curation));
+      paint();
+      return;
+    }
     if (t.dataset.fav) {
       const added = toggleFavorite(t.dataset.fav);
       sfx.tap();

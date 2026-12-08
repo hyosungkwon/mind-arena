@@ -909,8 +909,8 @@
 }
 .aw-c.own-a { background: rgba(127, 196, 219, .24); color: var(--gold-hi); }
 .aw-c.own-b { background: rgba(99, 230, 255, .22); color: var(--cyan); }
-.aw-c.w-r { border-right: 3px solid var(--gold-hi); }
-.aw-c.w-b { border-bottom: 3px solid var(--gold-hi); }
+.aw-c.w-r { background-image: linear-gradient(to left, var(--gold-hi) 3px, transparent 3px); }
+.aw-c.w-b { background-image: linear-gradient(to top, var(--gold-hi) 3px, transparent 3px); }
 
 /* v3.2.0 — 마이너스 경매 로비 카드 아트 */
 .gc-art-ma::before {
@@ -1213,8 +1213,8 @@
 .ammz-c.b { background: rgba(180, 155, 255, .28); color: #e8ddff; border-color: var(--violet); }
 .ammz-c.ga { color: var(--gold-hi); border-style: dashed; }
 .ammz-c.gb { color: #d8c7ff; border-style: dashed; }
-.ammz-c.hit-r { border-right: 3px solid var(--red); }
-.ammz-c.hit-b { border-bottom: 3px solid var(--red); }
+.ammz-c.hit-r { background-image: linear-gradient(to left, var(--red) 3px, transparent 3px); }
+.ammz-c.hit-b { background-image: linear-gradient(to top, var(--red) 3px, transparent 3px); }
 
 .gc-art-dp::before {
   background:
@@ -2152,3 +2152,32 @@
   place-items: center;
 }
 .gcc-rule svg { width: 14px; height: 14px; }
+
+/* v7.10.0 — 54종 테마 큐레이션 칩 */
+.lb-curate-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 14px 0 0;
+  padding-bottom: 2px;
+}
+.lb-curate-row::-webkit-scrollbar { display: none; }
+.lb-curate-chip {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+.lb-curate-chip.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-hi);
+}
