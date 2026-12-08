@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.19.0';
+export const APP_VERSION = '7.20.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1282,6 +1282,21 @@ const RULES_SNIPER = `
 </ul>
 `;
 
+const RULES_MO = `
+<div class="rb-kicker">한눈에</div>
+<p>1~9 카드 중 <b>2장을 먼저 테이블에 공개</b>한 뒤, 다른 참가자들의 후보를 보고 <b>1장을 빼고 최종 1장</b>으로 승부하는 2~6인 눈치 심리전입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 라운드</span><b>2~6인 · 6라운드 (옵션 5·8R)</b></div>
+  <div class="kv-row"><span>승리 규칙</span><b>중복 숫자 상쇄 후 가장 낮은 단독 숫자 승리 (+3점)</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>1단계 · 2장 제시</b> — 남은 카드 중 후보 2장을 동시에 테이블에 공개합니다.</li>
+  <li><b>2단계 · 하나 빼기</b> — 상대가 공개한 2장씩을 보고 중복 충돌을 피할 최종 1장을 선택합니다. 뺀 1장은 다시 내 손으로 돌아옵니다.</li>
+  <li><b>최저 단독 숫자</b> — 같은 숫자는 모두 상쇄되며, 살아남은 가장 작은 숫자가 라운드 +3점을 가져갑니다!</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1773,6 +1788,12 @@ export const GAMES = [
     desc: '공용 보드 3장을 보고 상대의 예상 족보를 비밀 저격! 저격당한 최강 족보는 무효화되고 저격자는 보너스 칩을 챙기는 홀덤.',
     playable: true, phase: 19, accent: 'gold', icon: '🎯', rules: RULES_SNIPER,
   },
+  {
+    id: 'minusone', name: '하나 빼기', sub: 'MINUS ONE', players: 6, playersLabel: '2~6인',
+    genres: ['심리', '수싸움', '다인'], roundLabel: '2장 공개 → 1장 빼기 · 최저 단독',
+    desc: '1~9 카드 중 2장을 먼저 공개하고 상대 후보를 읽은 뒤 하나 빼기! 중복 상쇄를 피해 가장 낮은 단독 숫자로 승리하세요.',
+    playable: true, phase: 19, accent: 'cyan', icon: '✌️', rules: RULES_MO,
+  },
 ];
 
 export const ORIGINAL_NAMES = {
@@ -1836,6 +1857,7 @@ export const ORIGINAL_NAMES = {
   hitstay:         { name: '리밋 21 베팅', sub: 'LIMIT CARD BETTING' },
   piggybank:       { name: '피기 뱅크 블러프', sub: 'PIGGY BANK' },
   sniperholdem:    { name: '스나이퍼 홀덤', sub: "SNIPER HOLD'EM" },
+  minusone:        { name: '마이너스 원', sub: 'MINUS ONE' },
 };
 
 export function useOriginalNames() {

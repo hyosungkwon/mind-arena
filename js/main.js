@@ -82,6 +82,7 @@ const GAME_LOADERS = {
   hitstay: () => import('./games/hitstay.js').then((m) => m.mountHitStay),
   piggybank: () => import('./games/piggybank.js').then((m) => m.mountPiggyBank),
   sniperholdem: () => import('./games/sniperholdem.js').then((m) => m.mountSniperHoldem),
+  minusone: () => import('./games/minusone.js').then((m) => m.mountMinusOne),
 };
 
 const screen = $('#screen');

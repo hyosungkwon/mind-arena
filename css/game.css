@@ -7383,3 +7383,38 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .sn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .sn-bets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .sn-grid .btn, .sn-bets .btn { font-size: 12px; padding: 0 6px; }
+
+/* ==========================================================================
+   v7.20.0 — 하나 빼기 (MINUS ONE · 2~6인 2단계 최저 단독 숫자전)
+   ========================================================================== */
+.mo-rule-bar {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 12px;
+  color: var(--ink-dim);
+  text-align: center;
+}
+.mo-rule-bar b { color: var(--gold-hi); }
+.mo-hand {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.mo-cbtn { font-family: var(--font-num); font-size: 15px; font-weight: 900; padding: 0; }
+.mo-pairs { display: flex; flex-direction: column; gap: 6px; }
+.mo-pair-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.mo-pair-row.is-me { border-color: var(--gold); }
+.mo-pair-row span { display: inline-flex; gap: 5px; }
+.mo-pair-row i { font-style: normal; }
