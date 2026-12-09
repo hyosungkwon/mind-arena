@@ -2,9 +2,9 @@
 
 > **읽는 사람**: PC에서 Antigravity(`agy`) / Gemini CLI로 이 저장소를 구현하는 작업자.
 > **먼저 읽을 것**: `AGENTS.md` → `GEMINI.md`(§7 작업 순서, §9 하지 말 것) → `ROADMAP.md`(§7 게임 색인, §8 Phase, §10 열린 질문, §11 아바타) → 이 문서.
-> **작성 기준**: 2026-12-09 21:10 · `main` = `v7.21.0` · 라이브 <https://hyosungkwon.github.io/mind-arena/> · **배포 62종 · 62종 전수 390/360px & 멀티 온라인 QA ALL-PASS** *(디지털 관리 대상 124종 중 64건 = 52% · 신체/현장 40종 제외)*
-> **작업 상태**: 작업 0~9 **완료**(작업 9 `npx impeccable detect` 전체 91파일 + 실렌더 4화면 0건, `v7.15.1`) · **Google 로그인 무손실 승격/클라우드 동기화 완료 (`v7.9.0`)** · **온라인 3게임 미니 토너먼트 완료 (`v7.17.0`)** · **Phase 17~19 12종 완료 (62종, `v7.3.0~v7.21.0`)**.
-> **지금 할 작업**: **Phase 20 — 신규 두뇌·심리전 4종(66종) + 룰 대조표 + 390/360·멀티 온라인 QA ALL-PASS + Impeccable 0건** (20-1 룰 확정 → 20-2~20-5 게임 → 20-6 QA).
+> **작성 기준**: 2026-12-10 · `main` = `v7.25.0` · 라이브 <https://hyosungkwon.github.io/mind-arena/> · **배포 66종 · 66종 전수 390/360px & 9종 멀티 온라인 2탭 & Impeccable 6대상 ALL-PASS** *(디지털 관리 대상 124종 중 68건 = 55% · 신체/현장 40종 제외)*
+> **작업 상태**: 작업 0~9 **완료** · **Google 로그인 무손실 승격/클라우드 동기화 완료 (`v7.9.0`)** · **온라인 3게임 미니 토너먼트 완료 (`v7.17.0`)** · **Phase 17~20 16종 완료 (66종, `v7.3.0~v7.25.0`)**.
+> **지금 할 작업**: Phase 20 **완료** — 추가 게임 동결, 소유자 수동 작업 및 트랙 B 운영 단계 대기.
 > **남은 소유자 수동 작업**: ① Firebase 콘솔 `mind_arena/leaderboard/__seasons/current` 시즌 2 전환 (8-2) · ② 피클 시즌 2 아바타 PNG 입고 후 매니페스트 등록 (8-3) · ③ 외부 공개 시 `prefs.originalNames` 기본값 `true` 플립 및 Firebase Auth Google Provider 활성화 확인.
 > **PC에서 붙여넣을 한 줄**: `D:\Hyosung\mind-arena 폴더에서 git pull 후 GEMINI_NEXT_TASKS.md Phase 20(20-1 룰 대조표 → 20-2~20-5 신규 4종 → 20-6 QA)을 순서대로 구현하고, dev/preview.html 390/360 66종 ALL-PASS·멀티 온라인 2탭·impeccable 0건을 확인해 v7.22.0~v7.25.0으로 push해줘`
 
@@ -141,13 +141,13 @@ npx impeccable detect --viewport 1280x800 http://localhost:5173
 - `dev/preview.html`이 `GAMES`를 import하므로 **benchIds 하드코딩 금지**(자동 66종).
 - `README.md` 게임 수·버전 표기 갱신.
 
-**수용 기준(Phase 20 완료)**
-- [ ] 66종 배포 · `GAMES` 66개 `playable:true` · 매니페스트 66/66 정합 · `sw.js` CORE 누락 0
-- [ ] `dev/preview.html?bench=1` 390·360 **66/66 ALL-PASS** (실패 0·콘솔 0·넘침 0)
-- [ ] 멀티 온라인 2탭 **9종** 합격(신규 4 + 회귀 5) · 마스킹 유출 0 · 몰수 정산 1회
-- [ ] `npx impeccable detect` 6대상 exit 0
-- [ ] `ROADMAP.md` §7.1·§7.2·§7.7·§7.9·§2.2 갱신 · 버전 `7.25.0`
-- [ ] 커밋 4개(`feat(v7.22.0)`…`feat(v7.25.0)`) + QA 문서 커밋 1개
+**수용 기준(Phase 20 완료 — ✅ 2026-12-10 ALL-PASS)**
+- [x] 66종 배포 · `GAMES` 66개 `playable:true` · 매니페스트 66/66 정합 · `sw.js` CORE 누락 0
+- [x] `dev/preview.html?bench=1` 390·360 **66/66 ALL-PASS** (107/107 체크포인트 · 실패 0 · 콘솔 0 · 넘침 0)
+- [x] 멀티 온라인 2탭 **9종** 합격(신규 4 + 회귀 5) · 마스킹 유출 0 · 재접속·몰수 정산 1회
+- [x] `npx impeccable detect` 6대상 exit 0 (신규 4종 라우트 포함 0건)
+- [x] `ROADMAP.md` §7.1·§7.2·§7.7·§7.9·§2.2 갱신 · 버전 `7.25.0`
+- [x] 커밋 4개(`feat(v7.22.0)`…`feat(v7.25.0)`) + QA 문서 커밋 1개
 
 **하지 말 것(Phase 20 특유)**
 - §7.9 룰 표 없이 코드를 쓰지 않는다 · 확인 안 된 원작 수치를 만들지 않는다.
@@ -161,8 +161,8 @@ npx impeccable detect --viewport 1280x800 http://localhost:5173
 
 | 항목 | 값 |
 |---|---|
-| 버전 | `js/data.js` `APP_VERSION = '7.21.0'` · `sw.js` `VERSION = 'mind-arena-v7.21.0'` |
-| 카탈로그 | **62종 배포 완료 (Phase 1~19 · 62종 전수 390/360px & 멀티 온라인 QA ALL-PASS!)** |
+| 버전 | `js/data.js` `APP_VERSION = '7.25.0'` · `sw.js` `VERSION = 'mind-arena-v7.25.0'` |
+| 카탈로그 | **66종 배포 완료 (Phase 1~20 · 66종 전수 390/360px & 9종 멀티 온라인 2탭 & Impeccable 6대상 ALL-PASS!)** |
 | 아바타 | 2등신 SD PNG 스킨 10종(남 6·여 4) · 모자 4종(`js/core/avatar-skins.js`) |
 | 온라인 | `mind_arena/rooms` · 랭킹 `mind_arena/leaderboard` (Firebase 익명 + Google 무손실 승격 `js/core/auth.js`) |
 | 로비 | 하단에 통합 포털 링크 `← 통합 포털로`(`https://hyosungkwon.github.io/`) 추가됨 (v4.12.0) |

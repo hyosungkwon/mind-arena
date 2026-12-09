@@ -290,6 +290,21 @@
       if (clickMatching('#screen [data-act="submit"]', /제출|확정|실행|완료|연구|살포|투여|스캔|굴리기|지목/)) { await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'chainauction') {
+      const b = doc().querySelector('#screen [data-act="bid"]:not([disabled])');
+      if (b) { b.click(); await sleepMs(500); return true; }
+      return false;
+    }
+    if (id === 'suspicionbet') {
+      const b = doc().querySelector('#screen [data-bet="check"]:not([disabled]), #screen [data-bet="call"]:not([disabled])');
+      if (b) { b.click(); await sleepMs(600); return true; }
+      return false;
+    }
+    if (id === 'elevator') {
+      const f = doc().querySelector('#screen [data-floor]:not([disabled])');
+      if (f) { f.click(); await sleepMs(500); return true; }
+      return false;
+    }
     return false;
   }
 
@@ -301,7 +316,9 @@
     const doc = () => frame.contentDocument;
     const win = () => frame.contentWindow;
     /* 배포 직후에도 새 코드를 재도록 iframe 을 쿼리와 함께 다시 연다(서비스워커·HTTP 캐시 회피 · 자동 규칙 팝업 스킵) */
+    const loaded = new Promise((res) => { frame.addEventListener('load', res, { once: true }); });
     frame.src = `../index.html?v=${Date.now()}&norules=1#/lobby`;
+    await loaded;
     await waitFor(() => doc() && doc().querySelector('.hero, .game-shell'), 10000); // 앱 부트 대기
     for (const g of playable) {
       window.__maErrs.length = 0;

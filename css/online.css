@@ -263,7 +263,7 @@
 .room-title { min-width: 0; flex: 1; }
 .room-title .eyebrow {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: .2em;
   color: var(--gold);
   font-weight: 700;
@@ -363,7 +363,7 @@
 .rp.right .rp-name { padding-left: 0; padding-right: 12px; }
 .rp-name i {
   font-style: normal;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: #06222a;
   background: var(--gold-hi);
@@ -463,7 +463,7 @@
 }
 .rg-name { font-weight: 700; font-size: 14px; }
 .rg-sub {
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: .08em;
   color: var(--ink-faint);
   overflow: hidden;
@@ -756,7 +756,7 @@
   font-size: 12px;
   font-weight: 700;
 }
-.gr-chip i { font-style: normal; font-size: 10.5px; color: var(--ink-mute); }
+.gr-chip i { font-style: normal; font-size: 11px; color: var(--ink-mute); }
 .gr-chip.is-active {
   border-color: var(--gold);
   background: var(--gold-soft);
@@ -869,7 +869,7 @@
 }
 .pr-st {
   flex: 0 0 auto;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 999px;
@@ -992,7 +992,7 @@ body.is-spectator #screen {
 }
 .ma-guard .mg-k {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: .18em;
   text-transform: uppercase;
   color: var(--ink-faint);

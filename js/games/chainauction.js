@@ -540,7 +540,6 @@ export function mountChainAuction(root, params, ctx) {
         </div>
         <div class="setup">
           <div class="setup-hero">
-            <span class="eyebrow">BLIND FORMULA AUCTION</span>
             <h2>비공개 입찰로 수식 체인을 이어 10을 완성하세요</h2>
             <p>각자 비밀 고유번호(1~13)를 받고 5라운드 동안 연산 타일에 동시 비공개 입찰합니다. 단독 최고가만 타일을 체인에 연결하며, 최종 수식이 목표 10에 가장 가까운 플레이어가 승리합니다!</p>
           </div>

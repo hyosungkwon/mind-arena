@@ -469,7 +469,6 @@ export function mountElevator(root, params, ctx) {
         </div>
         <div class="setup">
           <div class="setup-hero">
-            <span class="eyebrow">SIMULTANEOUS FLOOR PREDICTION</span>
             <h2>혼잡을 피해 비밀 목표 층에 도착하세요</h2>
             <p>7라운드 동안 매 라운드 봉쇄 층을 피해 1~6층 중 1곳을 동시 비밀 선택합니다. 내 비공개 목표 층에 정확히 도착하면 득점(+3 단독 / +2 동승), 같은 층에 3인 이상 몰리면 혼잡 봉쇄로 전원 0점!</p>
           </div>

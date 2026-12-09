@@ -504,7 +504,6 @@ export function mountWallGo2(root, params, ctx) {
         </div>
         <div class="setup">
           <div class="setup-hero">
-            <span class="eyebrow">3-PLAYER TERRITORY STRATEGY</span>
             <h2>■ 직진 말과 ● 원형 말로 3인 영토를 가두세요</h2>
             <p>3인 고정 대결! 사각 말(■)은 직진 1~2칸, 원형 말(●)은 인접 1칸 이동 후 한정된 벽을 세웁니다. 벽을 모두 쓰면 PASS 선언이 가능하며, 단독 도달 영역이 가장 넓은 플레이어가 승리합니다.</p>
           </div>

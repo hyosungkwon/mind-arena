@@ -701,7 +701,6 @@ export function mountSuspicionBet(root, params, ctx) {
         </div>
         <div class="setup">
           <div class="setup-hero">
-            <span class="eyebrow">BLUFFING &amp; DECLARATION POKER</span>
             <h2>정직하게 승부할 것인가, 거짓 선언으로 흔들 것인가</h2>
             <p>공용 2장 + 내 비밀 손패 2장으로 가위·바위·보·러브 9단계 족보를 만듭니다. 베팅 뒤 족보를 선언(거짓 가능)하고 쇼다운! 정직한 선언은 우선 승리하며, 거짓이 들통나면 패배 + 벌칙 칩 1을 잃습니다.</p>
           </div>
