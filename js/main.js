@@ -87,6 +87,7 @@ const GAME_LOADERS = {
   wallgo2: () => import('./games/wallgo2.js').then((m) => m.mountWallGo2),
   chainauction: () => import('./games/chainauction.js').then((m) => m.mountChainAuction),
   suspicionbet: () => import('./games/suspicionbet.js').then((m) => m.mountSuspicionBet),
+  elevator: () => import('./games/elevator.js').then((m) => m.mountElevator),
 };
 
 const screen = $('#screen');

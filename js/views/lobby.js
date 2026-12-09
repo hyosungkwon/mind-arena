@@ -746,6 +746,16 @@ function artFor(g) {
       <div class="art-vs">SUSPICION BET · 2~6P</div>
     </div>`;
   }
+  if (g.id === 'elevator') {
+    return `<div class="gc-art">
+      <div class="art-glow"></div>
+      <div class="art-tiles">
+        <div class="art-tile t-black"><span>🛗6F</span></div>
+        <div class="art-tile t-white"><span>🚫3P</span></div>
+      </div>
+      <div class="art-vs">ELEVATOR · 3~8P</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

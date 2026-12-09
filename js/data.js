@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.24.0';
+export const APP_VERSION = '7.25.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1357,6 +1357,21 @@ const RULES_SB = `
 </ul>
 `;
 
+const RULES_EL = `
+<div class="rb-kicker">한눈에</div>
+<p>1~6층 건물에서 <b>7라운드</b> 동안 진행하는 동시 선택 예측·봉쇄 심리전입니다. 공개 <b>봉쇄 층</b>을 피해 내 <b>비공개 목표 층</b>에 도착하되, 같은 층에 3인 이상 몰리면 혼잡 봉쇄로 전원 0점 처리됩니다!</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 라운드</span><b>3~8인 · 7라운드 · 1~6F (매 R 1층 봉쇄)</b></div>
+  <div class="kv-row"><span>득점 · 봉쇄</span><b>목표 층 단독 +3점 / 2인 동승 +2점 · 3인+ 혼잡 0점</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>비공개 목표 &amp; 동시 선택</b> — 매 라운드 각자에게 비공개 목표 층이 배정되며, 전원 동시에 이동할 층 1곳을 비밀 호출합니다.</li>
+  <li><b>혼잡 봉쇄(3인+)</b> — 같은 층에 3명 이상 모이면 해당 층은 혼잡 봉쇄되어 목표 층이라도 <b>0점</b>이 됩니다.</li>
+  <li><b>최종 우승</b> — 7라운드 누적 점수 최고 1인이 승리하며, 동점 시 목표 층 도착 횟수가 많은 쪽이 승리합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1878,6 +1893,12 @@ export const GAMES = [
     desc: '공용 2장 + 비밀 2장으로 9단계 족보를 만들고 거짓 선언과 의심으로 맞붙는 2~6인 블러핑 포커! 정직 선언 우선 승, 거짓 시 벌칙 1칩.',
     playable: true, phase: 20, accent: 'red', icon: '🎭', rules: RULES_SB,
   },
+  {
+    id: 'elevator', name: '엘리베이터 게임', sub: 'ELEVATOR', players: 8, playersLabel: '3~8인',
+    genres: ['심리', '추리', '다인'], roundLabel: '7R 동시 층 선택 · 3인+ 혼잡 봉쇄',
+    desc: '매 라운드 봉쇄 층을 피해 비공개 목표 층을 호출하세요! 같은 층에 3인 이상 몰리면 혼잡 0점이 되는 3~8인 동시 예측 심리전.',
+    playable: true, phase: 20, accent: 'cyan', icon: '🛗', rules: RULES_EL,
+  },
 ];
 
 export const ORIGINAL_NAMES = {
@@ -1946,6 +1967,7 @@ export const ORIGINAL_NAMES = {
   wallgo2:         { name: '월 고 2', sub: 'WALL GO 2' },
   chainauction:    { name: '체인 옥션', sub: 'CHAIN AUCTION' },
   suspicionbet:    { name: '서스피션 베팅', sub: 'SUSPICION BET' },
+  elevator:        { name: '엘리베이터 코드', sub: 'ELEVATOR' },
 };
 
 export function useOriginalNames() {

@@ -286,6 +286,7 @@ export const MATCH_DEFAULTS = {
   wallgo2: { seats: 3, size: 7, fillAi: true, timer: 30 },
   chainauction: { seats: 4, rounds: 5, chips: 30, fillAi: true, timer: 30 },
   suspicionbet: { seats: 4, rounds: 5, chips: 30, fillAi: true, timer: 30 },
+  elevator: { seats: 5, fillAi: true, timer: 25 },
 };
 
 export function matchPrefs(gameId) {
