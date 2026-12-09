@@ -4,13 +4,160 @@
 > **먼저 읽을 것**: `AGENTS.md` → `GEMINI.md`(§7 작업 순서, §9 하지 말 것) → `ROADMAP.md`(§7 게임 색인, §8 Phase, §10 열린 질문, §11 아바타) → 이 문서.
 > **작성 기준**: 2026-12-10 · `main` = `v7.25.0` · 라이브 <https://hyosungkwon.github.io/mind-arena/> · **배포 66종 · 66종 전수 390/360px & 9종 멀티 온라인 2탭 & Impeccable 6대상 ALL-PASS** *(디지털 관리 대상 124종 중 68건 = 55% · 신체/현장 40종 제외)*
 > **작업 상태**: 작업 0~9 **완료** · **Google 로그인 무손실 승격/클라우드 동기화 완료 (`v7.9.0`)** · **온라인 3게임 미니 토너먼트 완료 (`v7.17.0`)** · **Phase 17~20 16종 완료 (66종, `v7.3.0~v7.25.0`)**.
-> **지금 할 작업**: Phase 20 **완료** — 추가 게임 동결, 소유자 수동 작업 및 트랙 B 운영 단계 대기.
+> **지금 할 작업**: **Phase 21 — 게임을 더 만들지 않고 품질·운영으로 돌아가는 단계**(`21-A` 봇 난이도 공통 계층 → `21-B` 온라인 장시간·재접속·관전 → `21-C` 접근성·모바일 사용성). **새 게임 추가는 없다**(소유자 지정 전까지 동결 유지).
+> **시간 상한(반드시 지킬 것)**: 21-A·21-B·21-C는 **각각 10~20분** 안에 끝나야 한다(pc-runner 제한 30분). 범위를 줄여야 하면 **적용 대상을 줄이고**(공통 계층·검증·문서는 유지) 남긴 대상을 이 문서 §21-남은 일에 적고 커밋한다. **검증(`dev/preview.html?bench=1` 66/66·impeccable·390px)은 줄이지 않는다.**
 > **남은 소유자 수동 작업**: ① Firebase 콘솔 `mind_arena/leaderboard/__seasons/current` 시즌 2 전환 (8-2) · ② 피클 시즌 2 아바타 PNG 입고 후 매니페스트 등록 (8-3) · ③ 외부 공개 시 `prefs.originalNames` 기본값 `true` 플립 및 Firebase Auth Google Provider 활성화 확인.
-> **PC에서 붙여넣을 한 줄**: `D:\Hyosung\mind-arena 폴더에서 git pull 후 GEMINI_NEXT_TASKS.md Phase 20(20-1 룰 대조표 → 20-2~20-5 신규 4종 → 20-6 QA)을 순서대로 구현하고, dev/preview.html 390/360 66종 ALL-PASS·멀티 온라인 2탭·impeccable 0건을 확인해 v7.22.0~v7.25.0으로 push해줘`
+> **PC에서 붙여넣을 한 줄**: `D:\Hyosung\mind-arena 폴더에서 git pull 후 GEMINI_NEXT_TASKS.md Phase 21-A(봇 난이도 공통 계층 js/core/bot.js + 대표 6종 적용)를 구현하고 dev/preview.html 390/360 66종 ALL-PASS·impeccable 0건을 확인해 v7.26.0으로 push해줘`
 
 ---
 
-## 🧠 Phase 20 — 신규 두뇌·심리전 4종(62→66종) · 룰 대조표 · 전수/멀티 QA (2026-12-09 신설 · **P0 · 지금 할 작업**)
+## 🤖 Phase 21 — 봇 난이도 공통 계층 · 온라인 장시간 안정화 · 접근성 (2026-12-10 신설 · **P0 · 지금 할 작업**)
+
+> **왜 이 순서인가**: 66종이 완성됐고 *게임을 더 만드는 것*은 소유자가 동결했다(`ROADMAP.md` §8). 지금 남은 실제 사용자 가치는 **“AI가 너무 약하다/세다”를 플레이어가 직접 고를 수 있게 하는 것**(지금은 게임마다 하드코딩된 확률과 성향 3종뿐 — `difficulty`라는 개념이 코드에 **0건**), **긴 온라인 방에서 끊기지 않는 것**(`ROADMAP.md` §2.5 알려진 한계 · 작업 8-4), 그리고 **공개 전 접근성**(색·터치·모션)이다. 그래서 `21-A`(봇 난이도) → `21-B`(온라인 안정화) → `21-C`(접근성) 순서다.
+
+### 21-0. 작업 규칙(먼저 읽고 시작)
+
+1. **게임을 추가하지 않는다.** `js/data.js` `GAMES` 배열 길이 66을 유지한다(테스트로 고정).
+2. 게임 로직을 바꿄 때는 **AI 의사결정 함수 안에서만** 한다(룰·판정·점수·전적 형식 불변 — `AGENTS.md`).
+3. 새 파일은 `sw.js` `CORE`에 등록하고 `APP_VERSION`/`VERSION`을 **같이** 올린다.
+4. 검증은 매 작업마다: `dev/preview.html?bench=1`(390) · `&w=360` **66/66 ALL-PASS** · 콘솔 0 · `npx impeccable detect` exit 0 · 라이브에서 AI 1판 완주 + 전적 기록.
+5. **이미지 에셋을 그리지 않는다**(그림=피클). 아이콘은 기존 CSS/이모지/문자.
+
+---
+
+### 21-A. [P0] 봇 난이도 3단계 공통 계층 — `js/core/bot.js` + 대표 6종 적용 (`v7.26.0`)
+
+**목표 한 줄**: 지금 게임마다 흔어진 “확률·성향 보정”을 **하나의 계층**으로 모아, 플레이어가 **쉬움/보통/어려움**을 고르면 봇의 판단 잡음·실수율·블러핑이 실제로 달라지게 한다.
+
+**① `js/core/bot.js` (신규 · 순수 ES 모듈 · DOM·전역 의존 0)**
+```js
+// 결정론 검증을 위해 RNG를 주입할 수 있게 만든다(기본은 Math.random)
+export const BOT_LEVELS = [
+  { id: 'easy',   label: '쉬움',   icon: '🌱', desc: '가끔 최선이 아닌 수를 둔다' },
+  { id: 'normal', label: '보통',   icon: '⚔️', desc: '기본 실력' },
+  { id: 'hard',   label: '어려움', icon: '🔥', desc: '실수가 거의 없고 도박을 덜 한다' },
+];
+export const BOT_LEVEL_DEFAULT = 'normal';
+export function botLevelById(id)               // 잘못된 값은 'normal'
+export function botProfile(level, persona)     // { noise, mistakeRate, exploreRate, bluffBias, delayMs }
+exnexport function seededRng(seed)               // mulberry32 같은 32bit 결정론 RNG
+export function botPick(options, scoreFn, { level, persona, rng })
+//  scoreFn(opt) → 숫자(클수록 좋음). 잡음 = |score|×noise×정규(0,1) + 전체 평균 기준 오차
+//  mistakeRate 확률로 '최선이 아닌 상위권'을 고른다(쉬움에서만 크게)
+export function botBest(options, scoreFn, { level, persona, rng })  // mistakeRate 미적용(정답형 게임용)
+export function botBluff({ level, persona, rng })  // true/false — 블러핑 선택 게임용
+```
+- **레벨별 기본값(그대로 구현 — 임의로 바꾸지 않는다)**:
+  | level | noise | mistakeRate | exploreRate | bluffBias | delayMs |
+  |---|---|---|---|---|---|
+  | easy | 0.45 | 0.28 | 0.18 | +0.15 | 520 |
+  | normal | 0.20 | 0.08 | 0.06 | 0 | 360 |
+  | hard | 0.06 | 0.01 | 0.01 | −0.12 | 260 |
+- 성향(`PERSONAS`: cautious·aggressive·bluffer)은 **위 값에 배율로만** 반영한다(예: bluffer `bluffBias +0.2`, cautious `noise×0.8`). 성향을 없애지 않는다.
+- **`Math.random`을 모듈 안에서 직접 부르지 않는다** — `rng` 미주입 시에만 `Math.random`을 기본값으로 쓴다(검증 재현성).
+
+**② 대표 6종 적용(이번 작업 범위 — 나머지는 §21-남은 일)**
+`gradation` · `monorail` · `elevator` · `suspicionbet` · `wallgo2` · `colorlink`
+- 각 게임의 **AI 선택 지점을 `botPick`/`botBluff`로 감싼다.** 게임 파일에 이미 있는 점수·확률 계산은 **그대로 두고** 잡음과 실수율만 계층에 맡긴다(로직 재작성 금지).
+- 적용 표시: 게임 시작 화면의 성향 버튼 줄 옆에 난이도 3버튼(`data-botlevel`)을 둔다(이미 있는 성향 버튼 행 `persona-row` 스타일을 그대로 쓴다). 선택은 `setPref('lastBotLevel', …)`로 저장, 다음 판 기본값.
+- 난이도 미적용 60종은 **버튼을 넣지 않는다**(“준비 중” 표시도 넣지 않는다 — 빈 약속 금지).
+
+**③ 결정론 검증 `dev/botcheck.mjs` (신규 · `node dev/botcheck.mjs`)**
+- 같은 seed·같은 입력이면 같은 선택(재현성) 3회
+- easy < normal < hard 순으로 더 나은 옵션을 고르는 비율(1,000회 시뮬, 각 단계 격차 ≥ 5%p)
+- `mistakeRate`: easy에서 최선이 아닌 선택 비율 ≥ 20% · hard에서 ≤ 5%
+- `botBluff`: bluffer 성향이 cautious보다 블러핑 多(각 2,000회)
+- 레벨 미지정·잘못된 값 → `normal` 기본값
+- **출력은 PASS/FAIL 표 + 마지막 줄 `BOTCHECK PASS` 또는 `BOTCHECK FAIL`** (exit code 0/1)
+
+**④ 문서 `docs/bots.md` (신규)**
+- 난이도 정의표(위 값) · 성향×난이도 조합 요약 · **적용 6종 표** · **미적용 60종 목록과 다음 단계 방법(“AI 선택 지점을 `botPick`으로 감싀다” 예시 1개 코드 블록)** · 밸런스 주의(“hard도 100% 최선은 아니다 — 재미 우선”)
+
+**수용 기준**
+- [ ] `node dev/botcheck.mjs` → `BOTCHECK PASS` (exit 0)
+- [ ] 적용 6종: AI 1판 완주 · 난이도 버튼 동작 · 선택이 `matchPrefs`에 저장 · 콘솔 0
+- [ ] `dev/preview.html?bench=1`(390) 및 `&w=360` **66/66 ALL-PASS** · `GAMES.length === 66` 테스트(벤치/검사에 1줄 추가)
+- [ ] `npx impeccable detect css/ js/ index.html` + 390/1280 라이브 라우트 exit 0 · 390px 넘침 0
+- [ ] `sw.js` `CORE`에 `./js/core/bot.js` 추가 · `APP_VERSION`/`VERSION` `7.26.0` · `ROADMAP.md` 버전 로그·§8에 한 줄
+- [ ] 커밋 분할: ①`feat(v7.26.0): 봇 난이도 공통 계층` ②`feat(v7.26.0): 대표 6종 난이도 적용` ③`docs: 봇 난이도 정의·미적용 목록`
+
+**하지 말 것(21-A)**
+- 66종의 룰·점수·승패 판정 변경 · 전적/랭킹 필드 변경
+- `PERSONAS` 목록·이름 변경(화면·기록 호환)
+- 미적용 게임에 비활성 버튼/“준비 중” 달기
+
+---
+
+### 21-B. [P0] 온라인 장시간·재접속·관전 안정화 — 작업 8-4 마감 (`v7.27.0`)
+
+**목표 한 줄**: “**30분짜리 8인 방**에서 끊기고 새로고침해도, 관전자가 들어와도 판이 깨지지 않는다”를 **실측으로** 증명한다.
+
+**① 재접속 복원(호스트·게스트·관전자)**
+- 새로고침 시 `sessionStorage`의 `ma_room`(room, seat, role)으로 **자동 재입장**한다(이미 게스트에 있는 `actSeq` 되감기 0 동작을 **호스트·관전자에도** 적용).
+- 복원 항목: `stateB` 스냅샷 재적용 · `priv/{seat}` 재구독 · 턴 타이머 **남은 시간** 복원(처음부터 다시 시작 금지) · ‘끊김’ 배너 해제.
+- **방이 이미 끝났으면** 재입장하지 않고 “방이 끝났습니다” 토스트 1줄 후 로비로.
+
+**② 관전 모드 마감**
+- 관전자는 `priv/*`를 **구독하지 않는다**(마스킹 유지) · 관전자 입장/나가기/새로고침 3케이스 모두 콘솔 0
+- 호스트가 나가면 관전 화면도 정리(유령 화면 금지)
+
+**③ 30분 소크 하네스 `dev/preview.html?soak=1` (기존 bench 하네스에 모드 추가)**
+- 방 1개를 만들고 **AI 7 + 사람 1석**으로 **3판 연속** 진행(각 판은 AI 자동 진행), 중간에 **연결 끊김 1회 + 새로고침 1회**를 주입한다.
+- `window.__soakReport`에: 판별 완주 여부 · 끊김 후 복원 시간(ms) · `actSeq` 되감기(0 기대) · 렌더 평균 프레임(>30fps 기대) · 이벤트 리스너 잉여(`stateB` 구독 해제 누락 0) · 콘솔 오류 0
+- 결과를 `docs/online-soak.md`에 날짜·환경·수치로 남긴다.
+
+**수용 기준**
+- [ ] `?soak=1` 3판 완주 · 복원 시간 < 2,000ms · 되감기 0 · 리스너 누수 0 · 콘솔 0
+- [ ] 호스트/게스트/관전자 새로고침 3×3 매트릭스 수동 확인(결과를 `docs/online-soak.md` 표로)
+- [ ] `dev/preview.html?bench=1` 66/66 & 390/360 ALL-PASS · 2탭 온라인 2종(elevator·wallgo2) 완주 · 마스킹 0
+- [ ] `npx impeccable detect` exit 0 · 버전 `v7.27.0`
+
+**하지 말 것(21-B)**
+- 정산 로직(포인트·몰수) 변경 — 이번은 **연결·화면 복원**만
+- Firebase 보안 규칙·`mind_arena/` 밖 데이터 수정 · `stateB/{seat}` 분리안 구현(소유자 승인 대기)
+
+---
+
+### 21-C. [P1] 접근성·모바일 사용성 감사 — 색 의존·44px·모션·포커스 (`v7.28.0`)
+
+**목표 한 줄**: “색만 보고 구분해야 하는 정보”와 “손가락으로 누르기 어려운 버튼”을 **증거와 함께** 재고, 공유 UI와 지목된 게임을 고친다.
+
+**① 감사 도구 `dev/a11y-scan.html` (신규 · bench 하네스 재사용)**
+- 66종 게임 화면을 차례로 열어 **자동 측정**해 `window.__a11yReport`에 게임별로: `smallTargets`(클릭 가능 요소 중 44px 미만 **개수와 최대 3개 셀렉터**) · `iconButtonsNoLabel`(`aria-label`/텍스트 없는 아이콘 버튼) · `colorOnlyHints`(`.red/.blue/.green/.gold` 같은 색 클래스만으로 의미를 전달하는 요소 수 — 휴리스틱임을 문서에 명시) · `errs`
+- 결과를 `docs/a11y-audit.md`에 **66행 표**로 요약(각 행: 게임 · small · label · colorOnly · 비고). 수정하지 않은 항목은 “남음”으로 남긴다(숨기지 않는다).
+
+**② 공유 UI 수정(필수)**
+- 로비 카드·상점·랭킹·게임 헤더에서 **44px 미만 주요 버튼** 수정(최소 `min-height:44px; min-width:44px`)
+- 아이콘 버튼에 `aria-label` · 모달/토스트에 `role="dialog"`/`aria-live` 필요 시 보강
+- `prefers-reduced-motion: reduce`일 때 `js/core/fx.js`·`sfx`의 강한 애니메이션(파티클·흔들림)을 **끄고** 정적 표시
+
+**③ 지목 게임 색 의존 보강(최대 6종)**
+- `dev/a11y-scan.html`에서 `colorOnlyHints` 상위 6종만 이번에 고친다: 색 옆에 **문자·모양(●▲■·한글 1자)** 병기. 66종 전부를 이번에 바꾸지 않는다.
+- `gradation` 통 색(검정/흰색)처럼 이미 문자 병기가 있는 곳은 건드리지 않는다.
+
+**수용 기준**
+- [ ] `dev/a11y-scan.html` 실행 → `window.__a11yReport` 66개 · `docs/a11y-audit.md` 표 66행
+- [ ] 공유 UI(로비·상점·랭킹·게임 헤더) smallTargets **0** · 아이콘 버튼 라벨 누락 **0**
+- [ ] `prefers-reduced-motion` 에뮬레이션(개발자도구)에서 파티클·흔들림 정지 확인
+- [ ] 지목 6종 색 의존 요소에 문자/모양 병기 · 390/360 넘침 0 · `bench=1` 66/66 ALL-PASS · impeccable exit 0
+- [ ] 버전 `v7.28.0` · `ROADMAP.md` §2.5에 “접근성 1차 완료 + 남은 게임 목록” 기록
+
+**하지 말 것(21-C)**
+- 66종 전수 색 의존 재설계(이번은 **감사 + 상위 6종**)
+- 게임 룰·점수 UI를 없애 단순화하기(“색을 빼는” 것이 아니라 “색+문자”)
+- 이미지 에셋 추가
+
+---
+
+### 21-남은 일 (다음 작업 후보 · 이번 큐에 넣지 않았다)
+- 봇 난이도 **나머지 60종** 적용(21-A의 `botPick` 감싀기 패턴을 게임별로)
+- 시즌 2 전환(Firebase 콘솔 수동) · 시즌 2 아바타 PNG(피클 제작) — **소유자/피클 몫**
+- 8-3 아바타 매니페스트 등록 · 8-5 로비 성능 · 공개 전 오리지널 명칭 플립(소유자 결정)
+- 접근성 감사에서 남은 60종 색 의존 보강
+
+---
+
+## 🧠 Phase 20 — 신규 두뇌·심리전 4종(62→66종) · 룰 대조표 · 전수/멀티 QA (2026-12-09 신설 · ✅ 완료 `v7.25.0`)
 
 > **범위 확정**: 이번 지시로 **4종만** 추가한다(로비 비대 방지 — `ROADMAP.md` §8 “50종을 넘겨 무리하게 로비를 키우지 않는다” 원칙 유지). 66종이 된 뒤에는 새 게임을 더 만들지 않고 QA·운영으로 돌아간다. **신체·현장 40종은 계속 제외**한다.
 
