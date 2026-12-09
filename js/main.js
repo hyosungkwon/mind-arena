@@ -86,6 +86,7 @@ const GAME_LOADERS = {
   foodchain: () => import('./games/foodchain.js').then((m) => m.mountFoodChain),
   wallgo2: () => import('./games/wallgo2.js').then((m) => m.mountWallGo2),
   chainauction: () => import('./games/chainauction.js').then((m) => m.mountChainAuction),
+  suspicionbet: () => import('./games/suspicionbet.js').then((m) => m.mountSuspicionBet),
 };
 
 const screen = $('#screen');

@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.23.0';
+export const APP_VERSION = '7.24.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1342,6 +1342,21 @@ const RULES_CA = `
 </ul>
 `;
 
+const RULES_SB = `
+<div class="rb-kicker">한눈에</div>
+<p>공용 카드 2장과 내 비밀 손패 2장으로 <b>가위·바위·보·러브 9단계 족보</b>를 완성하고, 베팅 후 <b>족보를 선언(거짓 가능)</b>해 쇼다운으로 겨루는 2~6인 블러핑 포커입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 라운드</span><b>2~6인 · 5라운드 (옵션 4·6R) · 시작 30칩</b></div>
+  <div class="kv-row"><span>선언 판정</span><b>정직 선언 우선 승 · 거짓 선언 발각 시 패배 + 벌칙 칩 1</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>1단계 베팅</b> — 앤티 1칩 후 차례대로 체크·콜·레이즈(+2칩)·다이를 선택합니다. 1명만 남으면 즉시 팟을 독식합니다.</li>
+  <li><b>2단계 족보 선언</b> — 생존자는 동시 비공개로 9단계 족보 중 1개를 선언합니다. 실제 족보와 다르게 <b>거짓 선언</b>할 수도 있습니다.</li>
+  <li><b>3단계 쇼다운</b> — 실제 족보와 선언이 일치한 <b>정직 선언자</b>가 우선 승리하며, 거짓 선언자는 벌칙 칩 1을 팟에 내고 패배합니다. 전원 거짓이면 실제 최고 족보가 팟을 획득합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1857,6 +1872,12 @@ export const GAMES = [
     desc: '비공개 고유번호에 연산 타일을 동시 비밀 입찰로 이어 붙여 목표 수 10에 가장 가까운 수식을 완성하는 4~6인 경매전!',
     playable: true, phase: 20, accent: 'gold', icon: '⛓️', rules: RULES_CA,
   },
+  {
+    id: 'suspicionbet', name: '의심 베팅', sub: 'SUSPICION BET', players: 6, playersLabel: '2~6인',
+    genres: ['심리', '수싸움', '다인'], roundLabel: '베팅 · 거짓 선언 · 쇼다운',
+    desc: '공용 2장 + 비밀 2장으로 9단계 족보를 만들고 거짓 선언과 의심으로 맞붙는 2~6인 블러핑 포커! 정직 선언 우선 승, 거짓 시 벌칙 1칩.',
+    playable: true, phase: 20, accent: 'red', icon: '🎭', rules: RULES_SB,
+  },
 ];
 
 export const ORIGINAL_NAMES = {
@@ -1924,6 +1945,7 @@ export const ORIGINAL_NAMES = {
   foodchain:       { name: '푸드 체인', sub: 'FOOD CHAIN' },
   wallgo2:         { name: '월 고 2', sub: 'WALL GO 2' },
   chainauction:    { name: '체인 옥션', sub: 'CHAIN AUCTION' },
+  suspicionbet:    { name: '서스피션 베팅', sub: 'SUSPICION BET' },
 };
 
 export function useOriginalNames() {

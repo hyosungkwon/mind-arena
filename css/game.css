@@ -7556,3 +7556,100 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .ca-quick-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .ca-quick-row button { flex: 1 1 58px; min-height: 44px; }
 .ca-rev-sub { margin-top: 4px; font-size: 11.5px; color: var(--ink-dim); }
+
+/* ==========================================================================
+   v7.24.0 — 의심 베팅 (SUSPICION BET · 2~6인 블러핑 선언 포커)
+   ========================================================================== */
+.sb-table {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.sb-row-group {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sb-label { font-size: 11.5px; color: var(--ink-dim); word-break: keep-all; }
+.sb-label b { color: var(--gold-hi); }
+.sb-eval { color: var(--cyan); }
+.sb-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sb-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-hi);
+}
+.sb-card i { font-style: normal; font-size: 18px; line-height: 1; }
+.sb-card b { font-size: 11.5px; color: var(--ink); }
+.sb-card.c-l { border-color: var(--red); background: rgba(255, 95, 109, .12); }
+.sb-card.c-s { border-color: var(--gold); }
+.sb-card.c-r { border-color: var(--violet); }
+.sb-card.c-p { border-color: var(--cyan); }
+.sb-bet-bar {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.sb-bet-bar button { min-height: 44px; padding: 8px 6px; font-size: 12.5px; }
+.sb-decl-box {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sb-decl-head { font-size: 12px; color: var(--ink-dim); }
+.sb-decl-head b { color: var(--gold-hi); }
+.sb-rank-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.sb-rank-btn {
+  min-height: 48px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line-hi);
+  background: var(--panel-2);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+.sb-rank-btn b { font-size: 11.5px; color: var(--ink); }
+.sb-rank-btn span { font-size: 11px; color: var(--ink-dim); line-height: 1.2; word-break: keep-all; }
+.sb-rank-btn.is-real { border-color: var(--cyan); }
+.sb-rank-btn.is-sel { border-color: var(--gold-hi); background: var(--gold-soft); }
+.sb-rank-btn.is-sel b { color: var(--gold-hi); }
+.sb-show-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.sb-show-row {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.sb-show-row.is-won { border-color: var(--gold); }
+.sb-show-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 3px; }
+.sb-show-top b { color: var(--ink); }
+.sb-show-top span { color: var(--gold-hi); font-weight: 700; }
+.sb-show-sub { font-size: 11.5px; color: var(--ink-dim); word-break: keep-all; }
+.sb-show-sub b { color: var(--ink); }
