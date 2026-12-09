@@ -7459,3 +7459,100 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
   gap: 10px;
 }
 .wg2-pass-bar span { font-size: 12px; color: var(--ink-dim); word-break: keep-all; }
+
+/* ==========================================================================
+   v7.23.0 — 체인 옥션 (CHAIN AUCTION · 4~6인 수식 체인 비공개 경매)
+   ========================================================================== */
+.ca-my-card {
+  margin-top: 8px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line-hi);
+}
+.ca-my-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-dim);
+  margin-bottom: 8px;
+}
+.ca-my-head b { color: var(--gold-hi); font-family: var(--font-num); font-size: 13px; }
+.ca-expr-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ca-num-chip, .ca-op-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 14px;
+}
+.ca-num-chip { background: var(--gold-soft); color: var(--gold-hi); border: 1px solid var(--gold); }
+.ca-op-chip { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line-hi); }
+.ca-eq { font-family: var(--font-num); font-size: 14px; color: var(--ink-dim); margin-left: 2px; }
+.ca-eq b { color: var(--ink); font-size: 16px; }
+.ca-err {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--panel-2);
+  color: var(--ink-dim);
+}
+.ca-err.is-exact { background: rgba(74, 222, 128, .18); color: var(--green); }
+.ca-lot-card {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--gold);
+}
+.ca-lot-kicker { font-size: 11.5px; color: var(--gold-hi); font-weight: 700; letter-spacing: .06em; margin-bottom: 8px; }
+.ca-lot-main { display: flex; align-items: center; gap: 12px; }
+.ca-lot-tile {
+  flex: none;
+  min-width: 72px;
+  min-height: 58px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--gold-hi);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-num);
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--gold-hi);
+}
+.ca-lot-sim { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ca-lot-sim span { font-size: 11.5px; color: var(--ink-dim); }
+.ca-lot-sim b { font-size: 16px; color: var(--ink); font-family: var(--font-num); }
+.ca-lot-sim small { font-size: 11.5px; color: var(--cyan); }
+.ca-bid-box {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ca-bid-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ca-bid-ctrl button { min-width: 56px; min-height: 44px; }
+.ca-bid-val { display: flex; align-items: baseline; gap: 5px; }
+.ca-bid-val b { font-family: var(--font-num); font-size: 26px; color: var(--gold-hi); }
+.ca-bid-val span { font-size: 12px; color: var(--ink-dim); }
+.ca-quick-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ca-quick-row button { flex: 1 1 58px; min-height: 44px; }
+.ca-rev-sub { margin-top: 4px; font-size: 11.5px; color: var(--ink-dim); }

@@ -726,6 +726,16 @@ function artFor(g) {
       <div class="art-vs">WALL GO 2 · 3P</div>
     </div>`;
   }
+  if (g.id === 'chainauction') {
+    return `<div class="gc-art">
+      <div class="art-glow"></div>
+      <div class="art-tiles">
+        <div class="art-tile t-black"><span>⛓️×2</span></div>
+        <div class="art-tile t-white"><span>=10</span></div>
+      </div>
+      <div class="art-vs">CHAIN AUCTION · 4~6P</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

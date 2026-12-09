@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.22.0';
+export const APP_VERSION = '7.23.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1327,6 +1327,21 @@ const RULES_WG2 = `
 </ul>
 `;
 
+const RULES_CA = `
+<div class="rb-kicker">한눈에</div>
+<p>각자 <b>비공개 고유번호(1~13)</b>를 받아 5라운드 동안 공개되는 연산 체인 타일에 <b>동시 비공개 입찰</b>! 낙찰받은 타일을 수식 체인에 이어 <b>목표 수 10</b>에 가장 가깝게 만드는 4~6인 심리 경매전입니다.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 라운드</span><b>4~6인 · 5라운드 (옵션 6R) · 시작 30칩</b></div>
+  <div class="kv-row"><span>목표 · 보너스</span><b>목표 수 10 · 정확히 10 달성 시 +5점 보너스</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>단독 최고가 낙찰</b> — 매 라운드 연산 타일(+N / −N / ×N / ÷N)에 칩을 비밀 입찰합니다. 단독 최고가만 칩을 내고 타일을 체인에 연결하며, <b>낙찰가만 공개</b>됩니다.</li>
+  <li><b>동률 충돌</b> — 최고가가 2명 이상 같으면 경매가 유찰되고 동률 입찰자는 입찰 칩의 <b>절반을 손실</b>합니다.</li>
+  <li><b>최종 정산</b> — 5라운드 후 비공개 고유번호와 수식을 공개해 10과의 오차가 작은 순으로 점수를 매깁니다. 동률 시 남은 입찰 칩이 많은 쪽이 승리합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1836,6 +1851,12 @@ export const GAMES = [
     desc: '3인 전용 벽바둑 확장! ■ 사각 말(직진 1~2칸)과 ● 원형 말(인접 1칸)을 움직여 한정된 벽으로 단독 영토를 가두는 전략 보드게임.',
     playable: true, phase: 20, accent: 'violet', icon: '🧱', rules: RULES_WG2,
   },
+  {
+    id: 'chainauction', name: '체인 옥션', sub: 'CHAIN AUCTION', players: 6, playersLabel: '4~6인',
+    genres: ['경매', '수싸움', '추리', '다인'], roundLabel: '5R 비공개 입찰 · 목표 수 10 체인',
+    desc: '비공개 고유번호에 연산 타일을 동시 비밀 입찰로 이어 붙여 목표 수 10에 가장 가까운 수식을 완성하는 4~6인 경매전!',
+    playable: true, phase: 20, accent: 'gold', icon: '⛓️', rules: RULES_CA,
+  },
 ];
 
 export const ORIGINAL_NAMES = {
@@ -1902,6 +1923,7 @@ export const ORIGINAL_NAMES = {
   minusone:        { name: '마이너스 원', sub: 'MINUS ONE' },
   foodchain:       { name: '푸드 체인', sub: 'FOOD CHAIN' },
   wallgo2:         { name: '월 고 2', sub: 'WALL GO 2' },
+  chainauction:    { name: '체인 옥션', sub: 'CHAIN AUCTION' },
 };
 
 export function useOriginalNames() {
