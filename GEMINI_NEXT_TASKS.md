@@ -18,7 +18,7 @@
 
 1. **룰을 코드보다 먼저 확정한다** (`ROADMAP.md` §9 공통 완료 기준 · §7.3.1 도입부). 20-1 표를 채우지 못한 게임은 **구현하지 않는다**.
 2. 게임 1종 = **커밋 1개 + 마이너 버전 1개**(`v7.22.0`→`v7.25.0`). 한 커밋에 여러 게임을 섞지 않는다.
-3. 새 게임 파일은 `js/games/<id>.js` + `js/data.js` `GAMES` 항목 + `sw.js` `CORE` 등록 + (필요 시) `css/game.css` 블록.
+3. 새 게임 파일은 `js/games/<id>.js` + `js/data.js` `GAMES` 항목(및 `RULES_<ID>` 규칙서) + `js/main.js` 라우터 분기 + `sw.js` `CORE` 등록 + (필요 시) `css/game.css` 블록 + `js/views/online.js` `MATCH_DEFAULTS` 좌석 옵션.
 4. 온라인은 **호스트 권한 모델**을 그대로 따른다: 게스트 액션은 `sendAction()` → `js/core/netplay.js`의 `createActSync`/`actSeq` 잠금 + **낙관적 반영**(`0-4` 패턴) → 호스트 스냅샷. `backToRoom(ctx, room)`·`watchRoomReturn(room, ctx)` **인자 순서를 먼저 확인**한다(제각각).
 5. 비공개 정보는 `priv/{seat}`로만 보내고, 단일 `stateB`에는 실지 않는다(`ROADMAP §2.5` 한계). 명확한 마스킹 위반은 QA 실패다.
 6. **이미지 에셋은 만들지 않는다**(그림=피클). 필요한 아이콘은 기존 CSS/이모지/문자 폴백을 쓴다.

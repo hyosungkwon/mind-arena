@@ -19,7 +19,7 @@ assets/avatar/README.md → 아바타 PNG 규격·파일 목록·합성·모션 
   - **`ideas/master-role-and-architecture.md`** — 피클(최소화) · PC Gemini/24시간 PC(최대화) · NAS n8n · 효성님 4주체 역할 구분표와 프로젝트별 적용 맵. **"이 일은 누가 하지?"가 헷갈리면 이 문서가 기준**이다.
   - **`ideas/ai-tools-and-automation.md`** — AI 도구·자동화 아이디어 카탈로그와 적용 방안(어느 기계에 올릴지).
   - **`ideas/README.md`** — 위 둘의 색인·상태 표. 적용 결과와 새 아이디어는 그 문서 §3 규칙대로 반영한다.
-- **지금 할 일은 `ROADMAP.md` §8의 트랙 B(운영 2~3단계)와 `GEMINI_NEXT_TASKS.md` 작업 8~9다.** 게임 확장(트랙 A · Phase 13~16)은 **50종으로 끝났다**(v7.0.0 마일스톤). **새 게임은 소유자가 고른 1종만** 만든다(Phase 17 후보는 `GEMINI_NEXT_TASKS.md` §8-6).
+- **지금 할 일은 `GEMINI_NEXT_TASKS.md`의 `Phase 20`(신규 두뇌·심리전 4종 → 66종)이다.** 게임 확장(트랙 A)은 **Phase 19 4종으로 62종까지 끝났다**(`v7.21.0`). **새 게임은 소유자가 이번에 지정한 Phase 20의 4종만** 만든다(그 외 추가 후보는 만들지 않는다 — `GEMINI_NEXT_TASKS.md` Phase 20).
 - **`ROADMAP.md` §11 아바타 리뉴얼은 v4.7.0~v4.7.1에서 PNG 방식으로 적용 완료**다 — 새 스킨·모자를 코드로 그리지 말고, 필요하면 §11.12 "필요 에셋"에 적어 피클에게 넘긴다.
 - **UI(로비·게임 카드·상점·랭킹)를 바꾸면 커밋 전에 `npx impeccable detect`를 돌린다** (`GEMINI_NEXT_TASKS.md` 작업 9).
 - **미확정 기획 값(시작 포인트·판돈·시즌 길이 등, `ROADMAP.md` §3.4)은 임의로 정하지 않는다.**
@@ -33,8 +33,8 @@ assets/avatar/README.md → 아바타 PNG 규격·파일 목록·합성·모션 
 빌드 없는 정적 웹앱(HTML + CSS + ES Modules), GitHub Pages 배포, Firebase RTDB 기반 실시간 온라인 방.
 
 - 라이브: https://hyosungkwon.github.io/mind-arena/
-- 현재 버전: **v7.2.0** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
-- 게임: **50종 전부 플레이 가능**(AI · 온라인 2~8인) — Phase 1~16 완료 · 50종 390/360px QA ALL-PASS(v7.0.1)
+- 현재 버전: **v7.21.0** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
+- 게임: **62종 전부 플레이 가능**(AI · 온라인 2~8인) — Phase 1~19 완료 · 62종 390/360px QA ALL-PASS(`v7.21.0`)
 - 경제: 포인트 `P`(참가 포인트·랭킹) · 코인 `C`(의상) · 젬 `💎`(시즌 보상) — 3재화 분리
 - 성장: 4주 시즌 · 12단계 시즌 패스 · 일일 미션 3종 · 7일 출석 · 칭호 11종
 - 아바타: **2등신 SD 「풀세트 스킨 + 모자」 PNG** (`js/core/avatar-skins.js` + `assets/avatar/` — 스킨 10장(남 6·여 4) · 모자 4장, v4.7.1 완료, §7.4) — 스킨 1장 + 모자 1장을 겹쳐 그린다.
@@ -204,14 +204,14 @@ dev/firebase-rules.backup.json  보안 규칙 백업
 
 ---
 
-## 8. 다음 작업 대기열 (2026-12-08 현행 · 상세는 `GEMINI_NEXT_TASKS.md`)
+## 8. 다음 작업 대기열 (2026-12-09 현행 · 상세는 `GEMINI_NEXT_TASKS.md`)
 
-> 게임 확장(트랙 A · Phase 13~16)은 **50종으로 완료**(v7.0.0). 지금은 **트랙 B(품질·운영)** 이다.
+> 게임 확장(트랙 A)은 **Phase 19 4종으로 62종 완료**(v7.21.0). 지금은 **Phase 20(신규 4종 → 66종) + 트랙 B(품질·운영)** 이다.
 
-1. **작업 9 (신규) — `npx impeccable detect`로 로비·게임 카드 UI 다듬기** (50종 카드 밀도·가독성·대비·터치)
-2. **작업 8 잔여** — 8-2 시즌 2 무배포 전환(코드 완료 · **소유자 DB `__seasons/current` 전환만 남음**) · 8-3 아바타 시즌 2(PNG 입고 후 매니페스트 등록) · 8-4 온라인 잔여 · 8-6 Phase 17 후보(소유자 선택)
+1. **Phase 20 (지금 할 작업)** — `GEMINI_NEXT_TASKS.md` Phase 20: 20-1 룰 대조표(`ROADMAP.md` §7.9) → 20-2~20-5 신규 4종(`wallgo2`·`chainauction`·`suspicionbet`·`elevator`, 1종 = 1 커밋 + 마이너 버전) → 20-6 전수 390/360 66종 ALL-PASS · 멀티 온라인 2탭 9종 · impeccable 0건
+2. **작업 8 잔여** — 8-2 시즌 2 무배포 전환(코드 완료 · **소유자 DB `__seasons/current` 전환만 남음**) · 8-3 아바타 시즌 2(PNG 입고 후 매니페스트 등록) · 8-4 온라인 잔여
 3. **트랙 B 운영 3단계** — Google 로그인 연동·정산 서버 검증·오리지널 명칭 전환(공개 출시, Phase 8 최종). 설계는 `docs/design-public-launch.md`에 있다
-4. **Phase 17+** — 미스터리 거래소 · 시드 포커 · 숫자 장기 · 균형의 만칼라 중 **소유자가 고른 것만**(각 1종 = 1 커밋 + QA)
+4. **추가 게임은 Phase 20 이후 동결** — 새 게임은 소유자가 새로 지정할 때만(임의 추가 금지)
 
 착수 전 `ROADMAP.md` §10(열린 질문)과 §3.4(미확정 값)를 확인하고, 소유자 결정 없는 값은 임의로 정하지 않는다.
 
