@@ -3,7 +3,7 @@
    전략: network-first (항상 최신) → 오프라인일 때만 캐시 폴백
    ========================================================================== */
 
-const VERSION = 'mind-arena-v7.21.0';
+const VERSION = 'mind-arena-v7.22.0';
 
 const CORE = [
   './',
@@ -66,6 +66,7 @@ const CORE = [
   './js/games/yut.js',
   './js/games/society.js',
   './js/games/memento.js',
+  './js/games/wallgo-core.js',
   './js/games/wallgo.js',
   './js/games/minusauction.js',
   './js/games/gemauction.js',
@@ -104,6 +105,7 @@ const CORE = [
   './js/games/sniperholdem.js',
   './js/games/minusone.js',
   './js/games/foodchain.js',
+  './js/games/wallgo2.js',
   './assets/icon.svg',
   './assets/memory/m01.webp',
   './assets/memory/m02.webp',

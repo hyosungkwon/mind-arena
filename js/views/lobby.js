@@ -716,6 +716,16 @@ function artFor(g) {
       <div class="art-vs">FOOD CHAIN · 5~8P</div>
     </div>`;
   }
+  if (g.id === 'wallgo2') {
+    return `<div class="gc-art">
+      <div class="art-glow"></div>
+      <div class="art-tiles">
+        <div class="art-tile t-black"><span>■🧱</span></div>
+        <div class="art-tile t-white"><span>●3P</span></div>
+      </div>
+      <div class="art-vs">WALL GO 2 · 3P</div>
+    </div>`;
+  }
   return `<div class="gc-art gc-art-poker">
     <div class="art-cards">
       <div class="art-card c1">9</div>

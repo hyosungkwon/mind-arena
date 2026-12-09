@@ -27,7 +27,7 @@ import { openShareCardModal } from '../core/share.js';
 import { myAvatar, avatarForBot, normalizeAvatar, renderAvatarSVG } from '../core/avatar.js';
 import { mountGameSocial } from '../core/social.js';
 
-const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction', 'auctionbingo', 'constellation', 'fakederby', 'spymafia', 'virusgame', 'rulerace', 'corruptcops', 'pointgomoku', 'cardjangki', 'yuttactics', 'betblackwhite', 'secretprop', 'formulahighlow', 'russianroulette', 'heavy13', 'stormmarket', 'minershare', 'feastfamine', 'investdonate', 'zombietag', 'identityswap', 'loyalists', 'monsterrace', 'numberjangki', 'mancala', 'seedpoker', 'mysteryexchange', 'mysterysign', 'garnetthief', 'hiddenword', 'hitstay', 'piggybank', 'sniperholdem', 'minusone', 'foodchain'];
+const PLAYABLE_ONLINE = ['blackwhite', 'blackwhite2', 'secretnumber', 'indianpoker', 'indianholdem', 'gradation', 'formula', 'memorymaze', 'doubleplan', 'mineforget', 'lovewins', 'colorlink', 'twosidepoker', 'gyeolhap', 'samepicture', 'mathpuzzle', 'twelve', 'betrps', 'monorail', 'quattro', 'minority', 'yut', 'society', 'memento', 'wallgo', 'minusauction', 'gemauction', 'auctionbingo', 'constellation', 'fakederby', 'spymafia', 'virusgame', 'rulerace', 'corruptcops', 'pointgomoku', 'cardjangki', 'yuttactics', 'betblackwhite', 'secretprop', 'formulahighlow', 'russianroulette', 'heavy13', 'stormmarket', 'minershare', 'feastfamine', 'investdonate', 'zombietag', 'identityswap', 'loyalists', 'monsterrace', 'numberjangki', 'mancala', 'seedpoker', 'mysteryexchange', 'mysterysign', 'garnetthief', 'hiddenword', 'hitstay', 'piggybank', 'sniperholdem', 'minusone', 'foodchain', 'wallgo2'];
 
 const SEAT_SYM = { A: '●', B: '▲', C: '■', D: '◆', E: '★', F: '⬢', G: '✦', H: '❖' };
 const BOT_LABEL = { B: 'AI 베타', C: 'AI 감마', D: 'AI 델타', E: 'AI 엡실론', F: 'AI 제타', G: 'AI 에타', H: 'AI 세타' };
@@ -348,6 +348,11 @@ export const SETTING_SCHEMA = {
     { k: 'rounds', label: '라운드 수', opts: [[4, '4R'], [5, '5R']] },
     { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
     { k: 'timer', label: '이동 제한시간', opts: [[0, '무제한'], [15, '15초'], [25, '25초'], [40, '40초']] },
+  ],
+  wallgo2: [
+    { k: 'size', label: '보드 크기', opts: [[5, '5×5 (벽 7)'], [7, '7×7 (벽 10)']] },
+    { k: 'fillAi', label: '빈 좌석 처리', opts: [[true, 'AI 봇 채우기'], [false, '사람만 대결']] },
+    { k: 'timer', label: '매 턴 제한시간', opts: TIMER_OPTS },
   ],
 };
 

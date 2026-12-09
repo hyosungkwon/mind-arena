@@ -283,6 +283,7 @@ export const MATCH_DEFAULTS = {
   sniperholdem: { seats: 4, rounds: 5, chips: 30, fillAi: true, timer: 30 },
   minusone: { seats: 4, rounds: 6, fillAi: true, timer: 25 },
   foodchain: { seats: 6, rounds: 4, fillAi: true, timer: 25 },
+  wallgo2: { seats: 3, size: 7, fillAi: true, timer: 30 },
 };
 
 export function matchPrefs(gameId) {

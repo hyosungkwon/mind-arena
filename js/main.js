@@ -84,6 +84,7 @@ const GAME_LOADERS = {
   sniperholdem: () => import('./games/sniperholdem.js').then((m) => m.mountSniperHoldem),
   minusone: () => import('./games/minusone.js').then((m) => m.mountMinusOne),
   foodchain: () => import('./games/foodchain.js').then((m) => m.mountFoodChain),
+  wallgo2: () => import('./games/wallgo2.js').then((m) => m.mountWallGo2),
 };
 
 const screen = $('#screen');

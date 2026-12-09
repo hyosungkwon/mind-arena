@@ -16,6 +16,10 @@ import {
   finishMultiOnlineMatch, recordMultiOnlineMatchOnce, resetOnlineRecord,
   renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync,
 } from '../core/netplay.js';
+import {
+  DIRS, createWalls, cloneWalls, hasWall, setWall, openDirs,
+  reachableCells, analyzeTerritories, anyWallPlaceable, evaluateCandidate,
+} from './wallgo-core.js';
 
 const TIMER_OPTIONS = [0, 15, 30, 60];
 const SEAT_COUNTS = [2, 3, 4];
@@ -30,20 +34,6 @@ const SEAT_META = {
   C: { cls: 'wg-c', sym: '■', label: '바이올렛', bot: 'AI 감마' },
   D: { cls: 'wg-d', sym: '◆', label: '코랄', bot: 'AI 델타' },
 };
-
-const DIRS = [
-  { k: 'N', dr: -1, dc: 0, label: '↑ 위' },
-  { k: 'S', dr: 1, dc: 0, label: '↓ 아래' },
-  { k: 'W', dr: 0, dc: -1, label: '← 왼쪽' },
-  { k: 'E', dr: 0, dc: 1, label: '→ 오른쪽' },
-];
-
-function createWalls(n) {
-  return {
-    h: Array.from({ length: n - 1 }, () => Array(n).fill('')),
-    v: Array.from({ length: n }, () => Array(n - 1).fill('')),
-  };
-}
 
 function initialPieces(n, seatCount) {
   const layout7 = {
@@ -67,127 +57,6 @@ function initialPieces(n, seatCount) {
   return list;
 }
 
-function inBounds(r, c, n) {
-  return r >= 0 && r < n && c >= 0 && c < n;
-}
-
-/** (r, c)에서 dir 방향으로 벽이 있는지 여부 (보드 외곽은 항상 true) */
-function hasWall(walls, n, r, c, dir) {
-  if (dir === 'N') return r <= 0 || !!walls.h[r - 1][c];
-  if (dir === 'S') return r >= n - 1 || !!walls.h[r][c];
-  if (dir === 'W') return c <= 0 || !!walls.v[r][c - 1];
-  if (dir === 'E') return c >= n - 1 || !!walls.v[r][c];
-  return true;
-}
-
-function setWall(walls, n, r, c, dir, seat) {
-  if (dir === 'N' && r > 0) walls.h[r - 1][c] = seat;
-  else if (dir === 'S' && r < n - 1) walls.h[r][c] = seat;
-  else if (dir === 'W' && c > 0) walls.v[r][c - 1] = seat;
-  else if (dir === 'E' && c < n - 1) walls.v[r][c] = seat;
-}
-
-function openDirs(walls, n, r, c) {
-  return DIRS.filter((d) => !hasWall(walls, n, r, c, d.k)).map((d) => d.k);
-}
-
-/** piece가 0~2칸 이동 가능한 좌표 목록 (벽·다른 말 통과 불가) */
-function reachableCells(pieces, walls, n, piece) {
-  const occ = new Set();
-  for (const p of pieces) {
-    if (p.id !== piece.id) occ.add(`${p.r},${p.c}`);
-  }
-  const visited = new Map();
-  const startKey = `${piece.r},${piece.c}`;
-  visited.set(startKey, 0);
-  const q = [[piece.r, piece.c, 0]];
-  while (q.length) {
-    const [r, c, dist] = q.shift();
-    if (dist >= 2) continue;
-    for (const d of DIRS) {
-      if (hasWall(walls, n, r, c, d.k)) continue;
-      const nr = r + d.dr;
-      const nc = c + d.dc;
-      if (!inBounds(nr, nc, n)) continue;
-      const key = `${nr},${nc}`;
-      if (occ.has(key)) continue;
-      if (!visited.has(key)) {
-        visited.set(key, dist + 1);
-        q.push([nr, nc, dist + 1]);
-      }
-    }
-  }
-  const out = [];
-  visited.forEach((dist, key) => {
-    const [r, c] = key.split(',').map(Number);
-    out.push({ r, c, dist });
-  });
-  return out;
-}
-
-/**
- * Flood-fill 영역 분석:
- * · cellOwner[r][c]: 단독 점유 시 'A'..'D', 혼재/빈 영역이면 ''
- * · scores: { A: n, B: n, ... }
- * · maxRegion: { A: n, ... } (동점 타이브레이커)
- * · separated: 어떤 컴포넌트에도 2명 이상의 플레이어 말이 공존하지 않으면 true
- */
-function analyzeTerritories(pieces, walls, n, seats) {
-  const seen = Array.from({ length: n }, () => Array(n).fill(false));
-  const cellOwner = Array.from({ length: n }, () => Array(n).fill(''));
-  const pieceMap = new Map();
-  for (const p of pieces) pieceMap.set(`${p.r},${p.c}`, p.seat);
-
-  const scores = {};
-  const maxRegion = {};
-  for (const st of seats) { scores[st] = 0; maxRegion[st] = 0; }
-  let separated = true;
-
-  for (let r = 0; r < n; r += 1) {
-    for (let c = 0; c < n; c += 1) {
-      if (seen[r][c]) continue;
-      const comp = [];
-      const owners = new Set();
-      const q = [[r, c]];
-      seen[r][c] = true;
-      while (q.length) {
-        const [cr, cc] = q.shift();
-        comp.push([cr, cc]);
-        const ps = pieceMap.get(`${cr},${cc}`);
-        if (ps) owners.add(ps);
-        for (const d of DIRS) {
-          if (hasWall(walls, n, cr, cc, d.k)) continue;
-          const nr = cr + d.dr;
-          const nc = cc + d.dc;
-          if (inBounds(nr, nc, n) && !seen[nr][nc]) {
-            seen[nr][nc] = true;
-            q.push([nr, nc]);
-          }
-        }
-      }
-      if (owners.size === 1) {
-        const [only] = owners;
-        scores[only] = (scores[only] || 0) + comp.length;
-        maxRegion[only] = Math.max(maxRegion[only] || 0, comp.length);
-        for (const [cr, cc] of comp) cellOwner[cr][cc] = only;
-      } else if (owners.size > 1) {
-        separated = false;
-      }
-    }
-  }
-  return { cellOwner, scores, maxRegion, separated };
-}
-
-function anyWallPlaceable(pieces, walls, n) {
-  for (const p of pieces) {
-    const cells = reachableCells(pieces, walls, n, p);
-    for (const cell of cells) {
-      if (openDirs(walls, n, cell.r, cell.c).length > 0) return true;
-    }
-  }
-  return false;
-}
-
 /* ---------- 전략 AI (신중형 / 공격형 / 블러핑형) ---------- */
 function pickAiAction(pieces, walls, n, seat, seats, personaId) {
   const mine = pieces.filter((p) => p.seat === seat);
@@ -207,7 +76,7 @@ function pickAiAction(pieces, walls, n, seat, seats, personaId) {
   }
   if (!candidates.length) return null;
 
-  // 후보가 많으면 랜덤 섞어 상위 60개만 평가해 빠른 반응 유지
+  // 후보가 많으면 랜덤 섞어 상위 64개만 평가해 빠른 반응 유지
   const pool = candidates.length > 64
     ? candidates.sort(() => Math.random() - 0.5).slice(0, 64)
     : candidates;
@@ -218,45 +87,11 @@ function pickAiAction(pieces, walls, n, seat, seats, personaId) {
 
   for (const cand of pool) {
     const simPieces = pieces.map((x) => (x.id === cand.pieceId ? { ...x, r: cand.r, c: cand.c } : x));
-    const simWalls = {
-      h: walls.h.map((row) => row.slice()),
-      v: walls.v.map((row) => row.slice()),
-    };
+    const simWalls = cloneWalls(walls);
     if (cand.dir) setWall(simWalls, n, cand.r, cand.c, cand.dir, seat);
-    const info = analyzeTerritories(simPieces, simWalls, n, seats);
-
-    const myScore = info.scores[seat] || 0;
-    const bestOpp = Math.max(0, ...seats.filter((s) => s !== seat).map((s) => info.scores[s] || 0));
-    const oppDelta = bestOpp - Math.max(0, ...seats.filter((s) => s !== seat).map((s) => baseInfo.scores[s] || 0));
-
-    // 즉시 분리 승리면 최우선!
-    let sc = 0;
-    if (info.separated) {
-      if (myScore > bestOpp) sc += 5000 + (myScore - bestOpp) * 20;
-      else if (myScore === bestOpp) sc += 100;
-      else sc -= 3000 - (myScore - bestOpp) * 10;
-    }
-
-    // 내 영토 확보 vs 상대 견제
-    const centerBias = -Math.abs(cand.r - (n - 1) / 2) - Math.abs(cand.c - (n - 1) / 2);
-    // 상대 말과 가까이에 벽을 세우면 보너스
-    let blockBonus = 0;
-    for (const op of simPieces) {
-      if (op.seat === seat) continue;
-      const md = Math.abs(op.r - cand.r) + Math.abs(op.c - cand.c);
-      if (md === 1) blockBonus += 6;
-      else if (md === 2) blockBonus += 2.5;
-    }
-
-    if (personaId === 'aggressive') {
-      sc += myScore * 14 - bestOpp * 18 - oppDelta * 12 + blockBonus * 2.2 + centerBias * 0.6;
-    } else if (personaId === 'bluffer') {
-      sc += myScore * 12 - bestOpp * 12 + blockBonus * 1.3 + centerBias * 0.8 + (Math.random() * 8 - 4);
-    } else {
-      sc += myScore * 18 - bestOpp * 13 + (info.maxRegion[seat] || 0) * 3 + blockBonus * 1.0 + centerBias * 1.1;
-    }
-    sc += Math.random() * 0.6;
-
+    const sc = evaluateCandidate({
+      simPieces, simWalls, n, seat, seats, baseInfo, cand, personaId,
+    });
     if (sc > bestScore) {
       bestScore = sc;
       best = cand;

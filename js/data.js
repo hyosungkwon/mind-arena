@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.21.0';
+export const APP_VERSION = '7.22.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1312,6 +1312,21 @@ const RULES_FC = `
 </ul>
 `;
 
+const RULES_WG2 = `
+<div class="rb-kicker">한눈에</div>
+<p><b>3인 고정</b> 영역 분할 전략 보드게임입니다. 각자 <b>■ 사각 말(직진 1~2칸)</b>과 <b>● 원형 말(인접 1칸)</b>을 번갈아 이동시키고 한정된 벽을 세워 나만의 단독 영토를 가장 넓게 확보하세요.</p>
+<div class="kv">
+  <div class="kv-row"><span>인원 · 보드</span><b>3인 고정 (A·B·C) · 7×7 (벽 10개) / 5×5 (벽 7개)</b></div>
+  <div class="kv-row"><span>종료 · 동점</span><b>영역 완전 분리 또는 3인 연속 PASS · 동점 시 남은 벽 많은 쪽</b></div>
+</div>
+<div class="rb-kicker">핵심 규칙</div>
+<ul>
+  <li><b>말 이동 구분</b> — <b>■ 사각 말</b>은 상하좌우 직진 1~2칸(꺾기 불가), <b>● 원형 말</b>은 인접 1칸만 이동합니다.</li>
+  <li><b>벽 수량 제한 &amp; PASS</b> — 남은 벽이 있으면 이동한 말 주변 1곳에 벽을 설치합니다. 벽을 모두 쓴 플레이어는 <b>PASS</b>를 선언할 수 있습니다.</li>
+  <li><b>승부 판정</b> — 모든 말이 벽으로 분리되거나 3인 연속 PASS 시 종료! 단독 도달 영역 칸 수가 가장 많은 플레이어가 우승하며, 동점 시 남은 벽이 많은 쪽이 승리합니다.</li>
+</ul>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1815,6 +1830,12 @@ export const GAMES = [
     desc: '사자·악어·독수리·뱀·사슴·오리·까마귀·생쥐 비밀 정체로 4개 서식지를 이동하며 사냥·독침 반격·생존을 겨루는 5~8인 생태계전!',
     playable: true, phase: 19, accent: 'green', icon: '🦁', rules: RULES_FC,
   },
+  {
+    id: 'wallgo2', name: '벽바둑 2', sub: 'WALL GO 2', players: 3, playersLabel: '3인',
+    genres: ['전략', '보드', '다인'], roundLabel: '3인 · ■직진/●인접 · 벽 수량제',
+    desc: '3인 전용 벽바둑 확장! ■ 사각 말(직진 1~2칸)과 ● 원형 말(인접 1칸)을 움직여 한정된 벽으로 단독 영토를 가두는 전략 보드게임.',
+    playable: true, phase: 20, accent: 'violet', icon: '🧱', rules: RULES_WG2,
+  },
 ];
 
 export const ORIGINAL_NAMES = {
@@ -1880,6 +1901,7 @@ export const ORIGINAL_NAMES = {
   sniperholdem:    { name: '스나이퍼 홀덤', sub: "SNIPER HOLD'EM" },
   minusone:        { name: '마이너스 원', sub: 'MINUS ONE' },
   foodchain:       { name: '푸드 체인', sub: 'FOOD CHAIN' },
+  wallgo2:         { name: '월 고 2', sub: 'WALL GO 2' },
 };
 
 export function useOriginalNames() {
