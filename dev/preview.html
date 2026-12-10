@@ -311,6 +311,7 @@
   async function bench() {
     const report = [];
     window.__maReport = report;
+    window.__maGames66 = GAMES.length === 66; // Phase 21: 카탈로그 66종 고정(새 게임 추가 금지)
     /* 주의: iframe이 문서를 갈아끼우면 contentDocument/WindowProxy가 바뀌므로
        매번 새로 읽는다(예전엔 처음 잡은 문서를 계속 재서 앞 화면을 쟀다). */
     const doc = () => frame.contentDocument;

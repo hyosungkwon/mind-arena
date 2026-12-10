@@ -20,6 +20,7 @@ export const DEFAULT_STATE = {
     bgm: false,
     lastGame: 'blackwhite',
     lastPersona: 'cautious',
+    lastBotLevel: 'normal',
     match: {},
     hiddenRules: {},
     favorites: [],
