@@ -15,6 +15,7 @@ import { esc, toast, icons, openModal, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
+import { BOT_LEVELS, botLevelById, botPick } from '../core/bot.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
@@ -216,6 +217,7 @@ export function mountColorLink(root, params, ctx) {
     online,
     seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
+    botLevel: botLevelById(prefs.botLevel || saved.prefs.lastBotLevel).id,
     timerSec: Number(prefs.timer) || 0,
     boardSize: Number(prefs.size) === 7 ? 7 : 6,
     targetWins: Number(prefs.wins) === 3 ? 3 : 2,
@@ -746,6 +748,9 @@ export function mountColorLink(root, params, ctx) {
       });
       pick = empties[Math.floor(Math.random() * Math.min(4, empties.length))];
     }
+    /* 기존 휴리스틱 선택(pick)을 최선 후보로, 난이도 계층이 잡음·실수율만 얹는다 */
+    const farOk = (cell) => !existing || Math.abs(cell[0] - existing[0]) + Math.abs(cell[1] - existing[1]) >= minLen() - 1;
+    pick = botPick(empties, (cell) => (cell === pick ? 10 : 0) + (farOk(cell) ? 3 : 0), { level: S.botLevel, persona: S.persona }) || pick;
 
     placeStone('B', pick[0], pick[1], cid);
     // 2개 놓는 턴이면 두 번째 말도 연속 배치
@@ -969,6 +974,12 @@ export function mountColorLink(root, params, ctx) {
               ${PERSONAS.map((p) => `<button type="button" data-op="${p.id}" class="${S.persona === p.id ? 'is-active' : ''}">${p.icon} ${esc(p.name)}</button>`).join('')}
             </div>
           </div>
+          <div class="opt-group">
+            <label>AI 난이도</label>
+            <div class="seg">
+              ${BOT_LEVELS.map((l) => `<button type="button" data-botlevel="${l.id}" class="${S.botLevel === l.id ? 'is-active' : ''}" title="${esc(l.desc)}">${l.icon} ${esc(l.label)}</button>`).join('')}
+            </div>
+          </div>
         ` : ''}
         <div class="opt-group">
           <label>보드 크기 · 최소 경로</label>
@@ -996,6 +1007,8 @@ export function mountColorLink(root, params, ctx) {
       if (mBtn) { sfx.tap(); if (mBtn.dataset.omode === 'online') { api.close(); ctx.go('#/online?game=colorlink'); return; } S.mode = 'ai'; draw(); return; }
       const pBtn = e.target.closest('[data-op]');
       if (pBtn) { sfx.tap(); S.persona = pBtn.dataset.op; setPref('lastPersona', S.persona); draw(); return; }
+      const lBtn = e.target.closest('[data-botlevel]');
+      if (lBtn) { sfx.tap(); S.botLevel = botLevelById(lBtn.dataset.botlevel).id; setPref('lastBotLevel', S.botLevel); setMatchPrefs('colorlink', { botLevel: S.botLevel }); draw(); return; }
       const sBtn = e.target.closest('[data-osz]');
       if (sBtn) { sfx.tap(); S.boardSize = Number(sBtn.dataset.osz) === 7 ? 7 : 6; setMatchPrefs('colorlink', { size: S.boardSize }); draw(); return; }
       const wBtn = e.target.closest('[data-ow]');

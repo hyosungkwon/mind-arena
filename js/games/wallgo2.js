@@ -11,6 +11,7 @@ import { esc, toast, icons, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS } from '../data.js';
+import { BOT_LEVELS, botLevelById, botPick } from '../core/bot.js';
 import { openRules } from '../views/lobby.js';
 import { SEAT_ORDER, settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
@@ -64,7 +65,7 @@ function initialWallGo2Pieces(n) {
 }
 
 /** 3인 벽바둑 2 전략 AI: 내 영역 − max(상대 영역) + 남은 벽 관리 */
-function pickAiAction(pieces, walls, wallsLeft, n, seat, seats, personaId) {
+function pickAiAction(pieces, walls, wallsLeft, n, seat, seats, personaId, level) {
   const canPlaceWall = (wallsLeft[seat] || 0) > 0;
   const baseInfo = analyzeTerritories(pieces, walls, n, seats);
   const myBase = baseInfo.scores[seat] || 0;
@@ -98,6 +99,7 @@ function pickAiAction(pieces, walls, wallsLeft, n, seat, seats, personaId) {
 
   let best = pool[0];
   let bestScore = -1e9;
+  const scored = [];
   for (const cand of pool) {
     const simPieces = pieces.map((x) => (x.id === cand.pieceId ? { ...x, r: cand.r, c: cand.c } : x));
     const simWalls = cloneWalls(walls);
@@ -106,6 +108,7 @@ function pickAiAction(pieces, walls, wallsLeft, n, seat, seats, personaId) {
       simPieces, simWalls, n, seat, seats, baseInfo, cand, personaId,
       threePlayerMode: true,
     });
+    scored.push({ cand, sc });
     if (sc > bestScore) {
       bestScore = sc;
       best = cand;
@@ -114,7 +117,9 @@ function pickAiAction(pieces, walls, wallsLeft, n, seat, seats, personaId) {
   if (!canPlaceWall && bestScore < (myBase - bestOppBase) * 16 + 4) {
     return { pass: true };
   }
-  return best;
+  /* 기존 평가점은 그대로, 최종 선택만 난이도 계층(잡음·실수율)에 맡긴다 */
+  const picked = botPick(scored, (x) => x.sc, { level, persona: personaId });
+  return picked ? picked.cand : best;
 }
 
 export function mountWallGo2(root, params, ctx) {
@@ -136,6 +141,7 @@ export function mountWallGo2(root, params, ctx) {
     fillAi: isOnline ? roomSet.fillAi !== false : true,
     timerSec: Number(isOnline ? roomSet.timer : prefs.timer) || 30,
     persona: saved.prefs.lastPersona || 'cautious',
+    botLevel: botLevelById(prefs.botLevel || saved.prefs.lastBotLevel).id,
     participants: [],
     hasBots: false,
     pieces: [],
@@ -423,7 +429,7 @@ export function mountWallGo2(root, params, ctx) {
     if (!cur || !cur.isBot) return;
     aiTimer = window.setTimeout(() => {
       if (dead || S.phase !== 'play') return;
-      const act = pickAiAction(S.pieces, S.walls, S.wallsLeft, S.size, cur.seat, activeSeats(), S.persona);
+      const act = pickAiAction(S.pieces, S.walls, S.wallsLeft, S.size, cur.seat, activeSeats(), S.persona, S.botLevel);
       if (act && act.pass) commitPass(cur.seat);
       else if (act) commitFullTurn(act);
       else advanceTurn(true);
@@ -514,6 +520,10 @@ export function mountWallGo2(root, params, ctx) {
           <div class="rs-block">
             <div class="rs-label">AI 성향</div>
             <div class="seg">${PERSONAS.map((p) => `<button type="button" data-persona="${p.id}" class="${S.persona === p.id ? 'is-active gold' : ''}">${p.icon} ${esc(p.name)}</button>`).join('')}</div>
+          </div>
+          <div class="rs-block">
+            <div class="rs-label">AI 난이도</div>
+            <div class="seg">${BOT_LEVELS.map((l) => `<button type="button" data-botlevel="${l.id}" class="${S.botLevel === l.id ? 'is-active gold' : ''}" title="${esc(l.desc)}">${l.icon} ${esc(l.label)}</button>`).join('')}</div>
           </div>
           <div class="rs-block">
             <div class="rs-label">매 턴 제한시간</div>
@@ -679,7 +689,8 @@ export function mountWallGo2(root, params, ctx) {
       if (a === 'start' || a === 'rematch') {
         if (!isOnline) {
           setPref('lastPersona', S.persona);
-          setMatchPrefs('wallgo2', { size: S.size, timer: S.timerSec });
+          setPref('lastBotLevel', S.botLevel);
+          setMatchPrefs('wallgo2', { size: S.size, timer: S.timerSec, botLevel: S.botLevel });
         }
         startMatch();
         return;
@@ -710,6 +721,8 @@ export function mountWallGo2(root, params, ctx) {
       if (zb) { sfx.tap(); S.size = Number(zb.dataset.size) || 7; paint(); return; }
       const pb = e.target.closest('[data-persona]');
       if (pb) { sfx.tap(); S.persona = pb.dataset.persona; paint(); return; }
+      const lb = e.target.closest('[data-botlevel]');
+      if (lb) { sfx.tap(); S.botLevel = botLevelById(lb.dataset.botlevel).id; setPref('lastBotLevel', S.botLevel); setMatchPrefs('wallgo2', { botLevel: S.botLevel }); paint(); return; }
       const tb = e.target.closest('[data-timer]');
       if (tb) { sfx.tap(); S.timerSec = Number(tb.dataset.timer) || 0; paint(); return; }
       return;

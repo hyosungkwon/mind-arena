@@ -11,6 +11,7 @@ import { esc, toast, showCurtain, icons, openModal, turnBannerHTML } from '../co
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
+import { BOT_LEVELS, botLevelById, botPick } from '../core/bot.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import { finishOnlineMatch, recordOnlineMatchOnce, resetOnlineRecord, renderConnecting, onlineBanner, backToRoom, watchRoomReturn, createActSync } from '../core/netplay.js';
@@ -190,7 +191,7 @@ function solveLoop(board, tilesLeft, nodeBudget = { n: 1200 }) {
 }
 
 /* AI 한 턴 결정: 1~3장 배치 또는 불가능 선언 */
-function chooseAiMove(board, tilesLeft, personaId) {
+function chooseAiMove(board, tilesLeft, personaId, level) {
   const work = cloneBoard(board);
   const info0 = analyzeBoard(work);
   if (info0.openEnds.some((e) => e.blocked)) return { kind: 'impossible' };
@@ -251,7 +252,9 @@ function chooseAiMove(board, tilesLeft, personaId) {
 
   if (!candidates.length) return { kind: 'impossible' };
   candidates.sort((a, b) => b.sc - a.sc);
-  return { kind: 'place', steps: candidates[0].steps };
+  /* 기존 평가점은 그대로, 최종 선택만 난이도 계층(잡음·실수율)에 맡긴다 */
+  const picked = botPick(candidates, (x) => x.sc, { level, persona: personaId }) || candidates[0];
+  return { kind: 'place', steps: picked.steps };
 }
 
 export function mountMonorail(root, params, ctx) {
@@ -271,6 +274,7 @@ export function mountMonorail(root, params, ctx) {
     online,
     seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
+    botLevel: botLevelById(prefs.botLevel || saved.prefs.lastBotLevel).id,
     timerSec: prefs.timer != null && Number.isFinite(Number(prefs.timer)) ? Number(prefs.timer) : 45,
     names: { A: '', B: '' },
     board: createInitialBoard(),
@@ -429,8 +433,8 @@ export function mountMonorail(root, params, ctx) {
     clearTimers();
     timer.stop();
     closeSetupSheet();
-    if (!online) setMatchPrefs('monorail', { timer: S.timerSec });
-    if (S.mode === 'ai') setPref('lastPersona', S.persona);
+    if (!online) setMatchPrefs('monorail', { timer: S.timerSec, botLevel: S.botLevel });
+    if (S.mode === 'ai') { setPref('lastPersona', S.persona); setPref('lastBotLevel', S.botLevel); }
     const st = loadState();
     const rm = (room && room.meta) || {};
     S.names = online
@@ -673,7 +677,7 @@ export function mountMonorail(root, params, ctx) {
     await wait(450 + Math.random() * 350);
     await yieldMainThread();
     if (dead || S.turn !== 'B' || S.phase !== 'play') return;
-    const move = chooseAiMove(S.board, S.tilesLeft, S.persona);
+    const move = chooseAiMove(S.board, S.tilesLeft, S.persona, S.botLevel);
     S.thinking = false;
     if (move.kind === 'impossible') {
       declareImpossible('B');
@@ -928,6 +932,13 @@ export function mountMonorail(root, params, ctx) {
         </div>
       </div>
 
+      <div class="setup-block ${local ? 'hide' : ''}">
+        <div class="lbl">AI 난이도</div>
+        <div class="seg">
+          ${BOT_LEVELS.map((l) => `<button type="button" data-botlevel="${l.id}" class="${S.botLevel === l.id ? 'is-active gold' : ''}" title="${esc(l.desc)}">${l.icon} ${esc(l.label)}</button>`).join('')}
+        </div>
+      </div>
+
       <div class="setup-block">
         <div class="lbl">매 턴 제한시간</div>
         <div class="seg seg-4">
@@ -978,6 +989,8 @@ export function mountMonorail(root, params, ctx) {
       }
       const pEl = e.target.closest('[data-persona]');
       if (pEl) { sfx.tap(); S.persona = pEl.dataset.persona; api.body.innerHTML = sheetBodyHTML(); if (S.screen === 'setup') paint(); return; }
+      const lEl = e.target.closest('[data-botlevel]');
+      if (lEl) { sfx.tap(); S.botLevel = botLevelById(lEl.dataset.botlevel).id; setPref('lastBotLevel', S.botLevel); setMatchPrefs('monorail', { botLevel: S.botLevel }); api.body.innerHTML = sheetBodyHTML(); if (S.screen === 'setup') paint(); return; }
       const tEl = e.target.closest('[data-timer]');
       if (tEl) {
         sfx.tap();

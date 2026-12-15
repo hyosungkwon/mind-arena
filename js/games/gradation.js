@@ -11,6 +11,7 @@ import { esc, sleep, toast, showCurtain, icons, openModal, turnBannerHTML } from
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS, personaById } from '../data.js';
+import { BOT_LEVELS, botLevelById, botPick } from '../core/bot.js';
 import { openRules } from '../views/lobby.js';
 import { settingsOf, publishState, flushPublish, sendAction } from '../core/net.js';
 import {
@@ -78,6 +79,7 @@ export function mountGradation(root, params, ctx) {
     online,
     seat,
     persona: params.get('persona') || saved.prefs.lastPersona || 'cautious',
+    botLevel: botLevelById(prefs.botLevel || saved.prefs.lastBotLevel).id,
     timerSec: Number(prefs.timer) || 0,
     names: { A: '', B: '' },
     picks: [],                       // 내가 고른 큐브 (정렬 전)
@@ -209,8 +211,8 @@ export function mountGradation(root, params, ctx) {
     clearTimers();
     timer.stop();
     closeSetupSheet();
-    if (!online) setMatchPrefs('gradation', { timer: S.timerSec });
-    if (S.mode === 'ai') setPref('lastPersona', S.persona);
+    if (!online) setMatchPrefs('gradation', { timer: S.timerSec, botLevel: S.botLevel });
+    if (S.mode === 'ai') { setPref('lastPersona', S.persona); setPref('lastBotLevel', S.botLevel); }
 
     const st = loadState();
     const rm = (room && room.meta) || {};
@@ -594,6 +596,13 @@ export function mountGradation(root, params, ctx) {
     return out;
   }
 
+  /* 기존 휴리스틱 선택(pick)을 최선 후보로, 난이도 계층이 잡음·실수율만 얹는다 */
+  function aiWrap(free, pick) {
+    if (free.length < 2) return pick;
+    const out = botPick(free, (i) => (i === pick ? 10 : 1), { level: S.botLevel, persona: S.persona });
+    return out == null ? pick : out;
+  }
+
   async function aiLead() {
     if (dead || S.phase !== 'lead') return;
     S.thinking = true;
@@ -617,6 +626,7 @@ export function mountGradation(root, params, ctx) {
       const min = Math.min(...vals);
       pick = free[vals.indexOf(min)];
     }
+    pick = aiWrap(free, pick);
     S.taken.B = [...S.taken.B, pick];
     S.leadBox = pick;
     S.phase = 'follow';
@@ -652,6 +662,7 @@ export function mountGradation(root, params, ctx) {
       const min = Math.min(...vals);
       pick = free[vals.indexOf(min)];
     }
+    pick = aiWrap(free, pick);
     S.taken.B = [...S.taken.B, pick];
     S.followBox = pick;
     resolveRound();
@@ -831,6 +842,13 @@ export function mountGradation(root, params, ctx) {
         </div>
       </div>
 
+      <div class="setup-block ${local ? 'hide' : ''}">
+        <div class="lbl">AI 난이도</div>
+        <div class="seg">
+          ${BOT_LEVELS.map((l) => `<button type="button" data-botlevel="${l.id}" class="${S.botLevel === l.id ? 'is-active gold' : ''}" title="${esc(l.desc)}">${l.icon} ${esc(l.label)}</button>`).join('')}
+        </div>
+      </div>
+
       <div class="setup-block">
         <div class="lbl">매 턴 제한시간</div>
         <div class="seg seg-4">
@@ -887,6 +905,16 @@ export function mountGradation(root, params, ctx) {
       if (pEl) {
         sfx.tap();
         S.persona = pEl.dataset.persona;
+        api.body.innerHTML = sheetBodyHTML();
+        if (S.screen === 'setup') paint();
+        return;
+      }
+      const lEl = e.target.closest('[data-botlevel]');
+      if (lEl) {
+        sfx.tap();
+        S.botLevel = botLevelById(lEl.dataset.botlevel).id;
+        setPref('lastBotLevel', S.botLevel);
+        setMatchPrefs('gradation', { botLevel: S.botLevel });
         api.body.innerHTML = sheetBodyHTML();
         if (S.screen === 'setup') paint();
         return;

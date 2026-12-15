@@ -13,6 +13,7 @@ import { esc, toast, icons, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS } from '../data.js';
+import { BOT_LEVELS, botLevelById, botPick } from '../core/bot.js';
 import { openRules } from '../views/lobby.js';
 import { SEAT_ORDER, settingsOf, flushPublish, publishPrivate, sendAction } from '../core/net.js';
 import {
@@ -32,10 +33,16 @@ function openFloors(blocked) {
 }
 
 /** AI 휴리스틱: 직전 선택 분포(prevDist)를 보고 과밀 예상 층 회피/견제 + 성향별 잡음 */
-function pickBotFloor(target, blocked, prevDist, persona) {
+function pickBotFloor(target, blocked, prevDist, persona, level) {
   const avail = openFloors(blocked);
   if (!avail.length) return 1;
   const dist = prevDist || {};
+  /* 기존 휴리스틱 선택을 최선 후보로 두고, 난이도 계층(botPick)이 잡음·실수율만 얹는다 */
+  const h = heuristicFloor(target, avail, dist, persona);
+  return botPick(avail, (f) => (f === h ? 10 : 0) + (f === target ? 3 : 0) - (Number(dist[f]) || 0), { level, persona });
+}
+
+function heuristicFloor(target, avail, dist, persona) {
   const targetLoad = Number(dist[target]) || 0;
 
   // 기본은 목표 층 진입. 단, 직전 라운드 과밀(2인+) 층이면 성향별로 회피하거나 견제 선택
@@ -83,6 +90,7 @@ export function mountElevator(root, params, ctx) {
     fillAi: isOnline ? netSet.fillAi !== false : true,
     timerSec: Number(isOnline ? netSet.timer : prefs.timer) || 25,
     persona: saved.prefs.lastPersona || 'cautious',
+    botLevel: botLevelById(prefs.botLevel || saved.prefs.lastBotLevel).id,
     participants: [], // { seat, pid, name, isBot, score, hits }
     hasBots: false,
     round: 1,
@@ -245,7 +253,7 @@ export function mountElevator(root, params, ctx) {
     // AI 봇 동시 선택 준비
     for (const p of S.participants) {
       if (p.isBot) {
-        S.calls[p.seat] = pickBotFloor(S.targets[p.seat], S.blocked, S.prevDist, S.persona);
+        S.calls[p.seat] = pickBotFloor(S.targets[p.seat], S.blocked, S.prevDist, S.persona, S.botLevel);
         S.calledSeats.push(p.seat);
       }
     }
@@ -478,6 +486,9 @@ export function mountElevator(root, params, ctx) {
           <div class="rs-block"><div class="rs-label">AI 성향</div>
             <div class="seg">${PERSONAS.map((p) => `<button type="button" data-persona="${p.id}" class="${S.persona === p.id ? 'is-active gold' : ''}">${p.icon} ${esc(p.name)}</button>`).join('')}</div>
           </div>
+          <div class="rs-block"><div class="rs-label">AI 난이도</div>
+            <div class="seg">${BOT_LEVELS.map((l) => `<button type="button" data-botlevel="${l.id}" class="${S.botLevel === l.id ? 'is-active gold' : ''}" title="${esc(l.desc)}">${l.icon} ${esc(l.label)}</button>`).join('')}</div>
+          </div>
           <button class="btn btn-gold btn-lg btn-block" data-act="start" type="button">게임 시작</button>
         </div>
       </div>`;
@@ -600,7 +611,8 @@ export function mountElevator(root, params, ctx) {
       if (a === 'start' || a === 'rematch') {
         if (!isOnline) {
           setPref('lastPersona', S.persona);
-          setMatchPrefs('elevator', { seats: S.seatsCount, timer: S.timerSec });
+          setPref('lastBotLevel', S.botLevel);
+          setMatchPrefs('elevator', { seats: S.seatsCount, timer: S.timerSec, botLevel: S.botLevel });
         }
         startMatch();
         return;
@@ -611,6 +623,8 @@ export function mountElevator(root, params, ctx) {
       if (sb) { sfx.tap(); S.seatsCount = Number(sb.dataset.seats) || 5; paint(); return; }
       const pb = e.target.closest('[data-persona]');
       if (pb) { sfx.tap(); S.persona = pb.dataset.persona; paint(); return; }
+      const lb = e.target.closest('[data-botlevel]');
+      if (lb) { sfx.tap(); S.botLevel = botLevelById(lb.dataset.botlevel).id; setPref('lastBotLevel', S.botLevel); setMatchPrefs('elevator', { botLevel: S.botLevel }); paint(); return; }
       return;
     }
     const flBtn = e.target.closest('[data-floor]');

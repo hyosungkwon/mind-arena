@@ -11,6 +11,7 @@ import { esc, toast, icons, turnBannerHTML } from '../core/ui.js';
 import { createTurnTimer, secLeft } from '../core/turn-timer.js';
 import { sfx } from '../core/sfx.js';
 import { PERSONAS } from '../data.js';
+import { BOT_LEVELS, botLevelById, botPick, botBluff } from '../core/bot.js';
 import { openRules } from '../views/lobby.js';
 import { SEAT_ORDER, settingsOf, flushPublish, publishPrivate, sendAction } from '../core/net.js';
 import {
@@ -57,7 +58,19 @@ function compareEvals(a, b) {
 }
 
 /** AI 베팅: 팟 오즈 + 족보 강도 + 성향 */
-function pickBotBet(p, hand, board, currentBet, myRoundBet, pot, raisesUsed, persona) {
+function pickBotBet(p, hand, board, currentBet, myRoundBet, pot, raisesUsed, persona, level) {
+  const toCall = Math.max(0, currentBet - myRoundBet);
+  const canRaise = raisesUsed < MAX_RAISES_PER_ROUND && p.chips >= toCall + RAISE_STEP;
+  const h = heuristicBet(p, hand, board, currentBet, myRoundBet, pot, raisesUsed, persona);
+  if (toCall > 0 && p.chips <= 0) return h;
+  /* 기존 휴리스틱 결정을 최선 후보로, 난이도 계층이 잡음·실수율만 얹는다(합법 액션만 후보) */
+  const legal = toCall === 0 ? ['check'] : ['call', 'fold'];
+  if (canRaise) legal.push('raise');
+  if (!legal.includes(h)) return h;
+  return botPick(legal, (a) => (a === h ? 10 : 1), { level, persona });
+}
+
+function heuristicBet(p, hand, board, currentBet, myRoundBet, pot, raisesUsed, persona) {
   const ev = evaluateHand([...board, ...hand]);
   const toCall = Math.max(0, currentBet - myRoundBet);
   const potOdds = toCall > 0 ? toCall / Math.max(1, pot + toCall) : 0;
@@ -78,10 +91,11 @@ function pickBotBet(p, hand, board, currentBet, myRoundBet, pot, raisesUsed, per
 }
 
 /** AI 족보 선언: 난이도/성향별 블러프 빈도 (신중 10% · 공격 25% · 블러핑 40%) */
-function pickBotDeclare(hand, board, persona) {
+function pickBotDeclare(hand, board, persona, level) {
   const ev = evaluateHand([...board, ...hand]);
   const bluffRate = persona === 'bluffer' ? 0.40 : persona === 'aggressive' ? 0.25 : 0.10;
-  if (Math.random() < bluffRate) {
+  /* 성향은 이미 bluffRate에 반영돼 있으므로 난이도 보정(bluffBias)만 더한다 — normal은 기존과 동일 */
+  if (botBluff({ level, base: bluffRate })) {
     const higher = HAND_RANKS.filter((h) => h.rank > ev.rank);
     const pool = higher.length ? higher : HAND_RANKS.filter((h) => h.rank !== ev.rank);
     return pool[Math.floor(Math.random() * pool.length)].rank;
@@ -114,6 +128,7 @@ export function mountSuspicionBet(root, params, ctx) {
     fillAi: isOnline ? netSet.fillAi !== false : true,
     timerSec: Number(isOnline ? netSet.timer : prefs.timer) || 30,
     persona: saved.prefs.lastPersona || 'cautious',
+    botLevel: botLevelById(prefs.botLevel || saved.prefs.lastBotLevel).id,
     participants: [], // { seat, pid, name, isBot, chips, honestWins }
     hasBots: false,
     round: 1,
@@ -407,7 +422,7 @@ export function mountSuspicionBet(root, params, ctx) {
       const act = pickBotBet(
         cur, S.hands[cur.seat], S.board,
         S.currentBet, S.roundBets[cur.seat] || 0,
-        S.pot, S.raisesUsed, S.persona,
+        S.pot, S.raisesUsed, S.persona, S.botLevel,
       );
       handleBetAction(cur.seat, act);
     }, 460);
@@ -420,7 +435,7 @@ export function mountSuspicionBet(root, params, ctx) {
     S.declaredSeats = [];
     for (const p of aliveParticipants()) {
       if (p.isBot) {
-        S.declares[p.seat] = pickBotDeclare(S.hands[p.seat], S.board, S.persona);
+        S.declares[p.seat] = pickBotDeclare(S.hands[p.seat], S.board, S.persona, S.botLevel);
         S.declaredSeats.push(p.seat);
       }
     }
@@ -716,6 +731,9 @@ export function mountSuspicionBet(root, params, ctx) {
           <div class="rs-block"><div class="rs-label">AI 성향 (블러프 빈도)</div>
             <div class="seg">${PERSONAS.map((p) => `<button type="button" data-persona="${p.id}" class="${S.persona === p.id ? 'is-active gold' : ''}">${p.icon} ${esc(p.name)}</button>`).join('')}</div>
           </div>
+          <div class="rs-block"><div class="rs-label">AI 난이도</div>
+            <div class="seg">${BOT_LEVELS.map((l) => `<button type="button" data-botlevel="${l.id}" class="${S.botLevel === l.id ? 'is-active gold' : ''}" title="${esc(l.desc)}">${l.icon} ${esc(l.label)}</button>`).join('')}</div>
+          </div>
           <button class="btn btn-gold btn-lg btn-block" data-act="start" type="button">게임 시작</button>
         </div>
       </div>`;
@@ -875,7 +893,8 @@ export function mountSuspicionBet(root, params, ctx) {
       if (a === 'start' || a === 'rematch') {
         if (!isOnline) {
           setPref('lastPersona', S.persona);
-          setMatchPrefs('suspicionbet', { seats: S.seatsCount, rounds: S.roundsTotal, chips: S.startChips, timer: S.timerSec });
+          setPref('lastBotLevel', S.botLevel);
+          setMatchPrefs('suspicionbet', { seats: S.seatsCount, rounds: S.roundsTotal, chips: S.startChips, timer: S.timerSec, botLevel: S.botLevel });
         }
         startMatch();
         return;
@@ -891,6 +910,8 @@ export function mountSuspicionBet(root, params, ctx) {
       if (cb) { sfx.tap(); S.startChips = Number(cb.dataset.chips) || 30; paint(); return; }
       const pb = e.target.closest('[data-persona]');
       if (pb) { sfx.tap(); S.persona = pb.dataset.persona; paint(); return; }
+      const lb = e.target.closest('[data-botlevel]');
+      if (lb) { sfx.tap(); S.botLevel = botLevelById(lb.dataset.botlevel).id; setPref('lastBotLevel', S.botLevel); setMatchPrefs('suspicionbet', { botLevel: S.botLevel }); paint(); return; }
       return;
     }
 
