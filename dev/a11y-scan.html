@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIND ARENA · a11y &amp; touch audit (66 games)</title>
+<style>
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: #0a0e14;
+    color: #f1f5fa;
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", system-ui, sans-serif;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 410px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .phone {
+    width: 390px;
+    height: 844px;
+    border-radius: 36px;
+    border: 8px solid #16181f;
+    overflow: hidden;
+    background: #07070a;
+    position: sticky;
+    top: 16px;
+  }
+  iframe { width: 390px; height: 844px; border: 0; display: block; }
+  .panel {
+    background: #131922;
+    border: 1px solid rgba(214, 230, 247, .12);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  h1 { margin: 0 0 8px; font-size: 18px; }
+  .note { font-size: 12.5px; color: #9aa8bb; line-height: 1.5; margin: 0 0 12px; }
+  .status { font-size: 13px; color: #7fc4db; font-weight: 700; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid rgba(214, 230, 247, .08); text-align: left; }
+  th { color: #9aa8bb; font-weight: 700; position: sticky; top: 0; background: #131922; }
+  .bad { color: #ff7d8a; font-weight: 700; }
+  .ok { color: #57d6ae; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone"><iframe id="f" src="../index.html?norules=1#/lobby" title="MIND ARENA a11y scan viewport"></iframe></div>
+  <div class="panel">
+    <h1>MIND ARENA · 접근성·모바일 사용성 스캔 (66종 + 공유 UI)</h1>
+    <p class="note">
+      기준: 클릭 가능 요소 44×44px 미만(<code>smallTargets</code>) · <code>aria-label</code>/텍스트 없는 아이콘 버튼(<code>iconButtonsNoLabel</code>) ·
+      색 클래스/배경만으로 의미를 전달하는 요소(<code>colorOnlyHints</code>, <b>휴리스틱</b>) · 콘솔 오류(<code>errs</code>).
+    </p>
+    <div class="status" id="status">대기 중…</div>
+    <div id="shared-summary" class="note"></div>
+    <table>
+      <thead>
+        <tr><th>#</th><th>게임</th><th>small</th><th>label</th><th>colorOnly*</th><th>errs</th></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+<script type="module">
+  import { GAMES } from '../js/data.js';
+
+  const q = new URLSearchParams(location.search);
+  const WIDTH = Math.min(480, Math.max(320, Number(q.get('w')) || 390));
+  const HEIGHT = Math.round((WIDTH * 844) / 390);
+  const frame = document.getElementById('f');
+  const phone = document.querySelector('.phone');
+  phone.style.width = `${WIDTH}px`;
+  phone.style.height = `${HEIGHT}px`;
+  frame.style.width = `${WIDTH}px`;
+  frame.style.height = `${HEIGHT}px`;
+
+  const statusEl = document.getElementById('status');
+  const sharedEl = document.getElementById('shared-summary');
+  const tbody = document.getElementById('tbody');
+
+  window.__a11yErrs = [];
+  window.__a11yReport = [];
+  window.__a11yShared = {};
+  window.__a11yDone = false;
+  window.__a11yHeuristicNote = 'colorOnlyHints는 .red/.blue/.green/.gold/.black/.white 등 색 클래스나 색상 배지/점 중 보조 문자·도형 표기가 없는 요소를 집계한 휴리스틱 지표입니다.';
+
+  function hook() {
+    const w = frame.contentWindow;
+    if (!w || w.__a11yHooked) return;
+    w.__a11yHooked = true;
+    w.addEventListener('error', (e) => window.__a11yErrs.push(String(e.message || e.error)));
+    w.addEventListener('unhandledrejection', (e) => window.__a11yErrs.push('rej:' + String((e.reason && e.reason.message) || e.reason)));
+  }
+  frame.addEventListener('load', hook);
+  hook();
+
+  const flat = (s) => String(s || '').replace(/\s+/g, '');
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function waitFor(fn, ms = 4000) {
+    const until = Date.now() + ms;
+    while (Date.now() < until) {
+      if (fn()) return true;
+      await sleepMs(100);
+    }
+    return false;
+  }
+
+  function elSelector(el) {
+    const tag = el.tagName.toLowerCase();
+    const id = el.id ? `#${el.id}` : '';
+    const cls = typeof el.className === 'string' && el.className.trim()
+      ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.')
+      : '';
+    return `${tag}${id}${cls}`;
+  }
+
+  function isVisible(el, w) {
+    const cs = w.getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0.5 && r.height > 0.5;
+  }
+
+  // 색 클래스 휴리스틱 정규식 (카드 모서리 숫자 pip 등은 제외)
+  const COLOR_CLASS_RE = /(^|[\s_-])(red|blue|green|gold|yellow|amber|black|white|crimson|emerald|cyan|violet|pink|orange|purple|rose|teal|lime|indigo|sky|c-black|c-white|c-red|c-blue|c-green|c-gold|c-gray|c-light|c-[rgbyw]|is-red|is-blue|is-green|is-gold|is-[BW]|col-[rgbyw]|color-[rgbyw]|clr-\w+|team-[a-d]|dot-[a-z]+|mc-dot|ft-dot)([\s_-]|$)/;
+  // 의미 있는 문자 또는 도형 기호(색 외 구분자)
+  const SHAPE_OR_TEXT_RE = /[가-힣A-Za-z●▲■◆★♠♥♦♣○△□◇☆✓✕✖✗⭕❌⚠👑💎🔺💚💙⚔️🛡🔍🕵️☣️🔬📰🧬]/;
+  const COLOR_WORD_RE = /(빨강|파랑|초록|노랑|검정|흰색|흑|백|금|골드|적|청|녹|황|보라|주황|분홍|회색|밝은|승|패|무|성공|실패|생존|탈락|감염|안전|위험|내|상대|A|B|C|D|E|F|G|H)/;
+
+  /** 주어진 컨테이너(rootEl)에 대해 접근성 항목 측정 */
+  function measureContainer(rootEl, d, w, opts = {}) {
+    if (!rootEl) {
+      return {
+        smallTargets: { count: 0, selectors: [] },
+        iconButtonsNoLabel: { count: 0, selectors: [] },
+        colorOnlyHints: { count: 0, selectors: [] },
+      };
+    }
+    const minPx = opts.minPx || 43.5;
+    const smallSels = [];
+    let smallCount = 0;
+    const noLabelSels = [];
+    let noLabelCount = 0;
+    const colorSels = [];
+    let colorCount = 0;
+
+    // 1) smallTargets & iconButtonsNoLabel
+    const clickables = rootEl.querySelectorAll('button, a[href], [role="button"], input:not([type="hidden"]):not([type="range"]), select, summary');
+    clickables.forEach((el) => {
+      if (!isVisible(el, w)) return;
+      if (el.closest('[aria-hidden="true"]')) return;
+      const r = el.getBoundingClientRect();
+      const sel = elSelector(el);
+
+      // 44px 터치 타겟 검사 (체크박스가 label로 감싸진 경우는 label 크기 기준)
+      let hitW = r.width;
+      let hitH = r.height;
+      if (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) {
+        const lbl = el.closest('label');
+        if (lbl) {
+          const lr = lbl.getBoundingClientRect();
+          hitW = Math.max(hitW, lr.width);
+          hitH = Math.max(hitH, lr.height);
+        }
+      }
+      if (hitW < minPx || hitH < minPx) {
+        smallCount += 1;
+        if (smallSels.length < 3) {
+          smallSels.push(`${sel}(${Math.round(hitW)}x${Math.round(hitH)})`);
+        }
+      }
+
+      // 아이콘 버튼 라벨 누락 검사
+      if (el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button') {
+        const ariaLabel = (el.getAttribute('aria-label') || '').trim();
+        const ariaLabelledBy = (el.getAttribute('aria-labelledby') || '').trim();
+        const txt = (el.textContent || '').replace(/\s+/g, '').trim();
+        const hasReadableText = /[가-힣A-Za-z0-9]/.test(txt);
+        if (!ariaLabel && !ariaLabelledBy && !hasReadableText) {
+          noLabelCount += 1;
+          if (noLabelSels.length < 3) noLabelSels.push(sel);
+        }
+      }
+    });
+
+    // 2) colorOnlyHints (휴리스틱)
+    // 색 클래스가 붙은 요소 중 문자/도형 보조 표기가 없는 경우 집계
+    const allEls = rootEl.querySelectorAll('*');
+    allEls.forEach((el) => {
+      if (!isVisible(el, w)) return;
+      if (el.tagName === 'SVG' || el.tagName === 'PATH' || el.tagName === 'CIRCLE' || el.tagName === 'RECT' || el.tagName === 'LINE') return;
+      if (el.closest('.ghead, .topbar, .tabbar, .ma-turn-banner, .modal-head')) return;
+      const cls = typeof el.className === 'string' ? el.className : '';
+      if (!cls || !COLOR_CLASS_RE.test(cls)) return;
+      // 공용 버튼/배지(btn-gold, btn-danger 등)는 텍스트가 있으므로 자동 제외됨
+      if (/\b(btn|btn-gold|btn-danger|btn-ghost|badge|chip)\b/.test(cls) && (el.textContent || '').trim().length > 0) return;
+
+      const txt = (el.textContent || '').replace(/\s+/g, '').trim();
+      const aria = (el.getAttribute('aria-label') || '').trim();
+      // 문자나 도형(●▲■ 등)이 이미 병기되어 있으면 색 단독 의존으로 보지 않는다
+      // 단, 숫자만(예: "1", "7", "0") 있고 색 단어/도형/aria-label이 없으면 색으로 구분하는 타일/카드 후보
+      const hasWordOrShape = SHAPE_OR_TEXT_RE.test(txt) || COLOR_WORD_RE.test(txt) || (aria && COLOR_WORD_RE.test(aria));
+      if (!hasWordOrShape) {
+        colorCount += 1;
+        if (colorSels.length < 3) colorSels.push(elSelector(el));
+      }
+    });
+
+    return {
+      smallTargets: { count: smallCount, selectors: smallSels },
+      iconButtonsNoLabel: { count: noLabelCount, selectors: noLabelSels },
+      colorOnlyHints: { count: colorCount, selectors: colorSels },
+    };
+  }
+
+  function mergeMeasure(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    const pick = (k) => {
+      // start vs play 중 더 많은 쪽을 기준으로 삼되 셀렉터 중복 제거
+      const maxCount = Math.max(a[k].count, b[k].count);
+      const mergedSels = [...new Set([...a[k].selectors, ...b[k].selectors])].slice(0, 3);
+      return { count: maxCount, selectors: mergedSels };
+    };
+    return {
+      smallTargets: pick('smallTargets'),
+      iconButtonsNoLabel: pick('iconButtonsNoLabel'),
+      colorOnlyHints: pick('colorOnlyHints'),
+    };
+  }
+
+  /** dev/preview.html 과 동일한 play 단계 진입 헬퍼 */
+  async function advanceToPlay(id, doc) {
+    const clickMatching = (sel, textRe) => {
+      const dd = doc();
+      if (!dd) return false;
+      const bySel = sel ? dd.querySelector(sel) : null;
+      if (bySel && !bySel.disabled) { bySel.click(); return true; }
+      if (textRe) {
+        const btn = [...dd.querySelectorAll('#screen button')].find((b) => !b.disabled && textRe.test(flat(b.textContent)));
+        if (btn) { btn.click(); return true; }
+      }
+      return false;
+    };
+
+    if (id === 'gradation') {
+      if (clickMatching('#screen [data-act="auto"]', /자동배치/)) await sleepMs(200);
+      if (clickMatching('#screen [data-act="ready"]', /배치확정/)) { await sleepMs(450); return true; }
+      return false;
+    }
+    if (id === 'doubleplan') {
+      if (clickMatching('#screen [data-act="auto-draft"], #screen [data-act="random"]', /자동|랜덤/)) await sleepMs(200);
+      if (clickMatching('#screen [data-act="confirm-draft"], #screen [data-act="confirm"]', /선발확정|확정/)) { await sleepMs(450); return true; }
+      return false;
+    }
+    if (id === 'formula') {
+      if (clickMatching('#screen [data-act="sample"], #screen [data-act="random"], #screen [data-act="auto"]', /추천수식|랜덤|자동/)) await sleepMs(200);
+      if (clickMatching('#screen [data-act="submit"]', /제출|확정/)) { await sleepMs(450); return true; }
+      return false;
+    }
+    if (id === 'mineforget') {
+      if (clickMatching('#screen [data-act="auto"], #screen [data-act="random"]', /자동|랜덤/)) await sleepMs(200);
+      if (clickMatching('#screen [data-act="confirm"], #screen [data-act="done"]', /매설완료|확정|시작/)) { await sleepMs(450); return true; }
+      return false;
+    }
+    if (id === 'secretnumber') {
+      if (clickMatching('#screen [data-ticket]:not([disabled])', null)) { await sleepMs(450); return true; }
+      return false;
+    }
+    if (id === 'lovewins') {
+      if (clickMatching('#screen [data-act="check"], #screen [data-act="call"], #screen [data-act="bet"]', /체크|콜|승부/)) { await sleepMs(450); return true; }
+      return false;
+    }
+    if (id === 'monorail') {
+      if (clickMatching('#screen .mr-cell.is-valid, #screen .mr-cell.is-maybe', null)) {
+        await sleepMs(150);
+        clickMatching('#screen [data-act="commit"]', /턴넘기기/);
+        await sleepMs(450);
+        return true;
+      }
+      return false;
+    }
+    if (id === 'gemauction' || id === 'auctionbingo' || id === 'pointgomoku') {
+      if (clickMatching('#screen [data-act="submit-bid"]', /비밀입찰제출|비밀베팅제출/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'cardjangki') {
+      for (let i = 0; i < 3; i += 1) {
+        const c = doc().querySelector('#screen [data-card]:not(.is-picked)');
+        if (!c) break;
+        c.click();
+        await sleepMs(80);
+      }
+      if (clickMatching('#screen [data-act="submit-plan"]', /예약확정/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'yuttactics') {
+      const c = doc().querySelector('#screen [data-card]:not([disabled])');
+      if (c) { c.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'betblackwhite') {
+      if (clickMatching('#screen [data-act="confirm-order"]', /배치확정/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'secretprop') {
+      const c = doc().querySelector('#screen [data-card]:not([disabled])');
+      if (c) { c.click(); await sleepMs(350); return true; }
+      return false;
+    }
+    if (id === 'formulahighlow') {
+      if (clickMatching('#screen [data-act="submit-fhl"]', /비밀제출|포기/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'russianroulette') {
+      const f = doc().querySelector('#screen [data-fire]');
+      if (f) { f.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'heavy13') {
+      const d = doc().querySelector('#screen [data-drop]');
+      if (d) { d.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'stormmarket') {
+      if (clickMatching('#screen [data-act="submit-trade"]', /거래확정/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'minershare') {
+      const m = doc().querySelector('#screen [data-mine-pick]');
+      if (m) { m.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'feastfamine') {
+      const l = doc().querySelector('#screen [data-land]');
+      if (l) { l.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'investdonate') {
+      if (clickMatching('#screen [data-act="submit-alloc"]', /비밀제출/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'zombietag') {
+      const t = doc().querySelector('#screen [data-touch]');
+      if (t) { t.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'identityswap') {
+      const s = doc().querySelector('#screen [data-swap-to]');
+      if (s) { s.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'loyalists') {
+      const b = doc().querySelector('#screen [data-loy-tile], #screen [data-loy-watch]');
+      if (b) { b.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'monsterrace') {
+      if (clickMatching('#screen [data-act="confirm-mbet"]', /투자확정/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'numberjangki') {
+      if (clickMatching('#screen [data-act="confirm-place"]', /배치확정/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'mysteryexchange') {
+      if (clickMatching('#screen [data-act="submit-mx"]', /주문확정/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'constellation') {
+      if (clickMatching('#screen [data-act="submit"]', /카드비밀제출/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'fakederby') {
+      if (clickMatching('#screen [data-act="bet"]', /베팅/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'spymafia' || id === 'virusgame' || id === 'rulerace' || id === 'corruptcops') {
+      if (clickMatching('#screen [data-act="submit"]', /제출|확정|실행|완료|연구|살포|투여|스캔|굴리기|지목/)) { await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'chainauction') {
+      const b = doc().querySelector('#screen [data-act="bid"]:not([disabled])');
+      if (b) { b.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    if (id === 'suspicionbet') {
+      const b = doc().querySelector('#screen [data-bet="check"]:not([disabled]), #screen [data-bet="call"]:not([disabled])');
+      if (b) { b.click(); await sleepMs(450); return true; }
+      return false;
+    }
+    if (id === 'elevator') {
+      const f = doc().querySelector('#screen [data-floor]:not([disabled])');
+      if (f) { f.click(); await sleepMs(400); return true; }
+      return false;
+    }
+    return false;
+  }
+
+  async function scanSharedUI(doc, win) {
+    const shared = {};
+    // 1) 로비 + 상단바 + 하단탭
+    win().location.hash = '#/lobby';
+    await waitFor(() => doc() && doc().querySelector('.hero, .game-card'), 5000);
+    await sleepMs(350);
+    shared.topbar = measureContainer(doc().querySelector('#topbar'), doc(), win());
+    shared.tabbar = measureContainer(doc().querySelector('#tabbar'), doc(), win());
+    shared.lobby = measureContainer(doc().querySelector('#screen'), doc(), win());
+
+    // 2) 아바타/의상실(상점) 모달
+    const avBtn = doc().querySelector('.hero-av-btn, [data-act="open-avatar"], .av-strip-btn, #btn-open-avatar, .lobby-av-btn');
+    if (avBtn) {
+      avBtn.click();
+      await waitFor(() => doc() && doc().querySelector('#layer .modal'), 3000);
+      await sleepMs(300);
+      shared.shopModal = measureContainer(doc().querySelector('#layer .modal'), doc(), win());
+      const closeBtn = doc().querySelector('#layer .modal-close');
+      if (closeBtn) closeBtn.click();
+      await sleepMs(260);
+    }
+
+    // 3) 전적 / 랭킹
+    win().location.hash = '#/stats';
+    await waitFor(() => doc() && doc().querySelector('#screen .stats-wrap, #screen .stat-grid, #screen .rank-list, #screen h1, #screen .section-head'), 4000);
+    await sleepMs(400);
+    shared.ranking = measureContainer(doc().querySelector('#screen'), doc(), win());
+
+    // 4) 온라인 허브
+    win().location.hash = '#/online';
+    await waitFor(() => doc() && doc().querySelector('#screen .on-hub, #screen .online-hub, #screen .panel'), 4000);
+    await sleepMs(350);
+    shared.online = measureContainer(doc().querySelector('#screen'), doc(), win());
+
+    // 5) 게임 헤더 (.ghead)
+    win().location.hash = '#/game/blackwhite?mode=ai';
+    await waitFor(() => doc() && doc().querySelector('#screen .ghead'), 4000);
+    await sleepMs(300);
+    shared.gameHeader = measureContainer(doc().querySelector('#screen .ghead'), doc(), win());
+
+    window.__a11yShared = shared;
+    const summaryParts = Object.entries(shared).map(([k, v]) =>
+      `${k}: small=${v.smallTargets.count}, noLabel=${v.iconButtonsNoLabel.count}`
+    );
+    sharedEl.textContent = '공유 UI: ' + summaryParts.join(' · ');
+    return shared;
+  }
+
+  async function runScan() {
+    const only = (q.get('only') || '').split(',').map((x) => x.trim()).filter(Boolean);
+    const list = GAMES.filter((g) => g.playable && (!only.length || only.includes(g.id)));
+    const doc = () => frame.contentDocument;
+    const win = () => frame.contentWindow;
+
+    statusEl.textContent = '앱 로딩 중…';
+    const loaded = new Promise((res) => { frame.addEventListener('load', res, { once: true }); });
+    frame.src = `../index.html?v=${Date.now()}&norules=1#/lobby`;
+    await loaded;
+    await waitFor(() => doc() && doc().querySelector('.hero, .game-shell'), 10000);
+
+    statusEl.textContent = '공유 UI 감사 중…';
+    await scanSharedUI(doc, win);
+
+    if (q.get('sharedOnly') === '1') {
+      window.__a11yDone = true;
+      statusEl.textContent = '공유 UI 감사 완료';
+      return;
+    }
+
+    let idx = 0;
+    for (const g of list) {
+      idx += 1;
+      statusEl.textContent = `게임 스캔 중 (${idx}/${list.length}): ${g.name} (${g.id})`;
+      window.__a11yErrs.length = 0;
+
+      try { win().location.hash = `#/game/${g.id}?mode=ai`; } catch { /* noop */ }
+      const arrived = await waitFor(() => {
+        const dd = doc();
+        const scr = dd && dd.querySelector('#screen');
+        if (!scr) return false;
+        const title = dd.querySelector('#screen h1');
+        return flat(scr.innerText).includes(flat(g.name)) && (!!title || !!scr.querySelector('.game-shell, .setup, .ms-card'));
+      }, 4000);
+
+      if (!arrived) {
+        const row = {
+          id: g.id,
+          name: g.name,
+          arrived: false,
+          smallTargets: { count: 0, selectors: [] },
+          iconButtonsNoLabel: { count: 0, selectors: [] },
+          colorOnlyHints: { count: 0, selectors: [] },
+          errs: ['화면 진입 실패', ...window.__a11yErrs.slice(0, 5)],
+        };
+        window.__a11yReport.push(row);
+        continue;
+      }
+
+      await waitFor(() => { const dd = doc(); return !!dd && !!dd.querySelector('#screen [data-act="start"], #screen .setup'); }, 1200);
+      const dd0 = doc();
+      const startBtn = dd0.querySelector('#screen [data-act="start"]')
+        || [...dd0.querySelectorAll('#screen button')].find((b) => /^(바로시작|대전시작|대결시작|시작하기|시작|경매시작|게임시작)$/.test(flat(b.textContent)) && b.getClientRects().length);
+      if (startBtn) startBtn.click();
+      await sleepMs(1100);
+
+      const mStart = measureContainer(doc().querySelector('#screen'), doc(), win());
+      const advanced = await advanceToPlay(g.id, doc);
+      let mMerged = mStart;
+      if (advanced) {
+        const mPlay = measureContainer(doc().querySelector('#screen'), doc(), win());
+        mMerged = mergeMeasure(mStart, mPlay);
+      }
+
+      const row = {
+        id: g.id,
+        name: g.name,
+        arrived: true,
+        smallTargets: mMerged.smallTargets,
+        iconButtonsNoLabel: mMerged.iconButtonsNoLabel,
+        colorOnlyHints: mMerged.colorOnlyHints,
+        errs: window.__a11yErrs.slice(0, 6),
+      };
+      window.__a11yReport.push(row);
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${idx}</td>
+        <td>${g.name} <span style="color:#7b889b">(${g.id})</span></td>
+        <td class="${row.smallTargets.count ? 'bad' : 'ok'}">${row.smallTargets.count}</td>
+        <td class="${row.iconButtonsNoLabel.count ? 'bad' : 'ok'}">${row.iconButtonsNoLabel.count}</td>
+        <td class="${row.colorOnlyHints.count ? 'bad' : 'ok'}">${row.colorOnlyHints.count}</td>
+        <td class="${row.errs.length ? 'bad' : 'ok'}">${row.errs.length}</td>`;
+      tbody.appendChild(tr);
+    }
+
+    window.__a11yDone = true;
+    statusEl.textContent = `스캔 완료 (${window.__a11yReport.length}종)`;
+    try { win().location.hash = '#/lobby'; } catch { /* noop */ }
+  }
+
+  if (q.get('auto') !== '0') {
+    runScan().catch((e) => {
+      window.__a11yErrs.push('scan-fatal:' + String(e && e.message || e));
+      window.__a11yDone = true;
+      statusEl.textContent = '스캔 오류: ' + String(e && e.message || e);
+    });
+  }
+</script>
+</body>
+</html>

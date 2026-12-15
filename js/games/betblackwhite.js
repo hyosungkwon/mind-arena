@@ -597,11 +597,16 @@ export function mountBetBlackWhite(root, params, ctx) {
             <button type="button" class="btn btn-ghost btn-sm" data-act="shuffle">🎲 무작위</button>
           </div>
           <div class="bbw-strip">
-            ${S.myDraftOrder.map((num, idx) => `
-              <button type="button" class="bbw-tile is-${colorOf(num)} ${S.selSlot === idx ? 'is-sel' : ''}" data-slot="${idx}">
+            ${S.myDraftOrder.map((num, idx) => {
+              const col = colorOf(num);
+              const colKo = col === 'B' ? '흑' : '백';
+              return `
+              <button type="button" class="bbw-tile is-${col} ${S.selSlot === idx ? 'is-sel' : ''}" data-slot="${idx}" aria-label="R${idx + 1} ${num} ${colKo}">
                 <small>R${idx + 1}</small>
                 <b>${num}</b>
-              </button>`).join('')}
+                <em class="bbw-col">${colKo}</em>
+              </button>`;
+            }).join('')}
           </div>
           <button type="button" class="btn btn-gold btn-lg btn-block" data-act="confirm-order">9라운드 배치 확정</button>
         </div>`
@@ -617,10 +622,12 @@ export function mountBetBlackWhite(root, params, ctx) {
           ${cols.map((col, i) => {
             const cur = S.phase === 'bet' && i === S.round - 1;
             const done = S.phase === 'bet' && i < S.round - 1;
-            const val = nums ? nums[i] : (col === 'B' ? '흑' : '백');
-            return `<div class="bbw-tile is-${col} ${cur ? 'is-cur' : ''} ${done ? 'is-done' : ''}">
+            const colKo = col === 'B' ? '흑' : '백';
+            const val = nums ? nums[i] : colKo;
+            return `<div class="bbw-tile is-${col} ${cur ? 'is-cur' : ''} ${done ? 'is-done' : ''}" aria-label="R${i + 1} ${val} ${colKo}">
               <small>R${i + 1}</small>
               <b>${val}</b>
+              ${nums ? `<em class="bbw-col">${colKo}</em>` : ''}
             </div>`;
           }).join('')}
         </div>

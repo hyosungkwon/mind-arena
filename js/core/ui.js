@@ -194,6 +194,9 @@ export function showCurtain({ name = '', text = '', hint = '화면을 터치하�
     const layer = document.getElementById('layer');
     const node = document.createElement('div');
     node.className = 'curtain';
+    node.setAttribute('role', 'dialog');
+    node.setAttribute('aria-modal', 'true');
+    node.setAttribute('aria-label', name ? `${name} 차례 전환` : tag);
     node.innerHTML = `
       <div class="curtain-rings"></div>
       <div class="curtain-inner">

@@ -693,7 +693,8 @@
   color: var(--ink-mute);
   font-size: 12px;
   font-weight: 800;
-  min-height: 40px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 6px 11px;
   transition: .16s ease;
   white-space: nowrap;
@@ -816,7 +817,11 @@
    v2.8.0 — 공개 방 실시간 목록 · 관전 모드
    ========================================================================== */
 .pub-refresh-btn {
-  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, .04);

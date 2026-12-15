@@ -6,9 +6,9 @@
 
 const COLORS = ['#f6e1a4', '#d9b65f', '#63e6ff', '#b49bff', '#3fe0a1'];
 
-function reducedMotion() {
+export function isReducedMotion() {
   try {
-    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   } catch {
     return false;
   }
@@ -19,12 +19,14 @@ export function celebrate() {
   const old = document.getElementById('ma-fx-overlay');
   if (old) old.remove();
 
+  const reduced = isReducedMotion();
   const host = document.createElement('div');
   host.id = 'ma-fx-overlay';
-  host.className = 'fx-overlay fx-win';
+  host.className = reduced ? 'fx-overlay fx-win is-reduced' : 'fx-overlay fx-win';
   host.setAttribute('aria-hidden', 'true');
+  host.dataset.reduced = reduced ? '1' : '0';
 
-  if (!reducedMotion()) {
+  if (!reduced) {
     const count = 24;
     for (let i = 0; i < count; i += 1) {
       const p = document.createElement('i');
@@ -47,7 +49,7 @@ export function celebrate() {
   document.body.appendChild(host);
   window.setTimeout(() => {
     if (host.parentNode) host.remove();
-  }, 1750);
+  }, reduced ? 450 : 1750);
 }
 
 export function defeat() {
@@ -55,14 +57,16 @@ export function defeat() {
   const old = document.getElementById('ma-fx-overlay');
   if (old) old.remove();
 
+  const reduced = isReducedMotion();
   const host = document.createElement('div');
   host.id = 'ma-fx-overlay';
-  host.className = 'fx-overlay fx-lose';
+  host.className = reduced ? 'fx-overlay fx-lose is-reduced' : 'fx-overlay fx-lose';
   host.setAttribute('aria-hidden', 'true');
+  host.dataset.reduced = reduced ? '1' : '0';
   document.body.appendChild(host);
   window.setTimeout(() => {
     if (host.parentNode) host.remove();
-  }, 950);
+  }, reduced ? 350 : 950);
 }
 
 let wired = false;

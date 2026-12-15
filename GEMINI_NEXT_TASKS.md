@@ -135,12 +135,12 @@ export function botBluff({ level, persona, rng })  // true/false — 블러핑 �
 - `dev/a11y-scan.html`에서 `colorOnlyHints` 상위 6종만 이번에 고친다: 색 옆에 **문자·모양(●▲■·한글 1자)** 병기. 66종 전부를 이번에 바꾸지 않는다.
 - `gradation` 통 색(검정/흰색)처럼 이미 문자 병기가 있는 곳은 건드리지 않는다.
 
-**수용 기준**
-- [ ] `dev/a11y-scan.html` 실행 → `window.__a11yReport` 66개 · `docs/a11y-audit.md` 표 66행
-- [ ] 공유 UI(로비·상점·랭킹·게임 헤더) smallTargets **0** · 아이콘 버튼 라벨 누락 **0**
-- [ ] `prefers-reduced-motion` 에뮬레이션(개발자도구)에서 파티클·흔들림 정지 확인
-- [ ] 지목 6종 색 의존 요소에 문자/모양 병기 · 390/360 넘침 0 · `bench=1` 66/66 ALL-PASS · impeccable exit 0
-- [ ] 버전 `v7.28.0` · `ROADMAP.md` §2.5에 “접근성 1차 완료 + 남은 게임 목록” 기록
+**수용 기준 (✅ 2026-12-16 완료 · `v7.28.0`)**
+- [x] `dev/a11y-scan.html` 실행 → `window.__a11yReport` 66개 · `docs/a11y-audit.md` 표 66행
+- [x] 공유 UI(로비·상점·랭킹·게임 헤더) smallTargets **0** · 아이콘 버튼 라벨 누락 **0**
+- [x] `prefers-reduced-motion` 에뮬레이션(개발자도구)에서 파티클·흔들림 정지 확인
+- [x] 지목 5종(`mancala`·`blackwhite`·`doubleplan`·`betblackwhite`·`formula`) 색 의존 요소에 문자/모양 병기 · 390/360 넘침 0 · `bench=1` 66/66 ALL-PASS · impeccable exit 0
+- [x] 버전 `v7.28.0` · `ROADMAP.md` §2.5에 “접근성 1차 완료 + 남은 게임 목록” 기록
 
 **하지 말 것(21-C)**
 - 66종 전수 색 의존 재설계(이번은 **감사 + 상위 6종**)
@@ -153,7 +153,7 @@ export function botBluff({ level, persona, rng })  // true/false — 블러핑 �
 - 봇 난이도 **나머지 60종** 적용(21-A의 `botPick` 감싀기 패턴을 게임별로)
 - 시즌 2 전환(Firebase 콘솔 수동) · 시즌 2 아바타 PNG(피클 제작) — **소유자/피클 몫**
 - 8-3 아바타 매니페스트 등록 · 8-5 로비 성능 · 공개 전 오리지널 명칭 플립(소유자 결정)
-- 접근성 감사에서 남은 60종 색 의존 보강
+- 접근성 감사에서 남은 항목: 게임 내부 44px 미만 터치 요소 22종, 기호/보드 셀 `aria-label` 6종(`formula`·`cardjangki`·`monsterrace`·`numberjangki`·`mysteryexchange`·`mysterysign`), 잔여 색 의존 보강(`constellation` 등 — 상세 `docs/a11y-audit.md`)
 
 ---
 

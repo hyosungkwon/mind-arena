@@ -952,8 +952,9 @@ export function mountBlackWhite(root, params, ctx) {
       <div class="infer-wrap">
         <div class="infer-grid">
           ${TILES.map((t, i) => `
-            <div class="inf-cell ${colorOf(t)}">
+            <div class="inf-cell ${colorOf(t)}" aria-label="${t} ${COLOR_KO[colorOf(t)]} ${Math.round(probs[i] * 100)}%">
               <span class="inf-bar" style="height:${Math.round(probs[i] * 100)}%"></span>
+              <em class="inf-col">${COLOR_KO[colorOf(t)]}</em>
               <b>${t}</b>
             </div>`).join('')}
         </div>

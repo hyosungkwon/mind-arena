@@ -895,8 +895,8 @@ export function mountDoublePlan(root, params, ctx) {
           <div class="dp-opp-rack">
             <span>${esc(nameOf(opp))} 남은 블록</span>
             <div class="dp-mini-backs">
-              ${Array.from({ length: oppColors.red }, () => '<i class="dp-back c-red"></i>').join('')}
-              ${Array.from({ length: oppColors.black }, () => '<i class="dp-back c-black"></i>').join('')}
+              ${Array.from({ length: oppColors.red }, () => '<i class="dp-back c-red" aria-label="빨강 블록">적</i>').join('')}
+              ${Array.from({ length: oppColors.black }, () => '<i class="dp-back c-black" aria-label="검정 블록">흑</i>').join('')}
             </div>
           </div>
 

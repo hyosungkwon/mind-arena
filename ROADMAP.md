@@ -5,7 +5,7 @@
 > 여기 적힌 방향·용어·상태를 기준으로 판단하고, **확정되지 않은 값(§3.4, §10)은 임의로 정하지 말고 프로젝트 소유자에게 확인**합니다.
 
 - 최종 갱신: 2026-12-10
-- 기준 버전: **v7.26.0** (🤖 Phase 21-A 봇 난이도 3단계 · 대표 6종 적용 — `docs/bots.md` · 이전: 🎉 **66종 배포 완료 + 66종 전수 390/360px & 9종 멀티 온라인 2탭 & Impeccable 6대상 ALL-PASS!** · Phase 1~20 전부 완료 · 최대 8석 온라인 · `priv/{seat}` 비공개 채널 · SD PNG 아바타 · 3게임 미니 토너먼트)
+- 기준 버전: **v7.28.0** (♿ Phase 21-C 접근성·모바일 사용성 1차 완료 — `dev/a11y-scan.html` · `docs/a11y-audit.md` · 공유 UI 44px·ARIA·reduced-motion·색 의존 5종 보강 · 이전: Phase 21-A/B · 🎉 **66종 배포 완료**)
 - 라이브: https://hyosungkwon.github.io/mind-arena/
 - 저장소: https://github.com/hyosungkwon/mind-arena
 - **관리 범위 확정(소유자 2026-12-06)**: 방송 색인 중 **신체·현장·물리 챌린지(소사이어티 게임 S1·S2 28종 포함 총 40종)는 관리 대상에서 제외(`⛔`)** 하고, 순수 두뇌·심리·전략·경매·정치 **디지털 대상 124종**만 관리한다(현재 52건 구현 = **42%**).
@@ -109,12 +109,14 @@ mind_arena/leaderboard/
 - **미구현 게임 다수** — 디지털 관리 대상 124종 중 **52건(42%) 구현**(카탈로그 50종 + 오리지널 2~3종). 남은 ~72종은 §7 백로그에 두고, **소유자 선택으로 1종씩 승격**(`GEMINI_NEXT_TASKS.md` 작업 8-6 후보 4종).
 - **방송 용어 사용** — 비상업 공유 단계에서는 문제 없음. 공개 확장 전 §6.2 오리지널 명칭 매핑 필요.
 - **온라인 게스트 체감 속도 · 장시간/재접속/관전 안정화(✅ v7.27.0 마감)** — 게스트 조작 2왕복 지연은 `createActSync` 낙관 반영으로 해소했고, Phase 21-B(작업 8-4)에서 `sessionStorage` `'ma_room'` 자동 재입장(호스트·게스트·관전자)·턴 타이머 남은 시간 복원·호스트 이탈 시 관전 화면 정리·`dev/preview.html?soak=1` 8인 3판 연속 + 끊김/새로고침 소크 실측(복원 1,142ms · 되감기 0 · 누수 0 · 59fps)까지 완료했다(`docs/online-soak.md`).
+- **접근성·모바일 사용성 1차 완료 (✅ v7.28.0)** — `dev/a11y-scan.html` 66종 자동 감사 및 `docs/a11y-audit.md` 66행 표 작성. 공유 UI(상단바·하단탭·로비·의상실 상점·전적/랭킹·온라인·게임 헤더) `smallTargets 0` · 아이콘 라벨 누락 `0`, `prefers-reduced-motion: reduce` 시 `js/core/fx.js` 파티클·애니메이션 정지, 색 의존 상위 5종(`mancala`·`blackwhite`·`doubleplan`·`betblackwhite`·`formula`) 문자/도형 병기 완료. **남은 게임**: 보드 셀 등 게임 내부 `smallTargets > 0` 22종, 기호/셀 버튼 `aria-label` 보강 6종(`formula`·`cardjangki`·`monsterrace`·`numberjangki`·`mysteryexchange`·`mysterysign`), 잔여 색 의존 보강(`constellation` 등 — 상세 `docs/a11y-audit.md`).
 - **게스트 좌석별 스냅샷 불가** — `stateB`가 한 노드라 다인 방에서 좌석별 다른 비공개 정보를 보낼 수 없다. 현재는 `priv/{seat}` 보조 채널로 8인 게임 격리를 완료했고, `stateB/{seat}` 분리안은 `docs/design-state-by-seat.md`에 설계 완료(소유자 승인 대기). 메멘토·마이너스 경매 우회 2건은 현행 유지.
 
 ### 2.6 최근 버전 로그 (참고)
 
 | 버전 | 내용 |
 |---|---|
+| v7.28.0 | **Phase 21-C 접근성·모바일 사용성 감사 1차 완료** — `dev/a11y-scan.html` 66종 자동 감사 도구 및 `docs/a11y-audit.md` 66행 리포트 작성 · 공유 UI(로비·상점·랭킹·온라인·상단바·게임 헤더) 44px 터치 타겟(`smallTargets 0`·아이콘 라벨 누락 `0`) · `showCurtain` dialog ARIA · `prefers-reduced-motion: reduce` 시 `js/core/fx.js` 파티클/애니메이션 정지 · 색 의존 5종(`mancala`·`blackwhite`·`doubleplan`·`betblackwhite`·`formula`) 문자/도형 병기 |
 | v7.27.0 | **Phase 21-B 온라인 장시간·재접속·관전 안정화(작업 8-4 마감)** — `sessionStorage` `'ma_room'` 기반 호스트·게스트·관전자 자동 재입장(`resumeRoomDetailed`) · 턴 타이머 남은 시간 복원(`turn-timer.js`) · 종료 방 재입장 차단 후 `"방이 끝났습니다"` 토스트→로비 · 호스트 이탈 시 관전 화면 자동 정리(유령 화면 제거) · `dev/preview.html?soak=1` 8인 3판 소크 하네스 및 실측 리포트 `docs/online-soak.md` (복원 1,142ms · 되감기 0 · 누수 0 · 66/66 390/360 ALL-PASS) |
 | v7.26.0 | **Phase 21-A 봇 난이도 공통 계층** — `js/core/bot.js`(쉬움·보통·어려움 · `botPick`·`botBest`·`botBluff`·`seededRng`) + `dev/botcheck.mjs` 결정론 검증 + 대표 6종(gradation·monorail·elevator·suspicionbet·wallgo2·colorlink) 난이도 버튼 적용 · 정의·미적용 60종은 `docs/bots.md` |
 | v7.25.0 | **Phase 20 완료 (66종)** — `wallgo2`(v7.22.0·`wallgo-core.js` 추출) · `chainauction`(v7.23.0) · `suspicionbet`(v7.24.0) · `elevator`(v7.25.0) 순차 출시 + §7.9 룰 대조표 + 66종 390/360px ALL-PASS(107/107) + 9종 2탭 온라인 QA ALL-PASS + Impeccable 6대상 0건 |

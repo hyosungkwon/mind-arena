@@ -378,8 +378,16 @@ export function mountMancala(root, params, ctx) {
     paint();
   }
 
+  const DOT_MARK = {
+    R: { sym: '●', label: '빨강' },
+    B: { sym: '▲', label: '파랑' },
+    G: { sym: '■', label: '골드' },
+  };
   function beadsDots(arr) {
-    return arr.slice(0, 12).map((c) => `<i class="mc-dot c-${c.toLowerCase()}"></i>`).join('')
+    return arr.slice(0, 12).map((c) => {
+      const m = DOT_MARK[c] || DOT_MARK.R;
+      return `<i class="mc-dot c-${c.toLowerCase()}" aria-label="${m.label}">${m.sym}</i>`;
+    }).join('')
       + (arr.length > 12 ? `<em class="mc-more">+${arr.length - 12}</em>` : '');
   }
 
@@ -447,9 +455,9 @@ export function mountMancala(root, params, ctx) {
           <b>${sc.score}<i>점</i></b>
         </div>
         <div class="mc-st-meta">
-          <span class="mc-c r">🔴 ${sc.R}</span>
-          <span class="mc-c b">🔵 ${sc.B}</span>
-          <span class="mc-c g">🟡 ${sc.G}</span>
+          <span class="mc-c r">🔴● ${sc.R}</span>
+          <span class="mc-c b">🔵▲ ${sc.B}</span>
+          <span class="mc-c g">🟡■ ${sc.G}</span>
           <em class="mc-bal">균형 +${sc.balanceBonus}</em>
         </div>
       </div>`;

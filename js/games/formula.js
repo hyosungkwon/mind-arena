@@ -1283,7 +1283,7 @@ export function mountFormula(root, params, ctx) {
         <section class="ft-board">
           <div class="ft-board-head">
             <span>내 추리 기록 (${myHist.length}회)</span>
-            <span class="ft-legend"><i>🟢 정답</i><i>🟡 위치</i><i>🔴 없음</i></span>
+            <span class="ft-legend"><i>🟢● 정답</i><i>🟡▲ 위치</i><i>🔴✕ 없음</i></span>
           </div>
           ${myHist.length === 0
             ? `<div class="ft-empty">아직 제출한 수식이 없습니다.<br>첫 턴에는 <b>계산이 틀려도</b> 다양한 숫자·기호로 정보를 탐색해 보세요!</div>`
@@ -1292,7 +1292,12 @@ export function mountFormula(root, params, ctx) {
                   <div class="ft-hist-row">
                     <span class="ft-rno">R${r.round}</span>
                     <div class="ft-row">
-                      ${r.eq.split('').map((ch, i) => `<span class="ft-cell c-${r.colors[i]}">${esc(ch)}</span>`).join('')}
+                      ${r.eq.split('').map((ch, i) => {
+                        const c = r.colors[i];
+                        const mk = c === 'green' ? '●' : (c === 'yellow' ? '▲' : '✕');
+                        const ko = c === 'green' ? '정답' : (c === 'yellow' ? '위치 다름' : '없음');
+                        return `<span class="ft-cell c-${c}" aria-label="${esc(ch)} ${ko}">${esc(ch)}<i class="ft-mark" aria-hidden="true">${mk}</i></span>`;
+                      }).join('')}
                     </div>
                   </div>
                 `).join('')}
@@ -1301,7 +1306,11 @@ export function mountFormula(root, params, ctx) {
             <div class="ft-opp-strip">
               <span>${esc(nameOf(opp))} 최근 신호등 (R${oppHistColors[oppHistColors.length - 1].round})</span>
               <div class="ft-opp-dots">
-                ${oppHistColors[oppHistColors.length - 1].colors.map((c) => `<i class="ft-dot c-${c}"></i>`).join('')}
+                ${oppHistColors[oppHistColors.length - 1].colors.map((c) => {
+                  const mk = c === 'green' ? '●' : (c === 'yellow' ? '▲' : '✕');
+                  const ko = c === 'green' ? '정답' : (c === 'yellow' ? '위치 다름' : '없음');
+                  return `<i class="ft-dot c-${c}" aria-label="${ko}">${mk}</i>`;
+                }).join('')}
               </div>
             </div>
           ` : ''}

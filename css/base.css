@@ -168,7 +168,7 @@ svg { display: block; }
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; }
 .brand-mark {
   width: 34px; height: 34px; flex: 0 0 34px;
   display: grid; place-items: center;
@@ -196,7 +196,8 @@ svg { display: block; }
 .topbar-actions { display: flex; gap: 8px; }
 
 .icon-btn {
-  width: 36px; height: 36px;
+  width: 44px; height: 44px;
+  min-width: 44px; min-height: 44px;
   display: grid; place-items: center;
   border-radius: 11px;
   border: 1px solid var(--line);
@@ -332,7 +333,7 @@ svg { display: block; }
 .btn-danger { color: var(--red); border-color: rgba(255, 95, 109, .34); background: rgba(255, 95, 109, .08); }
 .btn-danger:hover { background: rgba(255, 95, 109, .14); }
 
-.btn-sm { min-height: 40px; padding: 0 14px; font-size: 13px; border-radius: 11px; }
+.btn-sm { min-height: 44px; padding: 0 14px; font-size: 13px; border-radius: 11px; }
 .btn-block { width: 100%; }
 .btn-lg { min-height: 56px; font-size: 16.5px; border-radius: 16px; }
 
@@ -435,8 +436,9 @@ svg { display: block; }
 .modal-head h3 { font-size: 19px; font-weight: 900; letter-spacing: -.025em; }
 .modal-head .kicker { font-size: 11.5px; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; font-weight: 800; margin-bottom: 5px; }
 .modal-close {
-  width: 32px; height: 32px; flex: 0 0 32px;
-  border-radius: 9px; border: 1px solid var(--line);
+  width: 44px; height: 44px; flex: 0 0 44px;
+  min-width: 44px; min-height: 44px;
+  border-radius: 11px; border: 1px solid var(--line);
   background: transparent; color: var(--ink-dim);
   display: grid; place-items: center;
 }
@@ -589,7 +591,7 @@ svg { display: block; }
 }
 .seg button {
   flex: 1;
-  min-height: 38px;
+  min-height: 44px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -671,12 +673,16 @@ svg { display: block; }
   word-break: keep-all;
 }
 .wc-share-btn {
-  padding: 3px 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid rgba(127, 196, 219, .42);
   background: rgba(127, 196, 219, .14);
   color: var(--gold-hi);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
 }
 
@@ -695,14 +701,15 @@ svg { display: block; }
 .hero-top-btns { flex: 0 0 auto; }
 .hero-mission-btn, .hero-av-btn { white-space: nowrap; flex: 0 0 auto; }
 @media (max-width: 380px) {
-  .hero-top-row .hero-kicker { font-size: 11px; letter-spacing: .08em; padding: 6px 9px; }
-  .hero-mission-btn, .hero-av-btn { font-size: 11px; padding: 5px 8px; }
+  .hero-top-row .hero-kicker { font-size: 11px; letter-spacing: .06em; padding: 6px 8px; }
+  .hero-mission-btn, .hero-av-btn { font-size: 11px; padding: 5px 8px; min-height: 44px; }
 }
 .hero-av-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px 3px 4px;
+  min-height: 44px;
+  padding: 4px 10px 4px 5px;
   border-radius: 999px;
   border: 1px solid rgba(127, 196, 219, .4);
   background: rgba(127, 196, 219, .12);
@@ -926,6 +933,7 @@ svg { display: block; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 44px;
   padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid rgba(99, 230, 255, .42);
@@ -952,8 +960,9 @@ svg { display: block; }
 .hero-title-chip {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   margin-top: 8px;
-  padding: 4px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid rgba(127, 196, 219, .36);
   background: rgba(127, 196, 219, .1);
@@ -1642,11 +1651,25 @@ svg { display: block; }
   .av2-stage-side { display: none; }
 }
 
+.fx-overlay.is-reduced {
+  animation: none !important;
+  opacity: .55;
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .fx-overlay,
+  .fx-overlay.fx-win,
+  .fx-overlay.fx-lose,
+  .bg-fx .glow,
+  .bg-fx .beam {
+    animation: none !important;
+  }
+  .fx-conf {
+    display: none !important;
   }
 }
 
