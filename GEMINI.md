@@ -34,7 +34,7 @@ assets/avatar/README.md → 아바타 PNG 규격·파일 목록·합성·모션 
 빌드 없는 정적 웹앱(HTML + CSS + ES Modules), GitHub Pages 배포, Firebase RTDB 기반 실시간 온라인 방.
 
 - 라이브: https://hyosungkwon.github.io/mind-arena/
-- 현재 버전: **v7.25.0** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`)
+- 현재 버전: **v7.26.0** (`js/data.js` `APP_VERSION` = `sw.js` `VERSION`) — Phase 21-A 봇 난이도(`js/core/bot.js`, `docs/bots.md`) 완료
 - 게임: **66종 전부 플레이 가능**(AI · 온라인 2~8인) — Phase 1~20 완료 · 66종 390/360px & 9종 멀티 온라인 & Impeccable ALL-PASS(`v7.25.0`)
 - 경제: 포인트 `P`(참가 포인트·랭킹) · 코인 `C`(의상) · 젬 `💎`(시즌 보상) — 3재화 분리
 - 성장: 4주 시즌 · 12단계 시즌 패스 · 일일 미션 3종 · 7일 출석 · 칭호 11종
