@@ -405,8 +405,70 @@ export function mountElevator(root, params, ctx) {
     });
   }
 
+  function hostStateKey() {
+    return (isOnline && isHost && room && room.code) ? `ma_el_host_${room.code}` : '';
+  }
+
+  function saveHostPrivateState() {
+    const k = hostStateKey();
+    if (!k) return;
+    try {
+      sessionStorage.setItem(k, JSON.stringify({
+        round: S.round,
+        targets: S.targets,
+        calls: S.calls,
+      }));
+    } catch { /* noop */ }
+  }
+
+  function restoreHostFromSnapshot(snap) {
+    if (!snap || snap.gameId !== 'elevator' || !snap.phase || snap.phase === 'end' || snap.phase === 'setup') return false;
+    actSync.restoreHostFromSnapshot(snap);
+    S.phase = snap.phase;
+    S.roundsTotal = snap.roundsTotal || ROUNDS_TOTAL;
+    S.round = snap.round || 1;
+    S.participants = Array.isArray(snap.participants) ? snap.participants : [];
+    S.hasBots = !!snap.hasBots;
+    S.floor = snap.floor || {};
+    S.blocked = Array.isArray(snap.blocked) ? snap.blocked : [];
+    S.prevDist = snap.prevDist || {};
+    S.calledSeats = Array.isArray(snap.calledSeats) ? snap.calledSeats : [];
+    S.lastReveal = snap.lastReveal || null;
+    S.winner = snap.winner || null;
+    S.winners = Array.isArray(snap.winners) ? snap.winners : [];
+    S.timerSec = snap.timerSec || S.timerSec;
+    S.targets = {};
+    S.calls = {};
+    const k = hostStateKey();
+    if (k) {
+      try {
+        const raw = sessionStorage.getItem(k);
+        const savedPriv = raw ? JSON.parse(raw) : null;
+        if (savedPriv && Number(savedPriv.round) === S.round) {
+          S.targets = savedPriv.targets || {};
+          S.calls = savedPriv.calls || {};
+        }
+      } catch { /* noop */ }
+    }
+    const avail = openFloors(S.blocked);
+    for (const p of S.participants) {
+      if (S.targets[p.seat] == null) S.targets[p.seat] = avail[Math.floor(Math.random() * avail.length)];
+      if (p.isBot && S.phase === 'call' && S.calls[p.seat] == null) {
+        S.calls[p.seat] = pickBotFloor(S.targets[p.seat], S.blocked, S.prevDist, S.persona, S.botLevel);
+        if (!S.calledSeats.includes(p.seat)) S.calledSeats.push(p.seat);
+      }
+    }
+    saveHostPrivateState();
+    pushPrivateTargets();
+    flushPublish(makeSnapshot());
+    syncTimer();
+    paint();
+    return true;
+  }
+
   function makeSnapshot() {
     // 마스킹 엄수: targets·calls는 절대 stateB에 싣지 않는다!
+    saveHostPrivateState();
     return {
       gameId: 'elevator',
       phase: S.phase,
@@ -655,14 +717,18 @@ export function mountElevator(root, params, ctx) {
           flushPublish(makeSnapshot());
         }
       }));
-      startMatch();
+      if (!(room.isReconnect && restoreHostFromSnapshot(room.restoredSnapshot))) {
+        startMatch();
+      }
     } else {
       unsubs.push(room.onSnapshot(applySnapshot));
-      unsubs.push(room.onPrivate((priv) => {
-        if (!priv || priv.gameId !== 'elevator' || dead) return;
-        S.myPriv = priv;
-        paint();
-      }));
+      if (!room.isSpectator) {
+        unsubs.push(room.onPrivate((priv) => {
+          if (!priv || priv.gameId !== 'elevator' || dead) return;
+          S.myPriv = priv;
+          paint();
+        }));
+      }
       sendAction({ t: 'sync' });
       paint();
     }

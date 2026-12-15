@@ -139,8 +139,13 @@ export function flushSnapshot(snap) {
  */
 export function createActSync({ seat = 'B', isHost = false } = {}) {
   const sCur = currentSession();
-  const seqKey = (!isHost && sCur && sCur.code)
-    ? `ma_actseq_${matchRecordKey(sCur)}_${seat}`
+  const isSpec = !!(sCur && sCur.isSpectator) || seat === 'SPEC';
+  const matchKey = sCur && sCur.code ? matchRecordKey(sCur) : '';
+  const seqKey = (!isHost && matchKey)
+    ? `ma_actseq_${matchKey}_${seat}`
+    : '';
+  const hostSeqKey = (isHost && matchKey)
+    ? `ma_hostseq_${matchKey}`
     : '';
   const readStoredSeq = () => {
     if (!seqKey) return 0;
@@ -150,19 +155,40 @@ export function createActSync({ seat = 'B', isHost = false } = {}) {
     if (!seqKey) return;
     try { sessionStorage.setItem(seqKey, String(v)); } catch { /* noop */ }
   };
+  const readHostSeq = () => {
+    if (!hostSeqKey) return { lastActSeq: 0, lastActSeqBySeat: {} };
+    try {
+      const raw = sessionStorage.getItem(hostSeqKey);
+      if (!raw) return { lastActSeq: 0, lastActSeqBySeat: {} };
+      const obj = JSON.parse(raw);
+      return {
+        lastActSeq: Math.max(0, Number(obj && obj.lastActSeq) || 0),
+        lastActSeqBySeat: (obj && obj.lastActSeqBySeat && typeof obj.lastActSeqBySeat === 'object') ? { ...obj.lastActSeqBySeat } : {},
+      };
+    } catch {
+      return { lastActSeq: 0, lastActSeqBySeat: {} };
+    }
+  };
+  const writeHostSeq = (last, bySeat) => {
+    if (!hostSeqKey) return;
+    try { sessionStorage.setItem(hostSeqKey, JSON.stringify({ lastActSeq: last, lastActSeqBySeat: bySeat })); } catch { /* noop */ }
+  };
 
   let actSeq = readStoredSeq();
   let actPending = 0;
   let actPendingAt = 0;
-  let lastActSeq = 0;
-  const lastActSeqBySeat = {};
+  const restoredHost = readHostSeq();
+  let lastActSeq = restoredHost.lastActSeq;
+  const lastActSeqBySeat = restoredHost.lastActSeqBySeat;
+  let lastSeenSnapSeq = actSeq;
+  let rewindCount = 0;
   let lastReject = null;
   let seenRejectTs = 0;
   const LOCK_TIMEOUT_MS = 6000;
 
   return {
     isLocked() {
-      if (isHost) return false;
+      if (isHost || isSpec) return false;
       if (actPending <= 0) return false;
       if (actPendingAt && Date.now() - actPendingAt > LOCK_TIMEOUT_MS) {
         actPending = 0;
@@ -175,7 +201,22 @@ export function createActSync({ seat = 'B', isHost = false } = {}) {
       return actPending;
     },
     currentSeq() {
-      return actSeq;
+      return isHost ? lastActSeq : actSeq;
+    },
+    rewindCount() {
+      return rewindCount;
+    },
+    restoreHostFromSnapshot(snap) {
+      if (!isHost || !snap) return;
+      const snapLast = Number(snap.lastActSeq) || 0;
+      if (snapLast > lastActSeq) lastActSeq = snapLast;
+      if (snap.lastActSeqBySeat && typeof snap.lastActSeqBySeat === 'object') {
+        for (const [st, v] of Object.entries(snap.lastActSeqBySeat)) {
+          const n = Number(v) || 0;
+          if (n > (lastActSeqBySeat[st] || 0)) lastActSeqBySeat[st] = n;
+        }
+      }
+      writeHostSeq(lastActSeq, lastActSeqBySeat);
     },
     nextSeq() {
       actSeq += 1;
@@ -195,6 +236,7 @@ export function createActSync({ seat = 'B', isHost = false } = {}) {
       if (Number.isFinite(seq) && seq > 0) {
         if (!lastActSeqBySeat[s] || seq > lastActSeqBySeat[s]) lastActSeqBySeat[s] = seq;
         if (s === 'B' && seq > lastActSeq) lastActSeq = seq;
+        writeHostSeq(lastActSeq, lastActSeqBySeat);
       }
     },
     rejectHost(action, reason = '지금은 놓을 수 없습니다 — 판이 갱신되었습니다') {
@@ -220,9 +262,17 @@ export function createActSync({ seat = 'B', isHost = false } = {}) {
     onSnapshot(snap) {
       if (!snap) return { apply: false, rejected: null };
       const bySeat = snap.lastActSeqBySeat && typeof snap.lastActSeqBySeat === 'object' ? snap.lastActSeqBySeat : null;
-      const acked = Number(
-        (bySeat && bySeat[seat] != null ? bySeat[seat] : (seat === 'B' ? snap.lastActSeq : 0)) || 0,
-      );
+      const acked = isSpec
+        ? Math.max(
+          Number(snap.lastActSeq) || 0,
+          bySeat ? Math.max(0, ...Object.values(bySeat).map((v) => Number(v) || 0)) : 0,
+        )
+        : Number((bySeat && bySeat[seat] != null ? bySeat[seat] : (seat === 'B' ? snap.lastActSeq : 0)) || 0);
+      if (acked > 0 && acked < lastSeenSnapSeq) {
+        rewindCount += 1;
+        try { window.__maActSeqRewind = (window.__maActSeqRewind || 0) + 1; } catch { /* noop */ }
+      }
+      if (acked > lastSeenSnapSeq) lastSeenSnapSeq = acked;
       // 새로고침 재접속 시 actSeq 되감기 방지: 호스트가 이미 확인한 순번까지 단조 증가
       if (acked > actSeq) {
         actSeq = acked;

@@ -14,7 +14,10 @@ import { APP_VERSION } from './data.js';
 import { renderLobby, maybeOpenAutoRules } from './views/lobby.js';
 import { renderStats } from './views/stats.js';
 import { renderOnline, renderRoom } from './views/online.js';
-import { currentSession, resumeRoom, normalizeCode, closeSession } from './core/net.js';
+import {
+  currentSession, resumeRoomDetailed, readSavedRoomSession, clearSavedRoomSession,
+  normalizeCode, closeSession, clearNetStatus,
+} from './core/net.js';
 import { mountOnlineGuard, abandonOnlineMatch } from './core/online-guard.js';
 import { isMatchFinishing, resetOnlineRecord } from './core/netplay.js';
 import { rewardMatchCoins, formatCoins } from './core/wallet.js';
@@ -218,6 +221,7 @@ function teardown() {
   document.body.style.overflow = '';
   const specBar = document.getElementById('ma-spec-bar');
   if (specBar) {
+    if (typeof specBar._cleanup === 'function') { try { specBar._cleanup(); } catch { /* noop */ } }
     if (typeof specBar._offSpec === 'function') { try { specBar._offSpec(); } catch { /* noop */ } }
     specBar.remove();
   }
@@ -272,14 +276,26 @@ function render() {
       const id = segs[1];
       if (params.get('mode') === 'local') params.set('mode', 'ai');
       if (params.get('mode') === 'online') {
-        const code = normalizeCode(params.get('room') || '');
+        const saved = readSavedRoomSession();
+        const code = normalizeCode(params.get('room') || (saved && saved.room) || '');
         const room = currentSession();
         if (!room || (code && room.code !== code)) {
           screen.innerHTML = `<div class="empty-state"><div class="big">🔗</div>방에 연결하는 중…</div>`;
-          resumeRoom(code).then((s) => {
-            if (s) render();
-            else go(code ? `#/online?room=${code}` : '#/online');
-          }).catch(() => go('#/online'));
+          resumeRoomDetailed(code).then((res) => {
+            if (res && res.ok && res.session) {
+              clearNetStatus();
+              render();
+            } else if (res && (res.reason === 'ended' || res.reason === 'closed' || res.reason === 'not_found')) {
+              clearSavedRoomSession();
+              toast('방이 끝났습니다', 2200);
+              go('#/lobby');
+            } else {
+              go(code ? `#/online?room=${code}` : '#/online');
+            }
+          }).catch(() => {
+            toast('방이 끝났습니다', 2200);
+            go('#/lobby');
+          });
           return;
         }
       }
@@ -337,10 +353,58 @@ function render() {
             sfx.tap();
             closeSession({ silent: true }).finally(() => go('#/online'));
           });
+          const specUnsubs = [];
+          let specHostTimer = 0;
+          let specLeaving = false;
+          const leaveSpecClean = (msg) => {
+            if (specLeaving) return;
+            specLeaving = true;
+            if (specHostTimer) { window.clearTimeout(specHostTimer); specHostTimer = 0; }
+            clearNetStatus();
+            toast(msg, 2400);
+            closeSession({ silent: true }).finally(() => go('#/online'));
+          };
           if (typeof gameCtx.room.onSpectators === 'function') {
-            const offSpec = gameCtx.room.onSpectators((cnt) => paintSpecBar(cnt));
-            sb._offSpec = offSpec;
+            specUnsubs.push(gameCtx.room.onSpectators((cnt) => paintSpecBar(cnt)));
           }
+          if (typeof gameCtx.room.onClosed === 'function') {
+            specUnsubs.push(gameCtx.room.onClosed(() => leaveSpecClean('호스트가 방을 종료했습니다')));
+          }
+          if (typeof gameCtx.room.onMetaChange === 'function') {
+            specUnsubs.push(gameCtx.room.onMetaChange((m) => {
+              if (!m) return;
+              if (m.status === 'closed') {
+                leaveSpecClean('호스트가 방을 종료했습니다');
+                return;
+              }
+              try {
+                const ab = m.abandon ? (typeof m.abandon === 'string' ? JSON.parse(m.abandon) : m.abandon) : null;
+                if (ab && ab.seat === 'A') {
+                  leaveSpecClean('호스트가 방을 떠나 관전을 종료합니다');
+                }
+              } catch { /* noop */ }
+            }));
+          }
+          if (typeof gameCtx.room.onPresence === 'function') {
+            specUnsubs.push(gameCtx.room.onPresence(() => {
+              const hostOnline = !!(gameCtx.room.peers && gameCtx.room.peers.A && gameCtx.room.peers.A.online);
+              if (hostOnline) {
+                if (specHostTimer) { window.clearTimeout(specHostTimer); specHostTimer = 0; }
+                clearNetStatus();
+                return;
+              }
+              if (specHostTimer || specLeaving) return;
+              specHostTimer = window.setTimeout(() => {
+                specHostTimer = 0;
+                const stillOnline = !!(gameCtx.room.peers && gameCtx.room.peers.A && gameCtx.room.peers.A.online);
+                if (!stillOnline) leaveSpecClean('호스트가 방을 떠나 관전을 종료합니다');
+              }, 15000);
+            }));
+          }
+          sb._cleanup = () => {
+            if (specHostTimer) { window.clearTimeout(specHostTimer); specHostTimer = 0; }
+            specUnsubs.splice(0).forEach((fn) => { try { fn(); } catch { /* noop */ } });
+          };
           document.body.appendChild(sb);
         }
         current = mountFn(screen, params, gameCtx);
@@ -763,8 +827,29 @@ function boot() {
   const deepRoom = normalizeCode(new URLSearchParams(location.search).get('room') || '');
   if (deepRoom) {
     location.replace(`#/online?room=${deepRoom}`);
-  } else if (!location.hash) location.replace('#/lobby');
+  } else if (!location.hash) {
+    location.replace('#/lobby');
+  }
   render();
+
+  // 새로고침 시 해시가 로비/빈 상태라도 sessionStorage 'ma_room'에 활성 방이 있으면 자동 재입장
+  const savedRoom = !deepRoom ? readSavedRoomSession() : null;
+  if (savedRoom && savedRoom.room && (!location.hash || location.hash === '#/lobby')) {
+    resumeRoomDetailed(savedRoom.room).then((res) => {
+      if (res && res.ok && res.session) {
+        const m = res.meta || {};
+        clearNetStatus();
+        if (m.status === 'playing' && m.gameId) {
+          go(`#/game/${m.gameId}?mode=online&room=${savedRoom.room}`);
+        } else {
+          go(`#/room/${savedRoom.room}`);
+        }
+      } else if (res && (res.reason === 'ended' || res.reason === 'closed' || res.reason === 'not_found')) {
+        clearSavedRoomSession();
+        toast('방이 끝났습니다', 2200);
+      }
+    }).catch(() => {});
+  }
 
   // PWA 서비스 워커 (https 에서만)
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -108,13 +108,14 @@ mind_arena/leaderboard/
 - **호스트 이탈** — 호스트 이전 기능은 없다. 대신 v4.3.0부터 진행 중 이탈·연결 끊김은 15초 유예 후 **몰수 처리**(남은 쪽 몰수승)로 정산되고, 정산은 판당 1회만 반영된다.
 - **미구현 게임 다수** — 디지털 관리 대상 124종 중 **52건(42%) 구현**(카탈로그 50종 + 오리지널 2~3종). 남은 ~72종은 §7 백로그에 두고, **소유자 선택으로 1종씩 승격**(`GEMINI_NEXT_TASKS.md` 작업 8-6 후보 4종).
 - **방송 용어 사용** — 비상업 공유 단계에서는 문제 없음. 공개 확장 전 §6.2 오리지널 명칭 매핑 필요.
-- **온라인 게스트 체감 속도** — 게스트 조작이 `acts` push + `stateB` set 2왕복을 건너야 화면에 보인다(2026-12-05 점검 후 `createActSync` 낙관 반영으로 대부분 해소). 남은 검증은 8인 방 장시간 테스트(`GEMINI_NEXT_TASKS.md` 작업 8-4).
+- **온라인 게스트 체감 속도 · 장시간/재접속/관전 안정화(✅ v7.27.0 마감)** — 게스트 조작 2왕복 지연은 `createActSync` 낙관 반영으로 해소했고, Phase 21-B(작업 8-4)에서 `sessionStorage` `'ma_room'` 자동 재입장(호스트·게스트·관전자)·턴 타이머 남은 시간 복원·호스트 이탈 시 관전 화면 정리·`dev/preview.html?soak=1` 8인 3판 연속 + 끊김/새로고침 소크 실측(복원 1,142ms · 되감기 0 · 누수 0 · 59fps)까지 완료했다(`docs/online-soak.md`).
 - **게스트 좌석별 스냅샷 불가** — `stateB`가 한 노드라 다인 방에서 좌석별 다른 비공개 정보를 보낼 수 없다. 현재는 `priv/{seat}` 보조 채널로 8인 게임 격리를 완료했고, `stateB/{seat}` 분리안은 `docs/design-state-by-seat.md`에 설계 완료(소유자 승인 대기). 메멘토·마이너스 경매 우회 2건은 현행 유지.
 
 ### 2.6 최근 버전 로그 (참고)
 
 | 버전 | 내용 |
 |---|---|
+| v7.27.0 | **Phase 21-B 온라인 장시간·재접속·관전 안정화(작업 8-4 마감)** — `sessionStorage` `'ma_room'` 기반 호스트·게스트·관전자 자동 재입장(`resumeRoomDetailed`) · 턴 타이머 남은 시간 복원(`turn-timer.js`) · 종료 방 재입장 차단 후 `"방이 끝났습니다"` 토스트→로비 · 호스트 이탈 시 관전 화면 자동 정리(유령 화면 제거) · `dev/preview.html?soak=1` 8인 3판 소크 하네스 및 실측 리포트 `docs/online-soak.md` (복원 1,142ms · 되감기 0 · 누수 0 · 66/66 390/360 ALL-PASS) |
 | v7.26.0 | **Phase 21-A 봇 난이도 공통 계층** — `js/core/bot.js`(쉬움·보통·어려움 · `botPick`·`botBest`·`botBluff`·`seededRng`) + `dev/botcheck.mjs` 결정론 검증 + 대표 6종(gradation·monorail·elevator·suspicionbet·wallgo2·colorlink) 난이도 버튼 적용 · 정의·미적용 60종은 `docs/bots.md` |
 | v7.25.0 | **Phase 20 완료 (66종)** — `wallgo2`(v7.22.0·`wallgo-core.js` 추출) · `chainauction`(v7.23.0) · `suspicionbet`(v7.24.0) · `elevator`(v7.25.0) 순차 출시 + §7.9 룰 대조표 + 66종 390/360px ALL-PASS(107/107) + 9종 2탭 온라인 QA ALL-PASS + Impeccable 6대상 0건 |
 | v7.18.0~v7.21.0 | **Phase 19 4종 (62종)** — 돼지 저금통 · 저격 홀덤 · 하나 빼기 · 먹이사슬 |

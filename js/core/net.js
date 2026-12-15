@@ -8,6 +8,7 @@
 import { myAvatar } from './avatar.js';
 import { getGame } from '../data.js';
 import { MATCH_DEFAULTS } from './store.js';
+import { clearSavedTurnTimer } from './turn-timer.js';
 
 function defaultMaxSeatsFor(gameId) {
   const def = gameId && MATCH_DEFAULTS[gameId] && Number(MATCH_DEFAULTS[gameId].seats);
@@ -29,6 +30,7 @@ const FB_CONFIG = {
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.8.0';
 const NET_KEY = 'mind_arena_net_v1';
+const MA_ROOM_KEY = 'ma_room';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0·O·1·I 제외 32자
 const SEAT_ORDER_INTERNAL = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 export const SEAT_ORDER = SEAT_ORDER_INTERNAL;
@@ -173,8 +175,60 @@ export function normalizeCode(raw) {
   return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 }
 
+/* ---------- 재접속용 방 세션 저장 (sessionStorage 'ma_room') ---------- */
+export function saveRoomSession({ room, seat, role } = {}) {
+  const code = normalizeCode(room);
+  if (!code || !seat) return;
+  const normRole = role || (seat === 'A' ? 'host' : (seat === 'SPEC' ? 'spectator' : 'guest'));
+  try {
+    sessionStorage.setItem(MA_ROOM_KEY, JSON.stringify({
+      room: code,
+      seat,
+      role: normRole,
+      updatedAt: Date.now(),
+    }));
+  } catch { /* noop */ }
+}
+
+export function readSavedRoomSession() {
+  try {
+    const raw = sessionStorage.getItem(MA_ROOM_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== 'object') return null;
+    const room = normalizeCode(obj.room || '');
+    const seat = String(obj.seat || '').trim();
+    const role = String(obj.role || '').trim();
+    if (!room || !seat) return null;
+    return { room, seat, role: role || (seat === 'A' ? 'host' : (seat === 'SPEC' ? 'spectator' : 'guest')), updatedAt: Number(obj.updatedAt) || 0 };
+  } catch {
+    return null;
+  }
+}
+
+export function clearSavedRoomSession() {
+  try { sessionStorage.removeItem(MA_ROOM_KEY); } catch { /* noop */ }
+}
+
 /* ---------- 세션 ---------- */
 let session = null;
+let stateSubTotal = 0;
+let stateUnsubTotal = 0;
+
+export function getNetStats() {
+  return {
+    activeSession: !!session,
+    roomCode: session ? session.code : '',
+    seat: session ? session.seat : '',
+    isSpectator: !!(session && session.isSpectator),
+    stateListeners: session ? session._l.state.length : 0,
+    privListeners: session ? session._l.priv.length : 0,
+    fbUnsubs: session ? session._unsubs.length : 0,
+    stateSubTotal,
+    stateUnsubTotal,
+    stateBLeaks: session ? Math.max(0, session._l.state.length) : Math.max(0, stateSubTotal - stateUnsubTotal),
+  };
+}
 
 export function currentSession() {
   return session;
@@ -209,22 +263,26 @@ function parseState(raw) {
  * 방에 세션을 연다.
  * @param {{code:string, seat:'A'|'B', startHeartbeat?:boolean}} opts
  */
-export async function openSession({ code, seat, initialMeta = null }) {
+export async function openSession({ code, seat, initialMeta = null, restoredSnapshot = null, isReconnect = false }) {
   const { db, dbApi } = await firebase();
   const pid = playerId();
   const name = nickname() || '플레이어';
 
-  if (session) closeSession({ silent: true });
+  if (session) closeSession({ silent: true, keepSaved: true });
 
   const base = `mind_arena/rooms/${code}`;
   const isSpec = seat === 'SPEC';
+  const role = seat === 'A' ? 'host' : (isSpec ? 'spectator' : 'guest');
   const s = {
     code,
     seat,
+    role,
     pid,
     name,
     isHost: seat === 'A',
     isSpectator: isSpec,
+    isReconnect: !!isReconnect,
+    restoredSnapshot: restoredSnapshot || null,
     meta: initialMeta ? { ...initialMeta } : {},
     status: (initialMeta && initialMeta.status) || 'lobby',
     opponent: { name: '', online: false, left: false },
@@ -239,7 +297,10 @@ export async function openSession({ code, seat, initialMeta = null }) {
 
   const sub = (arr, fn) => {
     arr.push(fn);
+    let active = true;
     return () => {
+      if (!active) return;
+      active = false;
       const i = arr.indexOf(fn);
       if (i >= 0) arr.splice(i, 1);
     };
@@ -247,14 +308,25 @@ export async function openSession({ code, seat, initialMeta = null }) {
 
   s.onMetaChange = (fn) => sub(s._l.meta, fn);
   s.onSnapshot = (fn) => {
-    const off = sub(s._l.state, fn);
+    stateSubTotal += 1;
+    const rawOff = sub(s._l.state, fn);
+    let released = false;
+    const off = () => {
+      if (released) return;
+      released = true;
+      stateUnsubTotal += 1;
+      rawOff();
+    };
     if (s.isHost) return off;
-    // 게스트: 구독 초기 이벤트가 누락되는 경우를 대비해 즉시 1회 조회 + 재동기화 요청
+    // 게스트·관전자: 재접속 시 확보한 스냅샷이 있으면 즉시 전달하고, 누락 대비 1회 조회 + 재동기화 요청
     const deliver = (raw) => {
       if (s._closed || !s._l.state.includes(fn)) return;
       const data = parseState(raw);
       if (data) { try { fn(data, s); } catch (e) { console.warn('[net] snapshot', e); } }
     };
+    if (s.restoredSnapshot) {
+      Promise.resolve().then(() => deliver(s.restoredSnapshot));
+    }
     firebase()
       .then(({ db: dbi, dbApi }) => dbApi.get(dbApi.ref(dbi, `${base}/stateB`)))
       .then((snap) => { if (snap && snap.exists()) deliver(snap.val()); })
@@ -310,11 +382,14 @@ export async function openSession({ code, seat, initialMeta = null }) {
     try { dbApi.onDisconnect(beatRef).set({ pid, name: s.name, ts: 0 }); } catch { /* noop */ }
     s._hb = window.setInterval(writeBeat, HEARTBEAT_MS);
     const onVisibleBeat = () => { if (!document.hidden) writeBeat(); };
+    const onNetOnline = () => { writeBeat(); clearNetStatus(); };
     document.addEventListener('visibilitychange', onVisibleBeat);
     window.addEventListener('pagehide', onVisibleBeat);
+    window.addEventListener('online', onNetOnline);
     s._unsubs.push(() => {
       document.removeEventListener('visibilitychange', onVisibleBeat);
       window.removeEventListener('pagehide', onVisibleBeat);
+      window.removeEventListener('online', onNetOnline);
     });
   } else {
     const specRef = dbApi.ref(db, `${base}/specs/${pid}`);
@@ -325,6 +400,11 @@ export async function openSession({ code, seat, initialMeta = null }) {
     writeSpec();
     try { dbApi.onDisconnect(specRef).remove(); } catch { /* noop */ }
     s._hb = window.setInterval(writeSpec, HEARTBEAT_MS * 2);
+    const onSpecOnline = () => { writeSpec(); clearNetStatus(); };
+    window.addEventListener('online', onSpecOnline);
+    s._unsubs.push(() => {
+      window.removeEventListener('online', onSpecOnline);
+    });
   }
   s._unsubs.push(dbApi.onValue(dbApi.ref(db, `${base}/specs`), (snap) => {
     const v = snap.val() || {};
@@ -421,23 +501,42 @@ export async function openSession({ code, seat, initialMeta = null }) {
   }
 
   session = s;
+  if (s.isHost && restoredSnapshot) {
+    lastSnapshot = restoredSnapshot;
+  }
+  saveRoomSession({ room: code, seat, role });
+  clearNetStatus();
   if (!s.isHost) {
-    // 게스트(B/C/D): 늦게 붙었을 때 최신 상태를 다시 받도록 요청
+    // 게스트·관전자: 늦게 붙었을 때 최신 상태를 다시 받도록 요청
     window.setTimeout(() => { if (session === s && !s._closed) sendAction({ t: 'sync' }); }, 700);
   }
   return s;
 }
 
-export async function closeSession({ silent = false } = {}) {
+export async function closeSession({ silent = false, keepSaved = false } = {}) {
   const s = session;
   if (!s) return;
   session = null;
   s._closed = true;
+  if (!keepSaved) {
+    clearSavedRoomSession();
+    clearSavedTurnTimer(s.code);
+  }
   resetPublishBuffer();
   clearNetStatus();
   window.clearInterval(s._hb);
   s._unsubs.forEach((fn) => { try { fn(); } catch { /* noop */ } });
   s._unsubs = [];
+  if (s._l.state.length) {
+    stateUnsubTotal += s._l.state.length;
+    s._l.state.length = 0;
+  }
+  s._l.meta.length = 0;
+  s._l.priv.length = 0;
+  s._l.specs.length = 0;
+  s._l.action.length = 0;
+  s._l.presence.length = 0;
+  s._l.closed.length = 0;
   try {
     if (!s.isSpectator) {
       const { db, dbApi } = await firebase();
@@ -454,6 +553,7 @@ export async function closeSession({ silent = false } = {}) {
     }
   } catch { /* noop */ }
   if (!silent) emit(s._l.leave, s);
+  s._l.leave.length = 0;
 }
 
 /* ---------- 공개 방 목록 인덱싱 (mind_arena/leaderboard/__public_rooms) ---------- */
@@ -640,19 +740,59 @@ export async function joinAsSpectator(code) {
   return { ok: true, session: s, meta };
 }
 
-export async function resumeRoom(code) {
-  const meta = await roomExists(code);
-  if (!meta || meta.status === 'closed') return null;
+export async function resumeRoomDetailed(code) {
+  const cleanCode = normalizeCode(code);
+  if (!cleanCode) return { ok: false, reason: 'not_found', session: null };
+  const meta = await roomExists(cleanCode);
+  if (!meta) {
+    clearSavedRoomSession();
+    return { ok: false, reason: 'not_found', session: null };
+  }
+  if (meta.status === 'closed' || meta.status === 'ended') {
+    clearSavedRoomSession();
+    clearSavedTurnTimer(cleanCode);
+    return { ok: false, reason: meta.status, session: null, meta };
+  }
   const pid = playerId();
-  if (meta.hostPid === pid) return openSession({ code, seat: 'A', initialMeta: meta });
-  if (meta.guestPid === pid) return openSession({ code, seat: 'B', initialMeta: meta });
-  const seatsMap = meta.seats || {};
-  for (const st of SEAT_ORDER) {
-    if (seatsMap[st] && seatsMap[st].pid === pid) {
-      return openSession({ code, seat: st, initialMeta: meta });
+  const saved = readSavedRoomSession();
+  let seat = '';
+  if (meta.hostPid === pid) seat = 'A';
+  else if (meta.guestPid === pid) seat = 'B';
+  else {
+    const seatsMap = meta.seats || {};
+    for (const st of SEAT_ORDER) {
+      if (seatsMap[st] && seatsMap[st].pid === pid) {
+        seat = st;
+        break;
+      }
     }
   }
-  return null;
+  if (!seat && saved && saved.room === cleanCode && (saved.role === 'spectator' || saved.seat === 'SPEC')) {
+    seat = 'SPEC';
+  }
+  if (!seat) return { ok: false, reason: 'unauthorized', session: null, meta };
+
+  let restoredSnapshot = null;
+  if (meta.status === 'playing') {
+    try {
+      const { db, dbApi } = await firebase();
+      const snap = await dbApi.get(dbApi.ref(db, `mind_arena/rooms/${cleanCode}/stateB`));
+      if (snap && snap.exists()) restoredSnapshot = parseState(snap.val());
+    } catch { /* noop */ }
+  }
+  const s = await openSession({
+    code: cleanCode,
+    seat,
+    initialMeta: meta,
+    restoredSnapshot,
+    isReconnect: true,
+  });
+  return { ok: true, reason: 'ok', session: s, meta };
+}
+
+export async function resumeRoom(code) {
+  const res = await resumeRoomDetailed(code);
+  return res.ok ? res.session : null;
 }
 
 /* ---------- 방 갱신 ---------- */
@@ -672,6 +812,7 @@ export async function patchMeta(patch) {
 export async function startGame({ gameId, settings, stake = 0, maxSeats = null }) {
   if (!session) return;
   resetPublishBuffer();
+  clearSavedTurnTimer(session.code);
   const { db, dbApi } = await firebase();
   const base = `mind_arena/rooms/${session.code}`;
   await Promise.all([
@@ -723,6 +864,7 @@ export async function endGame(result, expectedCode = null) {
 export async function backToLobby() {
   if (!session || session.isSpectator) return;
   resetPublishBuffer();
+  clearSavedTurnTimer(session.code);
   const { db, dbApi } = await firebase();
   const base = `mind_arena/rooms/${session.code}`;
   await Promise.all([
@@ -830,7 +972,7 @@ function paintNetStatus(opp) {
   if (!old) document.body.appendChild(el);
 }
 
-function clearNetStatus() {
+export function clearNetStatus() {
   const el = document.getElementById('net-status');
   if (el) el.remove();
 }
@@ -1019,4 +1161,31 @@ export function inviteLink(code) {
   url.hash = '';
   url.search = `?room=${code}`;
   return url.toString();
+}
+
+/* ---------- 진단·소크 테스트용 내부 훅 (읽기 + Firebase offline/online 주입) ---------- */
+if (typeof window !== 'undefined') {
+  window.__maNet = {
+    getStats: getNetStats,
+    session: () => session,
+    readSavedRoom: readSavedRoomSession,
+    clearNetStatus,
+    async setOffline(offline) {
+      const { db, dbApi } = await firebase();
+      if (offline) {
+        if (typeof dbApi.goOffline === 'function') dbApi.goOffline(db);
+        const onGame = /^#\/game\//.test(location.hash || '');
+        if (onGame && !document.getElementById('net-status')) {
+          const el = document.createElement('div');
+          el.id = 'net-status';
+          el.className = 'online-alert net-fixed';
+          el.textContent = '연결이 끊겼습니다 — 재연결 중…';
+          document.body.appendChild(el);
+        }
+      } else {
+        if (typeof dbApi.goOnline === 'function') dbApi.goOnline(db);
+        clearNetStatus();
+      }
+    },
+  };
 }

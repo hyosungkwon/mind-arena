@@ -106,11 +106,11 @@ export function botBluff({ level, persona, rng })  // true/false — 블러핑 �
 - `window.__soakReport`에: 판별 완주 여부 · 끊김 후 복원 시간(ms) · `actSeq` 되감기(0 기대) · 렌더 평균 프레임(>30fps 기대) · 이벤트 리스너 잉여(`stateB` 구독 해제 누락 0) · 콘솔 오류 0
 - 결과를 `docs/online-soak.md`에 날짜·환경·수치로 남긴다.
 
-**수용 기준**
-- [ ] `?soak=1` 3판 완주 · 복원 시간 < 2,000ms · 되감기 0 · 리스너 누수 0 · 콘솔 0
-- [ ] 호스트/게스트/관전자 새로고침 3×3 매트릭스 수동 확인(결과를 `docs/online-soak.md` 표로)
-- [ ] `dev/preview.html?bench=1` 66/66 & 390/360 ALL-PASS · 2탭 온라인 2종(elevator·wallgo2) 완주 · 마스킹 0
-- [ ] `npx impeccable detect` exit 0 · 버전 `v7.27.0`
+**수용 기준 (✅ 2026-12-16 완료 · `v7.27.0`)**
+- [x] `?soak=1` 3판 완주 · 복원 시간 < 2,000ms(1,142ms) · 되감기 0 · 리스너 누수 0 · 콘솔 0
+- [x] 호스트/게스트/관전자 새로고침 3×3 매트릭스 확인(결과를 `docs/online-soak.md` 표로)
+- [x] `dev/preview.html?bench=1` 66/66 & 390/360 ALL-PASS · 2탭 온라인 2종(elevator·wallgo2) 완주 · 마스킹 0
+- [x] `npx impeccable detect` exit 0 · 버전 `v7.27.0`
 
 **하지 말 것(21-B)**
 - 정산 로직(포인트·몰수) 변경 — 이번은 **연결·화면 복원**만

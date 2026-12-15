@@ -393,7 +393,254 @@
     try { win().location.hash = '#/lobby'; } catch { /* noop */ }
     return report;
   }
+
+  /** Phase 21-B 온라인 장시간·재접속 소크 하네스 (?soak=1)
+      · 방 1개(elevator · 8석 = 사람 1 + AI 7 · 타이머 30초)
+      · 3판 연속 자동 진행 (기본 3판, ?matches=2 가능)
+      · 1판 중 연결 끊김 1회 + 새로고침 1회 주입
+      · window.__soakReport에 완주·복원 시간(ms)·actSeq 되감기·평균 프레임·stateB 누수·콘솔 오류 기록 */
+  async function soak() {
+    const tStart = performance.now();
+    const matchesTarget = Math.max(2, Math.min(5, Number(q.get('matches')) || 3));
+    const report = {
+      ok: false,
+      gameId: 'elevator',
+      seats: 8,
+      roomCode: '',
+      matchesTarget,
+      matchesCompleted: 0,
+      matches: [],
+      disconnectInjected: false,
+      disconnectRestoreMs: -1,
+      disconnectBannerCleared: false,
+      reloadInjected: false,
+      reloadRestoreMs: -1,
+      restoreMs: -1,
+      timerRestored: false,
+      timerBeforeSec: 0,
+      timerAfterSec: 0,
+      roundBeforeReload: 0,
+      roundAfterReload: 0,
+      actSeqRewind: 0,
+      avgFps: 0,
+      stateBLeaks: -1,
+      errs: [],
+      durationMs: 0,
+    };
+    window.__soakReport = report;
+    window.__soakDone = false;
+
+    const doc = () => frame.contentDocument;
+    const win = () => frame.contentWindow;
+
+    // 프레임 레이트 측정기 (부모 창 rAF로 iframe 리로드에도 연속 측정)
+    let fpsFrames = 0;
+    let fpsStop = false;
+    const fpsStart = performance.now();
+    function fpsLoop() {
+      if (fpsStop) return;
+      fpsFrames += 1;
+      requestAnimationFrame(fpsLoop);
+    }
+    requestAnimationFrame(fpsLoop);
+
+    const fail = (reason) => {
+      fpsStop = true;
+      report.failReason = reason;
+      report.errs = window.__maErrs.slice(0, 12);
+      report.avgFps = Math.round((fpsFrames * 1000) / Math.max(1, performance.now() - fpsStart));
+      report.durationMs = Math.round(performance.now() - tStart);
+      window.__soakDone = true;
+      return report;
+    };
+
+    try {
+      window.__maErrs.length = 0;
+      const loaded = new Promise((res) => { frame.addEventListener('load', res, { once: true }); });
+      frame.src = `../index.html?dev=1&tab=soak&norules=1&v=${Date.now()}#/online?game=elevator`;
+      await loaded;
+      hook();
+
+      // 1. 온라인 허브 진입 → 비공개 방 생성
+      const hubReady = await waitFor(() => doc() && doc().querySelector('[data-act="create"]'), 12000);
+      if (!hubReady) return fail('online_hub_timeout');
+      const privBtn = doc().querySelector('[data-pubopt="0"]');
+      if (privBtn) privBtn.click();
+      await sleepMs(120);
+      doc().querySelector('[data-act="create"]').click();
+
+      // 2. 대기실 도착 → 8인 · AI 채우기 · 30초 타이머 설정 후 시작
+      const roomReady = await waitFor(() => {
+        const dd = doc();
+        return dd && /^#\/room\/[A-Z0-9]{6}/.test((win().location.hash || '')) && dd.querySelector('[data-act="start"]');
+      }, 15000);
+      if (!roomReady) return fail('room_create_timeout');
+
+      const codeEl = doc().querySelector('[data-code]');
+      report.roomCode = codeEl ? codeEl.textContent.trim() : '';
+
+      const set8 = doc().querySelector('[data-set="seats"][data-val="8"]');
+      if (set8) { set8.click(); await sleepMs(180); }
+      const setAi = doc().querySelector('[data-set="fillAi"][data-val="true"]');
+      if (setAi) { setAi.click(); await sleepMs(180); }
+      const setT = doc().querySelector('[data-set="timer"][data-val="30"]');
+      if (setT) { setT.click(); await sleepMs(180); }
+
+      doc().querySelector('[data-act="start"]').click();
+
+      const waitGameCall = (ms = 12000) => waitFor(() => {
+        const dd = doc();
+        return dd && !!dd.querySelector('#screen [data-floor]:not([disabled])');
+      }, ms);
+
+      const currentRoundOf = () => {
+        const dd = doc();
+        if (!dd) return 0;
+        const txt = (dd.querySelector('#screen') || {}).innerText || '';
+        const m = txt.match(/(\d+)\s*\/\s*7\s*R|라운드\s*(\d+)|(\d+)\s*\/\s*7/);
+        return m ? Number(m[1] || m[2] || m[3] || 0) : 0;
+      };
+
+      const currentTimerSec = () => {
+        const dd = doc();
+        const el = dd && dd.querySelector('[data-tt-sec]');
+        return el ? Number(el.textContent.trim()) || 0 : 0;
+      };
+
+      // 3. 3판 연속 진행
+      for (let matchIdx = 1; matchIdx <= matchesTarget; matchIdx += 1) {
+        const mStart = performance.now();
+        const startedOk = await waitGameCall(15000);
+        if (!startedOk) return fail(`match_${matchIdx}_start_timeout`);
+
+        let roundsPlayed = 0;
+        let safety = 0;
+        while (safety < 30) {
+          safety += 1;
+          const dd = doc();
+          if (!dd) break;
+          if (dd.querySelector('#screen .result-card')) break;
+
+          // Match 1 Round 2: 연결 끊김 1회 주입
+          if (matchIdx === 1 && !report.disconnectInjected && roundsPlayed === 1) {
+            const net = win().__maNet;
+            if (net && typeof net.setOffline === 'function') {
+              report.disconnectInjected = true;
+              await net.setOffline(true);
+              await sleepMs(600);
+              const dT0 = performance.now();
+              await net.setOffline(false);
+              await waitFor(() => !doc().getElementById('net-status'), 3000);
+              report.disconnectRestoreMs = Math.round(performance.now() - dT0);
+              report.disconnectBannerCleared = !doc().getElementById('net-status');
+            }
+          }
+
+          // Match 1 Round 3: 새로고침 1회 주입 (타이머 2.5초 경과 후 리로드 → 남은 시간·라운드·스냅샷 복원 측정)
+          if (matchIdx === 1 && !report.reloadInjected && roundsPlayed === 2) {
+            report.reloadInjected = true;
+            await sleepMs(2600);
+            report.timerBeforeSec = currentTimerSec();
+            report.roundBeforeReload = currentRoundOf();
+            const rT0 = performance.now();
+            const reloaded = new Promise((res) => { frame.addEventListener('load', res, { once: true }); });
+            win().location.reload();
+            await reloaded;
+            hook();
+            const restored = await waitGameCall(12000);
+            if (!restored) return fail('reload_restore_timeout');
+            report.reloadRestoreMs = Math.round(performance.now() - rT0);
+            report.roundAfterReload = currentRoundOf();
+            report.timerAfterSec = currentTimerSec();
+            report.timerRestored = report.timerAfterSec > 0 && report.timerAfterSec < 30
+              && (report.timerBeforeSec <= 0 || report.timerAfterSec <= report.timerBeforeSec);
+            report.disconnectBannerCleared = report.disconnectBannerCleared && !doc().getElementById('net-status');
+          }
+
+          const flBtn = doc().querySelector('#screen [data-floor]:not([disabled])');
+          if (flBtn) {
+            flBtn.click();
+            roundsPlayed += 1;
+            await waitFor(() => {
+              const d2 = doc();
+              return d2 && (d2.querySelector('#screen [data-act="next"]') || d2.querySelector('#screen .result-card'));
+            }, 6000);
+          }
+
+          const dAfter = doc();
+          if (dAfter && dAfter.querySelector('#screen .result-card')) break;
+          const nextBtn = dAfter && dAfter.querySelector('#screen [data-act="next"]');
+          if (nextBtn) {
+            nextBtn.click();
+            await waitFor(() => {
+              const d3 = doc();
+              return d3 && (d3.querySelector('#screen [data-floor]:not([disabled])') || d3.querySelector('#screen .result-card'));
+            }, 6000);
+          } else {
+            await sleepMs(250);
+          }
+        }
+
+        const finished = !!(doc() && doc().querySelector('#screen .result-card'));
+        report.matches.push({
+          match: matchIdx,
+          completed: finished,
+          rounds: roundsPlayed,
+          ms: Math.round(performance.now() - mStart),
+        });
+        if (!finished) return fail(`match_${matchIdx}_did_not_finish`);
+        report.matchesCompleted += 1;
+
+        if (matchIdx < matchesTarget) {
+          const rematchBtn = doc().querySelector('#screen [data-act="rematch"]');
+          if (!rematchBtn) return fail(`match_${matchIdx}_no_rematch`);
+          rematchBtn.click();
+          await sleepMs(450);
+        }
+      }
+
+      // 4. 방 정리 + 구독 해제 누수 확인
+      report.actSeqRewind = Number(win().__maActSeqRewind) || 0;
+      const roomBtn = doc().querySelector('#screen [data-act="room"]');
+      if (roomBtn) {
+        roomBtn.click();
+        await waitFor(() => /^#\/room\//.test(win().location.hash || '') && !!doc().querySelector('#screen [data-act="leave"]'), 8000);
+        const leaveBtn = doc().querySelector('#screen [data-act="leave"]');
+        if (leaveBtn) {
+          leaveBtn.click();
+          await waitFor(() => /^#\/online/.test(win().location.hash || ''), 8000);
+        }
+      }
+      await sleepMs(350);
+      const netStats = win().__maNet && typeof win().__maNet.getStats === 'function'
+        ? win().__maNet.getStats()
+        : null;
+      report.stateBLeaks = netStats ? netStats.stateBLeaks : 0;
+      report.netStats = netStats;
+      report.restoreMs = Math.max(report.disconnectRestoreMs, report.reloadRestoreMs);
+      report.errs = window.__maErrs.slice(0, 12);
+      fpsStop = true;
+      report.avgFps = Math.round((fpsFrames * 1000) / Math.max(1, performance.now() - fpsStart));
+      report.durationMs = Math.round(performance.now() - tStart);
+      report.ok = report.matchesCompleted === matchesTarget
+        && report.disconnectInjected
+        && report.reloadInjected
+        && report.restoreMs >= 0
+        && report.restoreMs < 2000
+        && report.timerRestored
+        && report.actSeqRewind === 0
+        && report.stateBLeaks === 0
+        && report.errs.length === 0;
+      window.__soakDone = true;
+      return report;
+    } catch (e) {
+      window.__maErrs.push(String((e && e.message) || e));
+      return fail('exception:' + String((e && e.message) || e));
+    }
+  }
+
   if (q.has('bench')) bench();
+  else if (q.has('soak')) soak();
 </script>
 </body>
 </html>

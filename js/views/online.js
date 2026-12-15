@@ -6,9 +6,9 @@
 
 import {
   SEAT_ORDER,
-  nickname, setNickname, createRoom, joinRoom, joinAsSpectator, resumeRoom, roomExists, normalizeCode,
+  nickname, setNickname, createRoom, joinRoom, joinAsSpectator, resumeRoom, resumeRoomDetailed, roomExists, normalizeCode,
   currentSession, patchMeta, startGame, backToLobby, closeRoom, settingsOf, inviteLink,
-  fetchLeaderboard, fetchPublicRooms, playerId, closeSession,
+  fetchLeaderboard, fetchPublicRooms, playerId, closeSession, clearSavedRoomSession,
 } from '../core/net.js';
 import {
   STAKES, START_POINTS, MIN_STAKE, REFILL_AMOUNT,
@@ -846,11 +846,19 @@ export function renderRoom(root, params, ctx) {
 
   (async () => {
     if (!session || session.code !== code) {
-      session = await resumeRoom(code);
-      if (!session) {
+      const res = await resumeRoomDetailed(code);
+      if (res && res.ok && res.session) {
+        session = res.session;
+      } else {
+        if (res && (res.reason === 'ended' || res.reason === 'closed' || res.reason === 'not_found')) {
+          clearSavedRoomSession();
+          toast('방이 끝났습니다', 2200);
+          ctx.go('#/lobby');
+          return;
+        }
         const meta = await roomExists(code).catch(() => null);
-        toast(meta ? '이 방에 참여할 수 없습니다' : '방을 찾을 수 없습니다', 2400);
-        ctx.go('#/online');
+        toast(meta ? '이 방에 참여할 수 없습니다' : '방이 끝났습니다', 2400);
+        ctx.go(meta ? '#/online' : '#/lobby');
         return;
       }
     }
@@ -866,7 +874,7 @@ export function renderRoom(root, params, ctx) {
     const isHost = session.seat === 'A';
     const isSpec = !!session.isSpectator;
     const meta0 = session.meta || {};
-    if (isSpec && meta0.status === 'playing' && meta0.gameId) {
+    if (meta0.status === 'playing' && meta0.gameId) {
       navigating = true;
       ctx.go(`#/game/${meta0.gameId}?mode=online&room=${code}`);
       return;
