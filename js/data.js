@@ -2,7 +2,7 @@
    data.js — 게임 카탈로그 · 규칙서 · 버전
    ========================================================================== */
 
-export const APP_VERSION = '7.28.1';
+export const APP_VERSION = '7.29.0';
 
 export const PERSONAS = [
   { id: 'cautious', name: '신중형', icon: '🧊', desc: '확실할 때만 승부' },
@@ -1372,6 +1372,35 @@ const RULES_EL = `
 </ul>
 `;
 
+const RULES_ERC = `
+<h4>한눈에</h4>
+<p><b>60분 교대(5분 × 12틱)</b> 동안 <b>진료실(베드) 3개</b>를 운영하며 환자를 배정하는 턴제 우선순위 스케줄링 전략 게임입니다. 실시간 압박 없이 매 틱의 배정 판단으로 승부합니다.</p>
+<div class="kv"><span>인원</span><span>1인 기록 · AI 대전 · 온라인 1:1</span></div>
+<div class="kv"><span>교대 · 진료실</span><span>60분 (5분 × 12틱) · 베드 3개</span></div>
+<div class="kv"><span>난이도</span><span>🌱 인턴 · ⚔️ 전문의 · 🔥 응급실장</span></div>
+
+<h4>진행</h4>
+<ul>
+  <li>대기실의 <b>환자 카드를 탭</b>하면 가장 오래 비어 있던 진료실(베드)에 자동 배정됩니다.</li>
+  <li>배정을 마친 뒤 <b>[다음 5분 진행]</b>을 누르면 시간이 5분 흐르며 처치·검사 복귀·신규 유입이 처리됩니다.</li>
+  <li><b>일반 환자</b> — 중증도 ★1~★3, 처치 5~15분.</li>
+  <li><b>검사 대기 환자</b> — 초진 5분 후 자동으로 검사실로 이동해 베드를 반환합니다. <b>2틱(10분) 뒤</b> 결과를 들고 대기실에 복귀하며, 최종 처치 10분을 마치면 완료됩니다.</li>
+  <li><b>돌발 응급 환자</b> — 경고 배너와 함께 난입합니다. <b>골든타임</b> 안에 베드에 배정해야 합니다.</li>
+</ul>
+
+<h4>점수</h4>
+<ul>
+  <li><b>일반 처치 완료</b> — 중증도 × 10점 (★1 +10 / ★2 +20 / ★3 +30).</li>
+  <li><b>검사 대기 최종 완료</b> — 중증도 × 10 + 10점 (+30 / +40).</li>
+  <li><b>돌발 응급</b> — 골든타임 내 배정 즉시 <b>+30점</b>, 처치 완료 <b>+20점</b>. 놓치면 <b>-40점 &amp; ER 생명력 -1</b> (생명력 3 소진 시 조기 종료).</li>
+  <li><b>대기실 초과 이탈</b> — 대기실 정원(인턴 8 · 전문의 6 · 응급실장 5) 초과 시 새 환자 이탈 <b>-10점</b>.</li>
+</ul>
+
+<h4>이기는 감각</h4>
+<p><b>검사 대기 환자의 초진(5분)을 먼저 돌려 베드를 비우고</b>, 검사실에 가 있는 2틱 동안 짧은 일반 환자를 끼워 넣으세요. 돌발 응급이 난입할 틱을 대비해 베드 순환 리듬을 맞추는 것이 고득점의 핵심입니다.</p>
+<div class="callout">AI 대전과 온라인 1:1은 <b>완전히 같은 시드(동일한 환자 유입 흐름)</b>로 각자의 응급실을 운영해 최종 점수를 겨룹니다.</div>
+`;
+
 export const GAMES = [
   {
     id: 'blackwhite',
@@ -1899,6 +1928,12 @@ export const GAMES = [
     desc: '매 라운드 봉쇄 층을 피해 비공개 목표 층을 호출하세요! 같은 층에 3인 이상 몰리면 혼잡 0점이 되는 3~8인 동시 예측 심리전.',
     playable: true, phase: 20, accent: 'cyan', icon: '🛗', rules: RULES_EL,
   },
+  {
+    id: 'erclinic', name: '응급실 5분 대기조', sub: 'ER 5-MIN TRIAGE', players: 2, playersLabel: '1~2인',
+    genres: ['전략', '판단', '시간'], roundLabel: '60분 교대 · 3단계',
+    desc: '60분(12틱) 동안 진료실 3개에 일반·검사 대기·돌발 응급 환자를 배정하세요! 검사 복귀 타이밍과 골든타임이 승부를 가르는 우선순위 전략 게임.',
+    playable: true, phase: 22, accent: 'cyan', icon: '🏥', rules: RULES_ERC,
+  },
 ];
 
 export const ORIGINAL_NAMES = {
@@ -1968,6 +2003,7 @@ export const ORIGINAL_NAMES = {
   chainauction:    { name: '체인 옥션', sub: 'CHAIN AUCTION' },
   suspicionbet:    { name: '서스피션 베팅', sub: 'SUSPICION BET' },
   elevator:        { name: '엘리베이터 코드', sub: 'ELEVATOR' },
+  erclinic:        { name: '응급실 5분 대기조', sub: 'ER 5-MIN TRIAGE' },
 };
 
 export function useOriginalNames() {

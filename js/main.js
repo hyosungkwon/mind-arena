@@ -91,6 +91,7 @@ const GAME_LOADERS = {
   chainauction: () => import('./games/chainauction.js').then((m) => m.mountChainAuction),
   suspicionbet: () => import('./games/suspicionbet.js').then((m) => m.mountSuspicionBet),
   elevator: () => import('./games/elevator.js').then((m) => m.mountElevator),
+  erclinic: () => import('./games/erclinic.js').then((m) => m.mountErClinic),
 };
 
 const screen = $('#screen');

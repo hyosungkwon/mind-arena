@@ -7769,3 +7769,227 @@ button.lw-card:hover { transform: translateY(-2px); border-color: var(--gold-hi)
 .el-rev-riders { flex: 1; min-width: 0; font-size: 12px; color: var(--ink); word-break: keep-all; }
 .el-rev-cnt { flex: none; font-size: 11.5px; font-weight: 700; color: var(--ink-dim); }
 .el-rev-row.is-jammed .el-rev-cnt { color: var(--red); }
+
+/* ---------- 응급실 5분 대기조 (erclinic) ---------- */
+.erc-best-chip {
+  float: right;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gold-hi);
+}
+.erc-hud {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.erc-hud-item {
+  padding: 8px 8px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.erc-hud-item span { font-size: 11px; color: var(--ink-mute); }
+.erc-hud-item b { font-family: var(--font-num); font-size: 16px; color: var(--gold-hi); line-height: 1.2; }
+.erc-hud-item small { font-size: 11px; color: var(--ink-dim); font-family: var(--font-num); }
+
+.erc-alert {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--red-soft);
+  border: 1px solid var(--red);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.erc-sec-hd {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+.erc-beds {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.erc-bed {
+  padding: 8px 7px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px dashed var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 82px;
+}
+.erc-bed.is-busy {
+  border-style: solid;
+  border-color: var(--gold);
+  background: var(--panel-2);
+}
+.erc-bed.is-busy.is-lab { border-color: var(--cyan); }
+.erc-bed.is-busy.is-emerg { border-color: var(--red); background: var(--red-soft); }
+.erc-bed-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink-mute);
+}
+.erc-bed-st { font-weight: 700; color: var(--gold-hi); }
+.erc-bed.is-emerg .erc-bed-st { color: var(--red); }
+.erc-bed-empty-body {
+  margin: auto 0;
+  font-size: 11px;
+  color: var(--ink-faint);
+  text-align: center;
+  line-height: 1.35;
+}
+.erc-bed-name {
+  font-size: 12.5px;
+  color: var(--ink);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.erc-bed-rem {
+  margin-top: auto;
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.erc-lab-strip {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--cyan-soft);
+  border: 1px solid var(--cyan);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.erc-lab-k { font-size: 11.5px; font-weight: 800; color: var(--cyan); }
+.erc-lab-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.erc-lab-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--ink);
+}
+
+.erc-queue {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.erc-qcard {
+  width: 100%;
+  min-height: 64px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  transition: border-color .15s ease, transform .1s ease;
+}
+.erc-qcard:not(:disabled):active { transform: scale(.99); }
+.erc-qcard:disabled { opacity: .6; cursor: not-allowed; }
+.erc-qcard.is-lab, .erc-qcard.is-lab-final { border-color: var(--cyan); }
+.erc-qcard.is-lab-final { background: var(--cyan-soft); }
+.erc-qcard.is-emerg { border-color: var(--red); background: var(--red-soft); }
+
+.erc-qtop, .erc-qmid, .erc-qfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.erc-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--panel-3);
+  color: var(--ink-dim);
+}
+.erc-tag.sev-1 { background: var(--green-soft); color: var(--green); }
+.erc-tag.sev-2 { background: var(--gold-soft); color: var(--gold-hi); }
+.erc-tag.sev-3 { background: var(--red-soft); color: var(--red); }
+.erc-tag.is-lab { background: var(--cyan-soft); color: var(--cyan); }
+.erc-tag.is-emerg { background: var(--red); color: var(--bg); }
+
+.erc-dur { font-family: var(--font-num); font-size: 11.5px; font-weight: 700; color: var(--ink-dim); }
+.erc-sym { font-size: 14px; color: var(--ink); word-break: keep-all; }
+.erc-pts { font-family: var(--font-num); font-size: 12px; font-weight: 800; color: var(--gold-hi); flex: none; }
+.erc-golden { font-family: var(--font-num); font-size: 11.5px; font-weight: 800; color: var(--red); flex: none; }
+.erc-qfoot { font-size: 11px; color: var(--ink-mute); }
+.erc-wait { font-family: var(--font-num); color: var(--ink-dim); }
+
+.erc-empty-q {
+  padding: 16px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px dashed var(--line);
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+.erc-log {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.erc-log-line { font-size: 12px; color: var(--ink-dim); line-height: 1.4; }
+.erc-log-line.is-done { color: var(--green); }
+.erc-log-line.is-emerg-miss, .erc-log-line.is-overflow { color: var(--red); }
+.erc-log-line.is-lab-back, .erc-log-line.is-lab-out { color: var(--cyan); }
+.erc-actions { margin-top: 10px; }
+
+.erc-res-grid {
+  margin: 14px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.erc-res-item {
+  padding: 9px 6px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.erc-res-item span { font-size: 11px; color: var(--ink-mute); }
+.erc-res-item b { font-family: var(--font-num); font-size: 15px; color: var(--gold-hi); }

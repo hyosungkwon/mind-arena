@@ -20,8 +20,8 @@ function check(name, pass, detail) {
   results.push({ name, pass: !!pass, detail });
 }
 
-/* 0. 카탈로그 66종 불변 확인 */
-check('GAMES.length === 66', GAMES.length === 66, `actual=${GAMES.length}`);
+/* 0. 카탈로그 67종 불변 확인 (erclinic 소유자 지정 예외 포함) */
+check('GAMES.length === 67', GAMES.length === 67, `actual=${GAMES.length}`);
 
 /* 1. 레벨 미지정·잘못된 값 → normal 기본값 & 표 값 검증 */
 const defOk = BOT_LEVEL_DEFAULT === 'normal'

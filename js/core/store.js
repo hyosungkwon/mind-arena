@@ -288,6 +288,7 @@ export const MATCH_DEFAULTS = {
   chainauction: { seats: 4, rounds: 5, chips: 30, fillAi: true, timer: 30 },
   suspicionbet: { seats: 4, rounds: 5, chips: 30, fillAi: true, timer: 30 },
   elevator: { seats: 5, fillAi: true, timer: 25 },
+  erclinic: { diff: 'specialist', shiftMin: 60, beds: 3, seed: 0 },
 };
 
 export function matchPrefs(gameId) {

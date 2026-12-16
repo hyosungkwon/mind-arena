@@ -55,6 +55,17 @@ export const RECORD_CATALOG = [
       { id: 'grid_5', label: '어려움 · 5×5' },
     ],
   },
+  {
+    id: 'erclinic',
+    name: '응급실 5분 대기조',
+    metric: 'high',
+    metricLabel: '최고 점수',
+    buckets: [
+      { id: 'diff_intern', label: '🌱 인턴' },
+      { id: 'diff_specialist', label: '⚔️ 전문의' },
+      { id: 'diff_chief', label: '🔥 응급실장' },
+    ],
+  },
 ];
 
 export function recordMeta(gameId) {

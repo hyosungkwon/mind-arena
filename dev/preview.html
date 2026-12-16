@@ -305,13 +305,20 @@
       if (f) { f.click(); await sleepMs(500); return true; }
       return false;
     }
+    if (id === 'erclinic') {
+      const p = doc().querySelector('#screen [data-idx]:not([disabled])');
+      if (p) { p.click(); await sleepMs(200); }
+      const t = doc().querySelector('#screen [data-act="tick"]:not([disabled])');
+      if (t) { t.click(); await sleepMs(400); return true; }
+      return !!p;
+    }
     return false;
   }
 
   async function bench() {
     const report = [];
     window.__maReport = report;
-    window.__maGames66 = GAMES.length === 66; // Phase 21: 카탈로그 66종 고정(새 게임 추가 금지)
+    window.__maGames67 = GAMES.length === 67; // Phase 22: 카탈로그 67종 고정(erclinic 소유자 지정 예외 반영)
     /* 주의: iframe이 문서를 갈아끼우면 contentDocument/WindowProxy가 바뀌므로
        매번 새로 읽는다(예전엔 처음 잡은 문서를 계속 재서 앞 화면을 쟀다). */
     const doc = () => frame.contentDocument;
