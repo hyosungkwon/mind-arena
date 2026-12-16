@@ -2,7 +2,7 @@
    main.js — 부트스트랩 · 해시 라우터 · 상단/설정
    ========================================================================== */
 
-import { $, esc, openModal, toast, icons, closeAllModals } from './core/ui.js';
+import { $, esc, openModal, toast, icons, closeAllModals, hasOpenModal, closeTopModal } from './core/ui.js';
 import { loadState, setPlayers, setPref, hiddenAutoRuleCount, resetAutoRules } from './core/store.js';
 import { setSound, soundOn, setBgm, bgmOn, sfx } from './core/sfx.js';
 import { initFx } from './core/fx.js';
@@ -102,20 +102,54 @@ let renderSeq = 0; // 동적 import 경합 방지 토큰
 let activeGame = null; // 현재 마운트된 게임 화면 정보(모바일 뒤로가기 가드용)
 let leaveModalOpen = false;
 let suppressHashOnce = false;
+const BACK_EXIT_WINDOW_MS = 2000;
+const BACK_DEBOUNCE_MS = 220;
+
 let navSeq = 0;
 let currentNavSeq = 0;
+let currentNavDepth = 0;
+let lastBackHandledAt = 0;
+let lastExitPromptAt = 0;
+let exitingApp = false;
+let currentRouteHash = '';
+let currentRouteHref = '';
+
+function normalizeHash(hash) {
+  const raw = String(hash || '').trim();
+  if (!raw) return '#/lobby';
+  return raw.startsWith('#') ? raw : `#/${raw.replace(/^\/+/, '')}`;
+}
+
+function buildHref(hash) {
+  return `${location.pathname}${location.search}${normalizeHash(hash)}`;
+}
+
+function parseHashString(hashStr) {
+  const raw = (hashStr || '').replace(/^#\/?/, '');
+  const [pathPart, queryPart] = raw.split('?');
+  const segs = pathPart.split('/').filter(Boolean);
+  return { segs, params: new URLSearchParams(queryPart || '') };
+}
 
 function stampHistorySeq() {
   try {
     const st = history.state;
     if (st && typeof st.maSeq === 'number') {
       currentNavSeq = st.maSeq;
+      if (typeof st.maDepth === 'number') currentNavDepth = st.maDepth;
       if (st.maSeq > navSeq) navSeq = st.maSeq;
       return;
     }
     const next = ++navSeq;
-    history.replaceState({ ...(st && typeof st === 'object' ? st : {}), maSeq: next }, '', location.href);
+    const depth = currentNavDepth + (navSeq > 1 ? 1 : 0);
+    const guardFlags = depth >= 1 ? { __backGuard: true, maBackGuard: true } : { maBase: true };
+    history.replaceState(
+      { ...(st && typeof st === 'object' ? st : {}), ...guardFlags, hash: location.hash || '#/lobby', maSeq: next, maDepth: depth },
+      '',
+      location.href,
+    );
     currentNavSeq = next;
+    currentNavDepth = depth;
   } catch { /* noop */ }
 }
 
@@ -138,18 +172,34 @@ function isActiveMatchPlaying() {
   return !isScreenOnSetupOrResult();
 }
 
-function armBackGuard(hash, href) {
+function armBackGuard(hash = location.hash, href = location.href, { force = false } = {}) {
   try {
-    if (window.__maAllowLeaveOnce) return;
-    if (location.hash !== hash) return;
-    if (history.state && history.state.maBackGuard && history.state.hash === hash) {
-      if (typeof history.state.maSeq === 'number') currentNavSeq = history.state.maSeq;
+    if (exitingApp || window.__maAllowLeaveOnce) return;
+    const targetHash = normalizeHash(hash || location.hash);
+    const targetHref = href || buildHref(targetHash);
+    const st = history.state;
+    if (!force && st && st.__backGuard && typeof st.maSeq === 'number') {
+      currentNavSeq = st.maSeq;
+      if (typeof st.maDepth === 'number') currentNavDepth = st.maDepth;
+      if (st.hash !== targetHash || location.href !== targetHref) {
+        history.replaceState(
+          { ...st, __backGuard: true, maBackGuard: true, hash: targetHash, maSeq: st.maSeq, maDepth: currentNavDepth },
+          '',
+          targetHref,
+        );
+      }
       return;
     }
     stampHistorySeq();
     const gSeq = ++navSeq;
-    history.pushState({ maBackGuard: true, hash, maSeq: gSeq }, '', href || location.href);
+    const gDepth = currentNavDepth + 1;
+    history.pushState(
+      { __backGuard: true, maBackGuard: true, hash: targetHash, maSeq: gSeq, maDepth: gDepth },
+      '',
+      targetHref,
+    );
     currentNavSeq = gSeq;
+    currentNavDepth = gDepth;
   } catch { /* noop */ }
 }
 
@@ -205,10 +255,7 @@ function openLeaveConfirmModal({ isOnline = false, room = null, targetHash = '' 
 }
 
 function parseHash() {
-  const raw = (location.hash || '').replace(/^#\/?/, '');
-  const [pathPart, queryPart] = raw.split('?');
-  const segs = pathPart.split('/').filter(Boolean);
-  return { segs, params: new URLSearchParams(queryPart || '') };
+  return parseHashString(location.hash);
 }
 
 function teardown() {
@@ -244,6 +291,9 @@ function render() {
   stampHistorySeq();
   const { segs, params } = parseHash();
   const route = segs[0] || 'lobby';
+  currentRouteHash = normalizeHash(location.hash);
+  currentRouteHref = location.href;
+  if (route !== 'lobby') lastExitPromptAt = 0;
   /* 화면을 떠나는 순간에도 진행 중이던 온라인 판이면 몰수패로 정산한다.
      (뒤로가기·해시 이동처럼 게임 화면의 나가기 버튼을 거치지 않는 경우 포함) */
   if (mountedOnline) {
@@ -449,58 +499,150 @@ function updateTabs(route) {
 }
 
 export function go(hash) {
-  if (location.hash === hash) render();
-  else location.hash = hash;
+  const targetHash = normalizeHash(hash);
+  if (location.hash === targetHash) {
+    window.__maAllowLeaveOnce = false;
+    render();
+    return;
+  }
+  const targetHref = buildHref(targetHash);
+  const st = history.state;
+  if (st && st.__backGuard && typeof st.maSeq === 'number') {
+    try {
+      history.replaceState(
+        { ...st, __backGuard: true, maBackGuard: true, hash: targetHash, maSeq: st.maSeq, maDepth: currentNavDepth },
+        '',
+        targetHref,
+      );
+      window.__maAllowLeaveOnce = false;
+      lastExitPromptAt = 0;
+      render();
+      return;
+    } catch { /* fallback to hash assignment */ }
+  }
+  lastExitPromptAt = 0;
+  location.hash = targetHash;
+}
+
+function suppressNextHashChangeIfNeeded(prevHash) {
+  if (location.hash !== prevHash) {
+    suppressHashOnce = true;
+    window.setTimeout(() => { suppressHashOnce = false; }, 80);
+  }
 }
 
 function onPopState(e) {
+  if (exitingApp) return;
+
   const st = e && e.state;
   const stSeq = st && typeof st.maSeq === 'number' ? st.maSeq : null;
+  const stDepth = st && typeof st.maDepth === 'number' ? st.maDepth : 0;
   const isBackward = stSeq !== null && stSeq < currentNavSeq;
-  if (stSeq !== null) currentNavSeq = stSeq;
+  if (stSeq !== null) {
+    currentNavSeq = stSeq;
+    currentNavDepth = stDepth;
+  }
 
   if (window.__maAllowLeaveOnce) {
     window.__maAllowLeaveOnce = false;
     return;
   }
-  // 프로그래밍 방식의 location.hash 변경(stSeq === null)은 뒤로가기가 아니므로 onHashChange에 맡긴다
+  // 프로그래밍 방식의 location.hash 변경(stSeq === null)이나 앞으로가기는 onHashChange에 맡긴다
   if (!isBackward) return;
-  if (!activeGame) return;
-  if (!isActiveMatchPlaying()) {
-    // 설정·결과·관전 화면에서는 확인 팝업 없이 뒤로가기 1회로 바로 나간다
-    if (location.hash === activeGame.hash) {
-      window.__maAllowLeaveOnce = true;
-      const dest = activeGame.isOnline
+
+  const now = Date.now();
+  const prevHash = currentRouteHash || '#/lobby';
+  const prevHref = currentRouteHref || buildHref(prevHash);
+
+  // 220ms 내 연속 뒤로가기 중복 처리 방지 (가드는 복구해 이탈 차단)
+  if (now - lastBackHandledAt < BACK_DEBOUNCE_MS) {
+    suppressNextHashChangeIfNeeded(prevHash);
+    armBackGuard(prevHash, prevHref, { force: true });
+    return;
+  }
+  lastBackHandledAt = now;
+
+  // [우선순위 1] 열려 있는 모달·팝업·바텀시트·드로어가 있으면 최상단 1개만 닫는다
+  if (hasOpenModal()) {
+    suppressNextHashChangeIfNeeded(prevHash);
+    closeTopModal();
+    armBackGuard(prevHash, prevHref, { force: true });
+    return;
+  }
+  if (socialOverlay && typeof socialOverlay.isOpen === 'function' && socialOverlay.isOpen()) {
+    suppressNextHashChangeIfNeeded(prevHash);
+    socialOverlay.close();
+    armBackGuard(prevHash, prevHref, { force: true });
+    return;
+  }
+
+  // [우선순위 2] 게임 화면
+  if (activeGame) {
+    if (isActiveMatchPlaying()) {
+      // 진행 중인 게임(온라인·AI)은 화면을 유지하고 나가기 확인 모달을 띄운다
+      const fallbackDest = activeGame.isOnline
         ? (activeGame.code ? `#/room/${activeGame.code}` : '#/online')
         : '#/lobby';
-      go(dest);
+      const targetHash = location.hash && location.hash !== activeGame.hash
+        ? location.hash
+        : fallbackDest;
+      suppressNextHashChangeIfNeeded(activeGame.hash);
+      armBackGuard(activeGame.hash, activeGame.href, { force: true });
+      openLeaveConfirmModal({
+        isOnline: activeGame.isOnline,
+        room: mountedOnline ? mountedOnline.room : null,
+        targetHash,
+      });
+      return;
+    }
+    // 설정·결과·관전 화면에서는 확인 팝업 없이 뒤로가기 1회로 복귀한다
+    const isSpec = activeGame.isOnline && currentSession() && currentSession().isSpectator;
+    const dest = activeGame.isOnline
+      ? (isSpec ? '#/online' : (activeGame.code ? `#/room/${activeGame.code}` : '#/online'))
+      : '#/lobby';
+    suppressNextHashChangeIfNeeded(prevHash);
+    if (isSpec) closeSession({ silent: true }).catch(() => {});
+    lastExitPromptAt = 0;
+    armBackGuard(dest, buildHref(dest), { force: true });
+    render();
+    return;
+  }
+
+  // [우선순위 2b] 서브 화면(#/stats, #/online, #/room/...)에서는 기본 화면(#/lobby 또는 #/online)으로 복귀
+  const { segs } = parseHashString(prevHash);
+  const prevRoute = segs[0] || 'lobby';
+  if (prevRoute !== 'lobby') {
+    const dest = prevRoute === 'room' ? '#/online' : '#/lobby';
+    suppressNextHashChangeIfNeeded(prevHash);
+    lastExitPromptAt = 0;
+    armBackGuard(dest, buildHref(dest), { force: true });
+    render();
+    return;
+  }
+
+  // [우선순위 3] 메인(#/lobby) 초기 상태:
+  // 2초 이내 재입력 시 가드·베이스 엔트리를 소진하며 실제 이탈, 아니면 토스트 후 가드 재장착
+  if (lastExitPromptAt > 0 && (now - lastExitPromptAt) <= BACK_EXIT_WINDOW_MS) {
+    exitingApp = true;
+    lastExitPromptAt = 0;
+    const steps = -(currentNavDepth + 1);
+    try {
+      if (steps === -1) history.back();
+      else history.go(steps);
+    } catch {
+      try { history.back(); } catch { /* noop */ }
     }
     return;
   }
 
-  // 모바일 하드웨어 뒤로가기·제스처 백을 가로채 게임 화면을 유지하고 확인 팝업을 띄운다
-  const targetHash = location.hash !== activeGame.hash
-    ? (location.hash || (activeGame.isOnline ? (activeGame.code ? `#/room/${activeGame.code}` : '#/online') : '#/lobby'))
-    : (activeGame.isOnline ? (activeGame.code ? `#/room/${activeGame.code}` : '#/online') : '#/lobby');
-
-  if (location.hash !== activeGame.hash) {
-    suppressHashOnce = true;
-    window.setTimeout(() => { suppressHashOnce = false; }, 60);
-  }
-  try {
-    const gSeq = ++navSeq;
-    history.pushState({ maBackGuard: true, hash: activeGame.hash, maSeq: gSeq }, '', activeGame.href);
-    currentNavSeq = gSeq;
-  } catch { /* noop */ }
-
-  openLeaveConfirmModal({
-    isOnline: activeGame.isOnline,
-    room: mountedOnline ? mountedOnline.room : null,
-    targetHash,
-  });
+  lastExitPromptAt = now;
+  suppressNextHashChangeIfNeeded(prevHash);
+  armBackGuard(prevHash, prevHref, { force: true });
+  toast('한 번 더 누르면 나갑니다', BACK_EXIT_WINDOW_MS);
 }
 
 function onHashChange() {
+  if (exitingApp) return;
   if (suppressHashOnce) {
     suppressHashOnce = false;
     return;
@@ -510,12 +652,8 @@ function onHashChange() {
   } else if (activeGame && activeGame.isOnline && isActiveMatchPlaying() && location.hash !== activeGame.hash) {
     const dest = location.hash || (activeGame.code ? `#/room/${activeGame.code}` : '#/online');
     suppressHashOnce = true;
-    window.setTimeout(() => { suppressHashOnce = false; }, 60);
-    try {
-      const gSeq = ++navSeq;
-      history.pushState({ maBackGuard: true, hash: activeGame.hash, maSeq: gSeq }, '', activeGame.href);
-      currentNavSeq = gSeq;
-    } catch { /* noop */ }
+    window.setTimeout(() => { suppressHashOnce = false; }, 80);
+    armBackGuard(activeGame.hash, activeGame.href, { force: true });
     openLeaveConfirmModal({
       isOnline: true,
       room: mountedOnline ? mountedOnline.room : null,
@@ -786,10 +924,34 @@ function boot() {
 
   window.addEventListener('popstate', onPopState);
   window.addEventListener('hashchange', onHashChange);
-  // 실제 사용자 제스처(시작 버튼·보드 탭 등) 시점에 뒤로가기 가드를 보강해
-  // 모바일 Chrome의 History Manipulation Intervention으로 가드가 생략되지 않도록 보장
+  window.addEventListener('ma:modal', (e) => {
+    if (e && e.detail && e.detail.open) {
+      armBackGuard(currentRouteHash || location.hash, currentRouteHref || location.href);
+    }
+  });
+  // 내부 해시 링크(하단 탭·브랜드 홈)는 중복 히스토리 누적 없이 go()로 전환하고,
+  // 실제 사용자 제스처 시점에 뒤로가기 가드를 보강한다.
   document.addEventListener('click', (e) => {
-    if (!activeGame || window.__maAllowLeaveOnce) return;
+    const link = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null;
+    if (link && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !link.target) {
+      const href = link.getAttribute('href');
+      if (href) {
+        e.preventDefault();
+        if (activeGame && isActiveMatchPlaying() && !window.__maAllowLeaveOnce) {
+          const sameGame = href.startsWith(`#/game/${activeGame.id}`);
+          if (!sameGame) {
+            openLeaveConfirmModal({
+              isOnline: activeGame.isOnline,
+              room: mountedOnline ? mountedOnline.room : null,
+              targetHash: href,
+            });
+            return;
+          }
+        }
+        go(href);
+        return;
+      }
+    }
     if (e.target && e.target.closest) {
       if (e.target.closest('[data-leave-modal="1"]')) return;
       if (mountedOnline && mountedOnline.room && mountedOnline.room.isHost
@@ -798,8 +960,11 @@ function boot() {
       }
     }
     window.setTimeout(() => {
-      if (activeGame && !window.__maAllowLeaveOnce && location.hash === activeGame.hash && isActiveMatchPlaying()) {
+      if (exitingApp || window.__maAllowLeaveOnce) return;
+      if (activeGame && location.hash === activeGame.hash && isActiveMatchPlaying()) {
         armBackGuard(activeGame.hash, activeGame.href);
+      } else {
+        armBackGuard(currentRouteHash || location.hash, currentRouteHref || location.href);
       }
     }, 0);
   }, true);
@@ -830,7 +995,15 @@ function boot() {
   } else if (!location.hash) {
     location.replace('#/lobby');
   }
+  // 앱 진입 기본 엔트리(depth 0)를 정규화한 뒤 첫 렌더 직후 가드 엔트리 1개를 쌓는다
+  try {
+    navSeq = 1;
+    currentNavSeq = 1;
+    currentNavDepth = 0;
+    history.replaceState({ maBase: true, maSeq: 1, maDepth: 0, hash: normalizeHash(location.hash) }, '', location.href);
+  } catch { /* noop */ }
   render();
+  armBackGuard(location.hash, location.href);
 
   // 새로고침 시 해시가 로비/빈 상태라도 sessionStorage 'ma_room'에 활성 방이 있으면 자동 재입장
   const savedRoom = !deepRoom ? readSavedRoomSession() : null;

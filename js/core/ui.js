@@ -156,6 +156,17 @@ export function closeAllModals(opts = {}) {
   stack.slice().forEach((fn) => fn(opts));
 }
 
+export function hasOpenModal() {
+  return stack.length > 0;
+}
+
+export function closeTopModal(opts = {}) {
+  if (!stack.length) return false;
+  const top = stack[stack.length - 1];
+  top(opts);
+  return true;
+}
+
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && stack.length) stack[stack.length - 1]();
 });

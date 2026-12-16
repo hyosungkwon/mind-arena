@@ -289,6 +289,15 @@ export function mountGameSocial({ mode = 'ai', room = null, persona = 'cautious'
   paintDock();
 
   return {
+    isOpen() {
+      return !dead && open;
+    },
+    close() {
+      if (dead || !open) return false;
+      open = false;
+      paintDock();
+      return true;
+    },
     destroy() {
       dead = true;
       if (aiReplyTimer) window.clearTimeout(aiReplyTimer);

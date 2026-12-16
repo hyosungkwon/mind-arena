@@ -1159,8 +1159,8 @@ export function renderLobby(root, params, ctx) {
           sfx.tap();
           api.close();
           if (b.dataset.rp === 'again') showPick();
-          else if (b.dataset.rp === 'online') location.hash = `#/online?game=${g.id}`;
-          else location.hash = `#/game/${g.id}?mode=ai`;
+          else if (b.dataset.rp === 'online') (ctx && ctx.go ? ctx.go(`#/online?game=${g.id}`) : (location.hash = `#/online?game=${g.id}`));
+          else (ctx && ctx.go ? ctx.go(`#/game/${g.id}?mode=ai`) : (location.hash = `#/game/${g.id}?mode=ai`));
         });
       };
       showPick();
@@ -1208,7 +1208,8 @@ export function renderLobby(root, params, ctx) {
     }
     if (t.dataset.go) {
       sfx.tap();
-      location.hash = t.dataset.go;
+      if (ctx && ctx.go) ctx.go(t.dataset.go);
+      else location.hash = t.dataset.go;
       return;
     }
     if (t.dataset.rule) {
