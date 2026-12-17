@@ -2422,7 +2422,7 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
 }
 .mn-vote-btn:active { transform: scale(.96); }
 .mn-vote-btn b {
-  font-family: var(--font-display);
+  font-family: var(--font-display); font-weight: 400;
   font-size: 28px;
   letter-spacing: .06em;
   line-height: 1;
@@ -2609,7 +2609,7 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
   border-color: rgba(127, 196, 219, .28);
 }
 .yt-roll-name { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.yt-roll-name b { font-family: var(--font-display); font-size: 26px; line-height: 1; color: var(--gold-hi); }
+.yt-roll-name b { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1; color: var(--gold-hi); }
 .yt-roll-name span { font-size: 12px; font-weight: 700; color: var(--ink-mute); }
 .yt-throw-btn { margin-bottom: 10px; }
 .yt-move-panel { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
@@ -2700,7 +2700,7 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
   background: linear-gradient(160deg, rgba(255, 95, 109, .16), rgba(0, 0, 0, .26));
 }
 .sv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink-mute); font-weight: 700; }
-.sv-row b { font-family: var(--font-display); font-size: 22px; color: var(--gold-hi); letter-spacing: .02em; }
+.sv-row b { font-family: var(--font-display); font-weight: 400; font-size: 22px; color: var(--gold-hi); letter-spacing: .02em; }
 .sv-sub { margin-top: 4px; font-size: 12px; color: var(--ink-dim); word-break: keep-all; }
 
 .soc-picks {
@@ -2722,7 +2722,7 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
   transition: transform .12s ease, border-color .16s ease;
 }
 .soc-pick:not([disabled]):active { transform: scale(.95); }
-.soc-pick b { font-family: var(--font-display); font-size: 26px; line-height: 1; color: var(--gold-hi); }
+.soc-pick b { font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1; color: var(--gold-hi); }
 .soc-pick span { font-size: 11px; font-weight: 700; color: var(--ink-mute); }
 .soc-pick.is-zero {
   border-color: rgba(255, 95, 109, .45);
@@ -3320,7 +3320,7 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
   background: linear-gradient(168deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
 }
 .bw2-bidbox-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--ink-mute); }
-.bw2-bid-val b { font-family: var(--font-display); font-size: 26px; color: var(--gold-hi); }
+.bw2-bid-val b { font-family: var(--font-display); font-weight: 400; font-size: 26px; color: var(--gold-hi); }
 .bw2-bid-val i { font-style: normal; font-size: 11px; color: var(--ink-mute); margin-left: 1px; }
 .bw2-range { width: 100%; margin: 10px 0 8px; accent-color: var(--gold); }
 .bw2-presets { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -4333,7 +4333,7 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
   gap: 4px;
   box-shadow: 0 12px 24px -14px rgba(0, 0, 0, .95);
 }
-.dp-card b { font-family: var(--font-display); font-size: 38px; line-height: 1; }
+.dp-card b { font-family: var(--font-display); font-weight: 400; font-size: 38px; line-height: 1; }
 .dp-card i { font-style: normal; font-size: 10.5px; font-weight: 800; }
 .dp-card.c-red { background: linear-gradient(160deg, #861e32, #3e0d17); border-color: rgba(255, 120, 135, .75); color: #ffe5e9; }
 .dp-card.c-black { background: linear-gradient(160deg, #272c3d, #0f1118); border-color: rgba(127, 196, 219, .65); color: var(--gold-hi); }
@@ -4403,7 +4403,7 @@ body.is-game .screen { padding-top: 52px; } /* 상단 아바타 HUD(고정)와 �
   gap: 3px;
 }
 .dp-res-scores span { font-size: 12px; color: var(--ink-dim); font-weight: 700; }
-.dp-res-scores b { font-family: var(--font-display); font-size: 28px; color: var(--gold-hi); }
+.dp-res-scores b { font-family: var(--font-display); font-weight: 400; font-size: 28px; color: var(--gold-hi); }
 .dp-res-scores small { font-size: 10.5px; color: var(--ink-mute); }
 
 /* ==========================================================================

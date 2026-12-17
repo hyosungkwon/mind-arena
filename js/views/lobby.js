@@ -868,6 +868,13 @@ export function renderLobby(root, params, ctx) {
 
   root.innerHTML = `
     <section class="hero">
+      <div class="sys lobby-sys" role="status" aria-live="polite">
+        <div class="sys-top">
+          <span class="sys-tag">SYSTEM</span>
+          <span class="sys-main" id="lb-sys-main">${GAMES.length}종 게임 플레이 가능 · ${esc(seasonBannerText(season0))}</span>
+        </div>
+        <div class="sys-subline">v${esc(APP_VERSION)} · AI · LOCAL · ONLINE MAX 8P · ${total > 0 ? `${total}전 승률 ${rate}%` : 'READY'}<i class="caret"></i></div>
+      </div>
       <div class="hero-top-row">
         <span class="hero-kicker ${seasonUrgent0 ? 'is-urgent' : ''} ${seasonEnded0 ? 'is-ended' : ''}" id="lb-season"><i class="dot"></i>${esc(seasonBannerText(season0))}</span>
         <div class="hero-top-btns">

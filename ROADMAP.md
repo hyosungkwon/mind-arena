@@ -4,8 +4,8 @@
 > 새 작업(사람이든 AI 에이전트든)을 시작하기 전에 **`README.md` → `ROADMAP.md` → `AGENTS.md`/`GEMINI.md`** 순서로 읽으세요.
 > 여기 적힌 방향·용어·상태를 기준으로 판단하고, **확정되지 않은 값(§3.4, §10)은 임의로 정하지 말고 프로젝트 소유자에게 확인**합니다.
 
-- 최종 갱신: 2026-12-16
-- 기준 버전: **v7.29.0** (🏥 Phase 22 소유자 지정 67번째 게임 「응급실 5분 대기조(`erclinic`)」 신설 · 이전: v7.28.1 뒤로가기 가드 · Phase 21-A/B/C · 🎉 **67종 배포 완료**)
+- 최종 갱신: 2026-12-17
+- 기준 버전: **v7.30.0** (🎨 「웹툰 쇼츠 기획실」 폰트·UI 토큰 이식 — Do Hyeon·Pretendard·JetBrains Mono · 도트 배경·하드 섀도우·SYSTEM 배너·라이트 모드 · 이전: v7.29.0 `erclinic` 67종 · 🎉 **67종 배포 완료**)
 - 라이브: https://hyosungkwon.github.io/mind-arena/
 - 저장소: https://github.com/hyosungkwon/mind-arena
 - **관리 범위 확정(소유자 2026-12-06)**: 방송 색인 중 **신체·현장·물리 챌린지(소사이어티 게임 S1·S2 28종 포함 총 40종)는 관리 대상에서 제외(`⛔`)** 하고, 순수 두뇌·심리·전략·경매·정치 **디지털 대상 124종**만 관리한다(현재 52건 구현 = **42%**).
@@ -116,6 +116,7 @@ mind_arena/leaderboard/
 
 | 버전 | 내용 |
 |---|---|
+| v7.30.0 | **「웹툰 쇼츠 기획실」 폰트·UI 토큰 이식** — `Do Hyeon`·`Pretendard Variable`·`JetBrains Mono` 실로드 + `font-weight:400` 정리 · 코랄(`#ff6b57`)/시스템 블루(`#4d8dff`) 토큰 및 `--surface-1~4` 치환 · 9px 도트 배경 · 1.5px 테두리·하드 섀도우(`--sh-hard`) · 로비/온라인 방 코드 `.sys` SYSTEM 배너 · 라이트 모드(`prefers-color-scheme: light`, `body.is-game` 다크 고정) · 67/67 390/360 ALL-PASS & Impeccable 0건 |
 | v7.29.0 | **Phase 22 소유자 지정 67번째 게임 「🏥 응급실 5분 대기조(`erclinic`)」 신설** — 60분(5분×12틱) 교대 · 진료실 3개 · 일반/검사 대기/돌발 응급 · 난이도 3단계(인턴/전문의/응급실장) · 1인 기록(`records.js` 3버킷) · 동일 시드 AI 대전(`js/core/bot.js` `seededRng`·`botPick`) · 온라인 1:1 · 67/67 390/360 ALL-PASS |
 | v7.28.1 | **모바일 뒤로가기 네비게이션 가드 통합** — 모달 우선 닫기 · 게임 중 이탈 확인 · 로비 2회 종료 토스트 |
 | v7.28.0 | **Phase 21-C 접근성·모바일 사용성 감사 1차 완료** — `dev/a11y-scan.html` 66종 자동 감사 도구 및 `docs/a11y-audit.md` 66행 리포트 작성 · 공유 UI(로비·상점·랭킹·온라인·상단바·게임 헤더) 44px 터치 타겟(`smallTargets 0`·아이콘 라벨 누락 `0`) · `showCurtain` dialog ARIA · `prefers-reduced-motion: reduce` 시 `js/core/fx.js` 파티클/애니메이션 정지 · 색 의존 5종(`mancala`·`blackwhite`·`doubleplan`·`betblackwhite`·`formula`) 문자/도형 병기 |

@@ -16,12 +16,12 @@
   margin-top: 16px;
   border-radius: var(--r-lg);
   border: 1px solid var(--line);
-  background: linear-gradient(168deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .012));
+  background: linear-gradient(168deg, var(--surface-2), var(--surface-1));
   box-shadow: var(--shadow-1);
 }
 .donut { width: 110px; height: 110px; flex: 0 0 110px; position: relative; }
 .donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.donut .ring-bg { fill: none; stroke: rgba(255, 255, 255, .07); stroke-width: 9; }
+.donut .ring-bg { fill: none; stroke: var(--surface-3); stroke-width: 9; }
 .donut .ring-fg {
   fill: none;
   stroke: url(#ma-gold);
@@ -40,6 +40,7 @@
 }
 .donut .donut-c b {
   font-family: var(--font-display);
+  font-weight: 400;
   font-size: 26px;
   line-height: 1;
   letter-spacing: -.01em;
@@ -69,14 +70,14 @@
   padding: 13px 14px;
   border-radius: var(--r-md);
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .032);
+  background: var(--surface-1);
 }
 .streak-card .ico {
   width: 34px; height: 34px; flex: 0 0 34px;
   border-radius: 10px;
   display: grid; place-items: center;
   font-size: 16px;
-  background: rgba(255, 255, 255, .05);
+  background: var(--surface-2);
 }
 .streak-card.on .ico { background: rgba(63, 224, 161, .14); box-shadow: 0 0 0 1px rgba(63, 224, 161, .25) inset; }
 .streak-card .k { font-size: 11px; letter-spacing: .1em; color: var(--ink-mute); font-weight: 800; text-transform: uppercase; }
@@ -89,7 +90,7 @@
   padding: 13px 15px;
   border-radius: var(--r-md);
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .028);
+  background: var(--surface-1);
 }
 .split-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .split-top .nm { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
@@ -100,12 +101,12 @@
   margin-top: 9px;
   height: 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, .07);
+  background: var(--surface-3);
   overflow: hidden;
   display: flex;
 }
 .bar .b-win { background: linear-gradient(90deg, #2fbd88, var(--green)); }
-.bar .b-draw { background: rgba(255, 255, 255, .22); }
+.bar .b-draw { background: var(--line-strong); }
 .bar .b-loss { background: rgba(255, 95, 109, .75); }
 .split-sub { margin-top: 8px; font-size: 12px; color: var(--ink-mute); }
 
@@ -117,7 +118,7 @@
   padding: 13px 14px;
   border-radius: var(--r-md);
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .028);
+  background: var(--surface-1);
 }
 .game-stat + .game-stat { margin-top: 8px; }
 .gs-badge {
@@ -144,8 +145,8 @@
   align-items: center;
   gap: 10px;
   padding: 11px 13px;
-  background: rgba(255, 255, 255, .022);
-  border-bottom: 1px solid rgba(255, 255, 255, .035);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--surface-1);
 }
 .recent-row:last-child { border-bottom: 0; }
 .rr-mark {
@@ -158,7 +159,7 @@
 }
 .rr-mark.w { background: rgba(63, 224, 161, .15); color: var(--green); border: 1px solid rgba(63, 224, 161, .3); }
 .rr-mark.l { background: rgba(255, 95, 109, .13); color: var(--red); border: 1px solid rgba(255, 95, 109, .28); }
-.rr-mark.d { background: rgba(255, 255, 255, .07); color: var(--ink-dim); border: 1px solid var(--line-strong); }
+.rr-mark.d { background: var(--surface-3); color: var(--ink-dim); border: 1px solid var(--line-strong); }
 .rr-main { flex: 1; min-width: 0; }
 .rr-main .a { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .rr-main .a .mode { font-size: 11px; font-weight: 800; letter-spacing: .04em; color: var(--ink-dim); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }

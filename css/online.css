@@ -34,7 +34,7 @@
   padding: 16px;
   border-radius: var(--r-lg);
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
+  background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -49,7 +49,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--ink-faint);
+  color: var(--ink-mute);
   font-size: 12px;
 }
 .on-or::before,
@@ -73,7 +73,7 @@
 }
 .on-note {
   font-size: 12.5px;
-  color: var(--ink-faint);
+  color: var(--ink-mute);
   line-height: 1.55;
   margin: 0;
   word-break: keep-all;
@@ -161,7 +161,7 @@
 .rank-empty {
   padding: 26px 16px;
   text-align: center;
-  color: var(--ink-faint);
+  color: var(--ink-mute);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -271,6 +271,7 @@
 }
 .room-title h1 {
   font-family: var(--font-display);
+  font-weight: 400;
   font-size: 22px;
   line-height: 1.2;
 }
@@ -285,33 +286,49 @@
 .room-head .badge { flex: none; }
 
 .room-code-card {
-  padding: 16px;
+  padding: 14px 16px;
   border-radius: var(--r-lg);
-  border: 1px solid rgba(127, 196, 219, .3);
-  background: var(--panel-2);
 }
 .rc-top {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
 }
-.rc-k { font-size: 12px; color: var(--ink-mute); font-weight: 600; }
+.rc-k { font-size: 12px; color: var(--sys-ink); font-weight: 700; }
 .rc-code {
   font-family: var(--font-num);
   font-size: 30px;
   letter-spacing: .22em;
-  color: var(--gold-hi);
+  color: var(--sys-ink);
   line-height: 1.1;
 }
 .rc-actions {
   display: flex;
   gap: 8px;
   margin-top: 12px;
+  position: relative;
+  z-index: 1;
+}
+.room-code-card .btn-ghost {
+  color: var(--sys-ink);
+  border-color: rgba(111, 180, 255, .4);
+  background: rgba(77, 141, 255, .1);
+}
+.room-code-card .btn-ghost:hover {
+  color: #fff;
+  background: rgba(77, 141, 255, .2);
+}
+.room-code-card .rc-pub-toggle,
+.room-code-card .rc-pub-badge {
+  color: var(--sys-ink);
+  border-color: rgba(111, 180, 255, .4);
+  background: rgba(77, 141, 255, .12);
 }
 .rc-note {
   margin: 10px 0 0;
   font-size: 12px;
-  color: var(--ink-faint);
+  color: rgba(160, 205, 255, .82);
   line-height: 1.5;
   word-break: keep-all;
 }
@@ -465,7 +482,7 @@
 .rg-sub {
   font-size: 11px;
   letter-spacing: .08em;
-  color: var(--ink-faint);
+  color: var(--ink-mute);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -569,7 +586,7 @@
   line-height: 1.6;
 }
 .rank-intro b { color: var(--ink); font-size: 14px; }
-.rank-intro .my-nick { color: var(--ink-faint); }
+.rank-intro .my-nick { color: var(--ink-mute); }
 .rank-intro .my-nick b { color: var(--gold-hi); font-size: 12.5px; }
 
 /* 2x2 세그(설정 시트 모드 4종) */
@@ -627,7 +644,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .04);
+  background: var(--surface-2);
   font-size: 11px;
   font-weight: 700;
   color: var(--ink-mute);
@@ -824,12 +841,12 @@
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .04);
+  background: var(--surface-2);
   color: var(--ink-dim);
   font-size: 11.5px;
   font-weight: 700;
 }
-.pub-refresh-btn:active { background: rgba(255, 255, 255, .1); }
+.pub-refresh-btn:active { background: var(--surface-4); }
 
 .pub-rooms-box {
   margin-bottom: 18px;
@@ -882,7 +899,7 @@
 }
 .pr-st.is-open { background: rgba(63, 224, 161, .16); color: var(--green); border: 1px solid rgba(63, 224, 161, .35); }
 .pr-st.is-live { background: rgba(99, 230, 255, .16); color: var(--cyan); border: 1px solid rgba(99, 230, 255, .38); }
-.pr-st.is-full { background: rgba(255, 255, 255, .07); color: var(--ink-mute); border: 1px solid var(--line); }
+.pr-st.is-full { background: var(--surface-3); color: var(--ink-mute); border: 1px solid var(--line); }
 .pr-sub {
   display: flex;
   align-items: center;
@@ -908,7 +925,7 @@
   font-size: 11px;
   font-weight: 800;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .05);
+  background: var(--surface-2);
   color: var(--ink-dim);
   white-space: nowrap;
 }
@@ -1000,7 +1017,7 @@ body.is-spectator #screen {
   font-size: 11px;
   letter-spacing: .18em;
   text-transform: uppercase;
-  color: var(--ink-faint);
+  color: var(--ink-mute);
   font-weight: 800;
 }
 .ma-guard .mg-title { display: block; margin-top: 4px; font-size: 15px; color: var(--ink); }
@@ -1008,7 +1025,7 @@ body.is-spectator #screen {
 .ma-guard .mg-bar {
   height: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .09);
+  background: var(--surface-4);
   overflow: hidden;
 }
 .ma-guard .mg-bar i {
@@ -1046,12 +1063,13 @@ body.is-spectator #screen {
   padding: 26px 22px 22px;
   border-radius: 22px;
   border: 1px solid var(--line-strong);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
   box-shadow: var(--shadow-2);
 }
 .ma-forfeit h2 {
   margin: 12px 0 10px;
   font-family: var(--font-display);
+  font-weight: 400;
   font-size: 27px;
   line-height: 1.22;
   color: var(--ink);

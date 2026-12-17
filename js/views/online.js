@@ -1290,14 +1290,16 @@ export function renderRoom(root, params, ctx) {
           </div>
         </div>
 
-        <div class="room-code-card">
+        <div class="room-code-card sys">
           <div class="rc-top">
+            <span class="sys-tag">SYSTEM</span>
             <span class="rc-k">방 코드</span>
             <b class="rc-code" data-code>${esc(code)}</b>
             ${isHost
               ? `<button class="rc-pub-toggle ${isPub ? 'is-pub' : ''}" data-act="toggle-public" type="button">${isPub ? '🌐 공개 방' : '🔒 비공개'}</button>`
               : `<span class="rc-pub-badge">${isPub ? '🌐 공개 방' : '🔒 비공개'}</span>`}
           </div>
+          <div class="sys-subline">${isSpec ? 'SPECTATE' : 'ROOM LIVE'} · ${onlineCount}/${maxSeats} SEATS · ${isPub ? 'PUBLIC' : 'PRIVATE'} · HB 5s<i class="caret"></i></div>
           <div class="rc-actions">
             <button class="btn btn-gold btn-sm" data-act="share" type="button">📤 카톡·앱 공유</button>
             <button class="btn btn-ghost btn-sm" data-act="copy" type="button">${copied ? '복사됨 ✓' : '링크 복사'}</button>

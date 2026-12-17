@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<meta name="theme-color" content="#07070a">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#efe9db" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1016" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="dark light">
 <title>MIND ARENA — 두뇌·심리전 아케이드</title>
 <meta name="description" content="더 지니어스·데블스플랜류 두뇌·심리전 게임 아케이드. AI 대전과 한 기기 돌려쓰기로 즐기는 1:1 심리전.">
 <link rel="manifest" href="manifest.json">
@@ -12,7 +13,11 @@
 <link rel="apple-touch-icon" href="assets/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<!-- 제목·수치용 디스플레이 + 라벨·타이머·방코드용 모노 -->
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!-- 본문 Pretendard (동적 서브셋 — 한글 전체를 받지 않는다) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/avatar.css">
 <link rel="stylesheet" href="css/lobby.css">
